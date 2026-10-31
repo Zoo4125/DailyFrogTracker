@@ -86,6 +86,62 @@
             background: rgba(59, 130, 246, 0.15); box-shadow: 0 0 10px rgba(59, 130, 246, 0.3);
         }
 
+        .plus-btn {
+            width: 26px;
+            height: 26px;
+            padding: 0;
+            border-radius: 6px;
+            font-size: 1.1rem;
+            line-height: 1;
+            font-weight: bold;
+        }
+
+        /* Category Sections */
+        .category-section {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 25px;
+        }
+
+        .category-header {
+            width: 706px;
+            max-width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 8px;
+        }
+
+        .category-title {
+            font-size: 0.8rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #a1a1aa;
+            margin: 0;
+        }
+        .category-title.priority { color: var(--frog); }
+        .category-title.current { color: var(--primary); }
+        .category-title.shelved { color: #71717a; }
+
+        .category-toggle {
+            background: none;
+            border: 1px solid #27272a;
+            border-radius: 6px;
+            padding: 4px 10px;
+            color: #a1a1aa;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        .category-toggle:hover { color: #fff; border-color: #3f3f46; background: #18181b; }
+
         /* Habit Card */
         .lod-card { 
             background: var(--card); 
@@ -96,7 +152,20 @@
             margin: 0 auto;
             display: flex; 
             flex-direction: column; 
-            gap: 20px;
+            gap: 18px;
+        }
+
+        .lod-card.priority-card {
+            border-color: rgba(250, 204, 21, 0.35);
+            box-shadow: 0 0 20px rgba(250, 204, 21, 0.04);
+        }
+
+        .lod-card.shelved-card {
+            opacity: 0.7;
+            transition: opacity 0.2s;
+        }
+        .lod-card.shelved-card:hover {
+            opacity: 1;
         }
         
         .lod-header { 
@@ -116,9 +185,11 @@
         .progress-fill { height: 100%; border-radius: 3px; transition: width 0.4s ease, background 0.4s ease, box-shadow 0.4s ease; }
 
         /* Action Buttons */
-        .action-btns { display: flex; gap: 8px; align-items: center; margin-left: 10px; }
-        .delete-btn { color: var(--primary); opacity: 0.8; cursor: pointer; font-size: 1.1rem; transition: 0.2s; min-width: 18px; text-align: center; } 
-        .delete-btn:hover { opacity: 1; }
+        .action-btns { display: flex; gap: 10px; align-items: center; margin-left: 10px; }
+        .edit-btn { color: #a1a1aa; opacity: 0.85; cursor: pointer; font-size: 1.05rem; transition: 0.2s; min-width: 18px; text-align: center; user-select: none; }
+        .edit-btn:hover { color: #fff; opacity: 1; transform: scale(1.1); }
+        .delete-btn { color: var(--primary); opacity: 0.8; cursor: pointer; font-size: 1.1rem; transition: 0.2s; min-width: 18px; text-align: center; user-select: none; } 
+        .delete-btn:hover { opacity: 1; transform: scale(1.1); }
         .delete-btn.confirm { color: var(--danger); font-weight: bold; opacity: 1; } 
 
         /* Color Picker Square */
@@ -134,6 +205,58 @@
         .year-nav { display: flex; align-items: center; gap: 10px; font-size: 1.1rem; font-weight: bold; color: var(--primary); }
         .year-btn { background: none; border: none; color: #a1a1aa; cursor: pointer; font-size: 1.2rem; transition: 0.2s; padding: 0 5px; }
         .year-btn:hover { color: #fff; transform: scale(1.2); }
+
+        /* Variations Paintbrush Bar */
+        .variation-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid #27272a;
+            border-radius: 8px;
+        }
+        .variation-bar-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #71717a;
+            font-weight: bold;
+            margin-right: 4px;
+        }
+        .variation-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #a1a1aa;
+            background: #111;
+            border: 1px solid #27272a;
+            cursor: pointer;
+            transition: 0.15s;
+            user-select: none;
+        }
+        .variation-pill:hover {
+            color: #fff;
+            border-color: #52525b;
+        }
+        .variation-pill.active {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.08);
+            border-color: var(--pill-color, var(--primary));
+            box-shadow: 0 0 8px rgba(0, 0, 0, 0.4);
+        }
+        .variation-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--pill-color, var(--primary));
+            flex-shrink: 0;
+        }
 
         /* 12x31 Matrix Layout */
         .matrix-container { display: flex; align-items: flex-start; gap: 8px; justify-content: center; }
@@ -215,15 +338,22 @@
         .modal-close { position: absolute; top: 20px; right: 20px; color: #a1a1aa; cursor: pointer; font-weight: bold; font-size: 1.2rem; transition: 0.2s; }
         .modal-close:hover { color: var(--danger); transform: scale(1.1); }
 
-        .custom-input { width: 100%; background: #000; border: 1px solid var(--border); color: white; padding: 14px; border-radius: 8px; outline: none; margin-bottom: 0; font-family: inherit; font-size: 0.95rem; }
-        .custom-input:focus { border-color: var(--primary); }
+        .custom-input, .custom-select { width: 100%; background: #000; border: 1px solid var(--border); color: white; padding: 14px; border-radius: 8px; outline: none; margin-bottom: 0; font-family: inherit; font-size: 0.95rem; }
+        .custom-input:focus, .custom-select:focus { border-color: var(--primary); }
 
         /* Day-of-Week Color Row */
-        .color-row { display: flex; justify-content: space-between; align-items: center; background: #000; border: 1px solid #27272a; padding: 10px 15px; border-radius: 8px; margin-bottom: 5px; }
-        .color-row span { font-weight: bold; color: #a1a1aa; }
-        .color-input { width: 36px; height: 36px; border: none; background: none; cursor: pointer; padding: 0; border-radius: 6px; }
+        .color-row { display: flex; justify-content: space-between; align-items: center; background: #000; border: 1px solid #27272a; padding: 8px 15px; border-radius: 8px; }
+        .color-row span { font-weight: bold; color: #a1a1aa; font-size: 0.9rem; }
+        .color-input { width: 34px; height: 34px; border: none; background: none; cursor: pointer; padding: 0; border-radius: 6px; flex-shrink: 0; }
         .color-input::-webkit-color-swatch-wrapper { padding: 0; }
         .color-input::-webkit-color-swatch { border: 1px solid #3f3f46; border-radius: 6px; }
+
+        /* Variation Editor List inside Modals */
+        .variation-list-editor { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+        .variation-edit-row { display: flex; gap: 8px; align-items: center; }
+        .variation-edit-row .custom-input { padding: 8px 12px; font-size: 0.85rem; }
+        .variation-del-btn { color: var(--danger); cursor: pointer; font-weight: bold; padding: 4px 8px; font-size: 1rem; opacity: 0.8; user-select: none; }
+        .variation-del-btn:hover { opacity: 1; transform: scale(1.1); }
 
         /* Mobile Responsiveness */
         @media (max-width: 768px) {
@@ -231,6 +361,7 @@
             .nav-bar > a { justify-self: center; text-align: center; }
             .controls { display: flex; flex-direction: column; width: 100%; }
             .controls .btn { width: 100%; }
+            .category-header { width: 100%; }
             .lod-card { width: 100%; padding: 20px 15px; }
             .lod-header { flex-direction: column; align-items: flex-start; gap: 15px; }
             .header-left { width: 100%; }
@@ -276,20 +407,80 @@
     <div class="modal-box">
         <div class="modal-close" onclick="closeModal('newHabitModal')">✕</div>
         <div class="modal-title">Create Habit</div>
-        <input type="text" id="newHabitName" class="custom-input" placeholder="e.g. Code Every Day" onkeypress="if(event.key==='Enter') createHabit()">
         
         <div>
-            <div style="font-size: 0.85rem; color: #a1a1aa; margin-bottom: 5px;">Goal (Days per Week)</div>
-            <input type="number" id="newHabitTarget" class="custom-input" min="1" max="7" value="7">
+            <div style="font-size: 0.85rem; color: #a1a1aa; margin-bottom: 5px;">Habit Title</div>
+            <input type="text" id="newHabitName" class="custom-input" placeholder="e.g. Mindfulness" onkeypress="if(event.key==='Enter') createHabit()">
+        </div>
+        
+        <div style="display: flex; gap: 10px;">
+            <div style="flex: 1;">
+                <div style="font-size: 0.85rem; color: #a1a1aa; margin-bottom: 5px;">Goal (Days/Wk)</div>
+                <input type="number" id="newHabitTarget" class="custom-input" min="1" max="7" value="7">
+            </div>
+            <div style="flex: 1.4;">
+                <div style="font-size: 0.85rem; color: #a1a1aa; margin-bottom: 5px;">Habit Tier</div>
+                <select id="newHabitCategory" class="custom-select">
+                    <option value="priority">⭐ Priority Habit</option>
+                    <option value="current" selected>🟩 Current Habit</option>
+                    <option value="shelved">📦 Shelved (On Hold)</option>
+                </select>
+            </div>
+        </div>
+
+        <div>
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 0.85rem; color: #a1a1aa;">Variations</span>
+                <button type="button" class="btn btn-outline plus-btn" onclick="handleAddVariationClick('newVariationsList', '#3b82f6')" title="Add Variation">+</button>
+            </div>
+            <div id="newVariationsList" class="variation-list-editor"></div>
         </div>
 
         <button class="btn" style="width: 100%; justify-content: center; padding: 14px;" onclick="createHabit()">Create Tracker</button>
     </div>
 </div>
 
-<!-- Day Color Editor Modal -->
+<!-- Edit Habit Modal (Pencil Icon) -->
+<div id="editHabitModal" class="modal-overlay">
+    <div class="modal-box">
+        <div class="modal-close" onclick="closeModal('editHabitModal')">✕</div>
+        <div class="modal-title">Edit Habit</div>
+        
+        <div>
+            <div style="font-size: 0.85rem; color: #a1a1aa; margin-bottom: 5px;">Habit Title</div>
+            <input type="text" id="editHabitName" class="custom-input" onkeypress="if(event.key==='Enter') saveHabitEdits()">
+        </div>
+        
+        <div style="display: flex; gap: 10px;">
+            <div style="flex: 1;">
+                <div style="font-size: 0.85rem; color: #a1a1aa; margin-bottom: 5px;">Goal (Days/Wk)</div>
+                <input type="number" id="editHabitTarget" class="custom-input" min="1" max="7">
+            </div>
+            <div style="flex: 1.4;">
+                <div style="font-size: 0.85rem; color: #a1a1aa; margin-bottom: 5px;">Habit Tier</div>
+                <select id="editHabitCategory" class="custom-select">
+                    <option value="priority">⭐ Priority Habit</option>
+                    <option value="current">🟩 Current Habit</option>
+                    <option value="shelved">📦 Shelved (On Hold)</option>
+                </select>
+            </div>
+        </div>
+
+        <div>
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 0.85rem; color: #a1a1aa;">Variations</span>
+                <button type="button" class="btn btn-outline plus-btn" onclick="handleAddVariationClick('editVariationsList')" title="Add Variation">+</button>
+            </div>
+            <div id="editVariationsList" class="variation-list-editor"></div>
+        </div>
+
+        <button class="btn" style="width: 100%; justify-content: center; padding: 14px;" onclick="saveHabitEdits()">Save Changes</button>
+    </div>
+</div>
+
+<!-- Day Color & Variation Editor Modal -->
 <div id="colorEditorModal" class="modal-overlay">
-    <div class="modal-box" style="max-width: 350px;">
+    <div class="modal-box" style="max-width: 380px;">
         <div class="modal-close" onclick="closeModal('colorEditorModal')">✕</div>
         <div class="modal-title">Day Colors</div>
         
@@ -301,6 +492,14 @@
             <div class="color-row"><span>Thursday</span><input type="color" class="color-input" id="color-4"></div>
             <div class="color-row"><span>Friday</span><input type="color" class="color-input" id="color-5"></div>
             <div class="color-row"><span>Saturday</span><input type="color" class="color-input" id="color-6"></div>
+        </div>
+
+        <div style="border-top: 1px solid var(--border); padding-top: 12px; margin-top: 4px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 0.85rem; color: #a1a1aa; font-weight: bold;">Variations</span>
+                <button type="button" class="btn btn-outline plus-btn" onclick="handleAddVariationClick('colorModalVariationsList')" title="Add Variation">+</button>
+            </div>
+            <div id="colorModalVariationsList" class="variation-list-editor"></div>
         </div>
 
         <button class="btn" style="width: 100%; justify-content: center; margin-top: 10px;" onclick="saveColors()">Save Colors</button>
@@ -319,6 +518,12 @@
             <button id="modalBtnRest" class="btn btn-outline" style="flex: 1; padding: 8px 5px;" onclick="setDayState('rest')">☕ Rest</button>
             <button id="modalBtnClear" class="btn btn-outline" style="flex: 1; padding: 8px 5px;" onclick="setDayState('clear')">✕ Clear</button>
         </div>
+
+        <!-- Variation Selector inside Note Modal -->
+        <div id="modalVariationWrap" style="display: none; flex-direction: column; gap: 6px; background: #111; padding: 10px; border-radius: 8px; border: 1px solid #27272a;">
+            <div style="font-size: 0.75rem; color: #a1a1aa; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px;">Variation</div>
+            <div id="modalVariationPills" style="display: flex; gap: 6px; flex-wrap: wrap;"></div>
+        </div>
         
         <textarea id="noteInput" class="custom-input" placeholder="Add an optional note for this day..." style="min-height: 100px; resize: vertical;"></textarea>
         
@@ -333,10 +538,16 @@
     let editingHabitId = null;
     let editingDateStr = null;
     let deleteTimeouts = {}; 
+    let showShelvedHabits = false;
+
+    // Tracks which Variation pill is currently selected per habit card
+    let activeVariationBrush = {};
 
     const defaultColors = {
         0: "#3b82f6", 1: "#3b82f6", 2: "#3b82f6", 3: "#3b82f6", 4: "#3b82f6", 5: "#3b82f6", 6: "#3b82f6"
     };
+
+    const variationPalette = ['#22c55e', '#a855f7', '#f59e0b', '#ec4899', '#06b6d4', '#ef4444'];
 
     // Integrate with main database
     let masterState = JSON.parse(localStorage.getItem('discipline_v12')) || {};
@@ -345,11 +556,33 @@
             id: 1, 
             name: "Read 20 Pages", 
             weeklyTarget: 5,
+            category: "current",
             createdAt: getTodayStr(), 
             colors: { ...defaultColors }, 
+            variations: [],
             logs: {} 
         }
     ];
+
+    // Auto-clean any gradient colors left over in localStorage from previous test
+    const oldGradientFirstStops = ['#1d4ed8', '#1e40af', '#166534', '#854d0e', '#9a3412', '#991b1b', '#5b21b6', '#9d174d', '#115e59'];
+    const oldGradientMidStops = ['#3b82f6', '#3b82f6', '#22c55e', '#eab308', '#f97316', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6'];
+    lifeHabits.forEach(h => {
+        if (h.colors && h.colors[1] !== h.colors[0]) {
+            const idx = oldGradientFirstStops.indexOf(h.colors[1]);
+            if (idx !== -1) {
+                const solidHex = oldGradientMidStops[idx];
+                h.colors = { 0: solidHex, 1: solidHex, 2: solidHex, 3: solidHex, 4: solidHex, 5: solidHex, 6: solidHex };
+            }
+        }
+        // Migrate 'practices' to 'variations' if present
+        if (Array.isArray(h.practices) && !Array.isArray(h.variations)) {
+            h.variations = h.practices;
+            delete h.practices;
+        }
+        if (!Array.isArray(h.variations)) h.variations = [];
+    });
+    saveData();
 
     function saveData() {
         masterState.lifeHabits = lifeHabits;
@@ -477,7 +710,6 @@
         allStampedDates.forEach(dStr => {
             const d = new Date(dStr + "T00:00:00");
             const jsDay = d.getDay(); 
-            // Shift so Monday is 0, Sunday is 6
             const offsetToMonday = (jsDay + 6) % 7; 
             
             const mondayObj = new Date(d);
@@ -547,13 +779,23 @@
         renderTrackers();
     }
 
+    function toggleShelvedSection() {
+        showShelvedHabits = !showShelvedHabits;
+        renderTrackers();
+    }
+
+    function selectVariationBrush(habitId, variationId) {
+        activeVariationBrush[habitId] = variationId;
+        renderTrackers();
+    }
+
     // --- 6. Render Engine ---
     function renderTrackers() {
         const area = document.getElementById('trackersArea');
         area.innerHTML = '';
         
         if (lifeHabits.length === 0) {
-            area.innerHTML = '<div style="color:#71717a; text-align:center; padding: 40px; border: 1px dashed #27272a; border-radius: 12px; width: 100%;">No habit calendars yet. Click "+ New Habit".</div>';
+            area.innerHTML = '<div style="color:#71717a; text-align:center; padding: 40px; border: 1px dashed #27272a; border-radius: 12px; width: 100%; max-width: 706px;">No habit calendars yet. Click "+ New Habit".</div>';
             return;
         }
 
@@ -580,145 +822,261 @@
         let daysHtml = '';
         for(let i=1; i<=31; i++) { daysHtml += `<div>${i}</div>`; }
 
-        lifeHabits.forEach(habit => {
-            if (!habit.logs) habit.logs = {};
-            if (!habit.colors) habit.colors = { ...defaultColors };
-            if (!habit.weeklyTarget) habit.weeklyTarget = 7;
-            if (!habit.createdAt) habit.createdAt = getTodayStr();
+        lifeHabits.forEach(h => {
+            if (!h.category) h.category = 'current';
+            if (h.category === 'paused') h.category = 'shelved';
+            if (!Array.isArray(h.variations)) h.variations = [];
+        });
 
-            const stats = calculateGlobalStats(habit);
-            const yrStats = calculateYearlyCompletion(habit, currentDisplayedYear);
-            const loggedToday = habit.logs[todayStr] && habit.logs[todayStr].stamped;
+        const tiers = [
+            { key: 'priority', label: '⭐ Priority Habits', className: 'priority' },
+            { key: 'current', label: '🟩 Current Habits', className: 'current' },
+            { key: 'shelved', label: '📦 Shelved Habits (On Hold)', className: 'shelved' }
+        ];
 
-            // Current Week Progress Math
-            let curWkStamps = 0;
-            currentWeekDates.forEach(dStr => {
-                if (habit.logs[dStr] && habit.logs[dStr].stamped) curWkStamps++;
-            });
-            let progressPct = Math.min(100, (curWkStamps / habit.weeklyTarget) * 100);
-            let barColor = curWkStamps >= habit.weeklyTarget ? 'var(--success)' : 'var(--primary)';
+        const activeTierCount = tiers.filter(t => lifeHabits.some(h => h.category === t.key)).length;
 
-            // Perfect Month Math
-            let monthsHtml = '<div></div>'; 
-            monthNames.forEach((mName, mIdx) => { 
-                let stampsInMonth = 0;
-                const daysInMonth = new Date(currentDisplayedYear, mIdx + 1, 0).getDate();
-                for(let d=1; d<=daysInMonth; d++){
-                    const dStr = formatDateString(currentDisplayedYear, mIdx, d);
-                    if(habit.logs[dStr] && habit.logs[dStr].stamped) stampsInMonth++;
-                }
-                const required = Math.round((habit.weeklyTarget / 7) * daysInMonth);
-                if (stampsInMonth >= required && stampsInMonth > 0) {
-                    monthsHtml += `<div class="perfect-month" title="Perfect Month! ${stampsInMonth}/${required}">${mName}★</div>`;
-                } else {
-                    monthsHtml += `<div>${mName}</div>`; 
-                }
-            });
+        tiers.forEach(tier => {
+            const tierHabits = lifeHabits.filter(h => h.category === tier.key);
+            if (tierHabits.length === 0) return;
 
-            // Card HTML
-            const card = document.createElement('div');
-            card.className = 'lod-card';
+            const sectionEl = document.createElement('div');
+            sectionEl.className = 'category-section';
 
-            const cObj = new Date(habit.createdAt + "T00:00:00");
-            const niceCreatedAt = cObj.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric'});
+            if (activeTierCount > 1 || tier.key !== 'current') {
+                const headerEl = document.createElement('div');
+                headerEl.className = 'category-header';
+                headerEl.innerHTML = `
+                    <h2 class="category-title ${tier.className}">${tier.label} (${tierHabits.length})</h2>
+                    ${tier.key === 'shelved' ? `<button class="category-toggle" onclick="toggleShelvedSection()">${showShelvedHabits ? 'Hide ↑' : 'Show ↓'}</button>` : ''}
+                `;
+                sectionEl.appendChild(headerEl);
+            }
 
-            let html = `
-                <div class="lod-header">
-                    <div class="header-left">
-                        <div class="color-picker-wrap" onclick="openColorPicker(${habit.id})" title="Change Day Colors"></div>
-                        <h3 class="lod-title">${habit.name}</h3>
-                    </div>
-                    
-                    <div class="header-center" title="Weekly Goal Progress">
-                        <div class="progress-label">This Week: ${curWkStamps} / ${habit.weeklyTarget}</div>
-                        <div class="progress-bg">
-                            <div class="progress-fill" style="width: ${progressPct}%; background: ${barColor}; box-shadow: 0 0 8px ${barColor};"></div>
-                        </div>
-                    </div>
+            if (tier.key === 'shelved' && !showShelvedHabits) {
+                area.appendChild(sectionEl);
+                return;
+            }
 
-                    <div class="header-right">
-                        <div class="year-nav">
-                            <button class="year-btn" onclick="changeYear(-1)">←</button>
-                            <span>${currentDisplayedYear}</span>
-                            <button class="year-btn" onclick="changeYear(1)">→</button>
-                        </div>
-                        <div class="action-btns">
-                            <div class="delete-btn" onclick="requestDeleteHabit(this, ${habit.id})" title="Delete Habit">✕</div>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="matrix-container">
-                    <div class="matrix-months">${monthsHtml}</div>
-                    <div class="matrix-right">
-                        <div class="matrix-days">${daysHtml}</div>
-                        <div class="matrix-grid" id="grid-${habit.id}"></div>
-                    </div>
-                </div>
-                
-                <div class="lod-footer">
-                    <div class="footer-top">
-                        <div class="lod-stats-grid">
-                            <div class="stat-item">Longest streak: <strong>${stats.longestStreak} days</strong></div>
-                            <div class="stat-item">Current streak: <strong>${stats.currentStreak} days</strong></div>
-                            <div class="stat-item">Total entries: <strong>${stats.totalEntries}</strong></div>
-                            <div class="stat-item">Full Weeks (${stats.target}/wk): <strong>${stats.fullWeeks}</strong></div>
-                        </div>
-                        <button class="btn ${loggedToday ? 'btn-success' : 'btn-outline'} log-today-btn" onclick="quickLogToday(${habit.id})">
-                            ${loggedToday ? '✓ Logged Today' : 'Log Today →'}
-                        </button>
-                    </div>
-                    <details class="adv-stats">
-                        <summary>More Stats ↓</summary>
-                        <div class="adv-stats-content">
-                            <div>Tracker Created: <strong>${niceCreatedAt}</strong></div>
-                            <div>${currentDisplayedYear} Completion Rate: <strong style="color:var(--primary);">${yrStats.pct}%</strong> (${yrStats.stampedDays}/${yrStats.activeDays} days)</div>
-                            <div style="font-size:0.75rem; opacity:0.6; margin-top:4px;">*Rest days are excluded from completion math.</div>
-                        </div>
-                    </details>
-                </div>
-            `;
-            
-            card.innerHTML = html;
-            area.appendChild(card);
+            tierHabits.forEach(habit => {
+                if (!habit.logs) habit.logs = {};
+                if (!habit.colors) habit.colors = { ...defaultColors };
+                if (!habit.weeklyTarget) habit.weeklyTarget = 7;
+                if (!habit.createdAt) habit.createdAt = getTodayStr();
 
-            // Populate Grid Elements
-            const gridEl = document.getElementById(`grid-${habit.id}`);
-
-            matrixDates.forEach((dateStr) => {
-                const sq = document.createElement('div');
-                sq.className = 'matrix-sq';
-
-                if (dateStr === null) {
-                    sq.classList.add('empty');
-                } else {
-                    const log = habit.logs[dateStr];
-                    const dObj = new Date(dateStr + "T00:00:00");
-                    const dayOfWeek = dObj.getDay(); 
-                    
-                    sq.style.setProperty('--habit-color', habit.colors[dayOfWeek]);
-
-                    const niceDate = dObj.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'});
-                    let tooltipText = niceDate;
-
-                    if (log && log.stamped) {
-                        sq.classList.add('stamped');
-                        tooltipText = "✓ " + tooltipText;
-                    } else if (log && log.rest) {
-                        sq.classList.add('rest');
-                        tooltipText = "☕ Rest Day - " + tooltipText;
+                // Default brush to the first variation in the list (if variations exist)
+                let selectedVariationId = activeVariationBrush[habit.id] || null;
+                if (habit.variations.length > 0) {
+                    if (!selectedVariationId || !habit.variations.some(v => v.id === selectedVariationId)) {
+                        selectedVariationId = habit.variations[0].id;
+                        activeVariationBrush[habit.id] = selectedVariationId;
                     }
-                    
-                    if (log && log.note && log.note.trim() !== '') {
-                        sq.classList.add('has-note');
-                        tooltipText += ` | Note: ${log.note}`;
-                    }
-
-                    sq.setAttribute('data-tooltip', tooltipText);
-                    sq.onclick = () => handleSquareClick(habit.id, dateStr);
+                } else {
+                    selectedVariationId = null;
+                    activeVariationBrush[habit.id] = null;
                 }
-                gridEl.appendChild(sq);
+                const selectedVariationObj = habit.variations.find(v => v.id === selectedVariationId);
+
+                const stats = calculateGlobalStats(habit);
+                const yrStats = calculateYearlyCompletion(habit, currentDisplayedYear);
+                const loggedToday = habit.logs[todayStr] && habit.logs[todayStr].stamped;
+
+                // Current Week Progress Math
+                let curWkStamps = 0;
+                currentWeekDates.forEach(dStr => {
+                    if (habit.logs[dStr] && habit.logs[dStr].stamped) curWkStamps++;
+                });
+                let progressPct = Math.min(100, (curWkStamps / habit.weeklyTarget) * 100);
+                let barColor = curWkStamps >= habit.weeklyTarget ? 'var(--success)' : 'var(--primary)';
+
+                // Perfect Month Math
+                let monthsHtml = '<div></div>'; 
+                monthNames.forEach((mName, mIdx) => { 
+                    let stampsInMonth = 0;
+                    const daysInMonth = new Date(currentDisplayedYear, mIdx + 1, 0).getDate();
+                    for(let d=1; d<=daysInMonth; d++){
+                        const dStr = formatDateString(currentDisplayedYear, mIdx, d);
+                        if(habit.logs[dStr] && habit.logs[dStr].stamped) stampsInMonth++;
+                    }
+                    const required = Math.round((habit.weeklyTarget / 7) * daysInMonth);
+                    if (stampsInMonth >= required && stampsInMonth > 0) {
+                        monthsHtml += `<div class="perfect-month" title="Perfect Month! ${stampsInMonth}/${required}">${mName}★</div>`;
+                    } else {
+                        monthsHtml += `<div>${mName}</div>`; 
+                    }
+                });
+
+                // Variations Bar HTML (only shown if variations exist)
+                let variationBarHtml = '';
+                if (habit.variations.length > 0) {
+                    let pillsHtml = '';
+                    habit.variations.forEach(v => {
+                        const isActive = selectedVariationId === v.id;
+                        pillsHtml += `
+                            <div class="variation-pill ${isActive ? 'active' : ''}" 
+                                 style="--pill-color: ${v.color};" 
+                                 onclick="selectVariationBrush(${habit.id}, '${v.id}')"
+                                 title="Click squares to stamp as ${v.name}">
+                                <span class="variation-dot" style="background: ${v.color};"></span>
+                                ${v.name}
+                            </div>
+                        `;
+                    });
+                    variationBarHtml = `
+                        <div class="variation-bar">
+                            <span class="variation-bar-label">Variations:</span>
+                            ${pillsHtml}
+                        </div>
+                    `;
+                }
+
+                // Variation Breakdown inside More Stats
+                let variationBreakdownHtml = '';
+                if (habit.variations.length > 0) {
+                    const counts = {};
+                    habit.variations.forEach(v => counts[v.id] = 0);
+                    const firstVarId = habit.variations[0].id;
+                    Object.keys(habit.logs).forEach(dStr => {
+                        const l = habit.logs[dStr];
+                        if (l && l.stamped) {
+                            const vid = l.variationId || l.practiceId || null;
+                            if (vid && counts[vid] !== undefined) {
+                                counts[vid]++;
+                            } else {
+                                counts[firstVarId]++;
+                            }
+                        }
+                    });
+                    const parts = habit.variations.map(v => `<span style="color:${v.color}; font-weight:bold;">${v.name}: ${counts[v.id]}</span>`);
+                    variationBreakdownHtml = `<div style="margin-top:2px;">Variations: ${parts.join(' • ')}</div>`;
+                }
+
+                // Card HTML
+                const card = document.createElement('div');
+                card.className = `lod-card ${tier.key === 'priority' ? 'priority-card' : ''} ${tier.key === 'shelved' ? 'shelved-card' : ''}`;
+
+                const cObj = new Date(habit.createdAt + "T00:00:00");
+                const niceCreatedAt = cObj.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric'});
+
+                const logBtnLabel = loggedToday 
+                    ? '✓ Logged Today' 
+                    : (selectedVariationObj ? `Log: ${selectedVariationObj.name} →` : 'Log Today →');
+
+                let html = `
+                    <div class="lod-header">
+                        <div class="header-left">
+                            <div class="color-picker-wrap" onclick="openColorPicker(${habit.id})" title="Change Day Colors & Variations"></div>
+                            <h3 class="lod-title">${habit.name}</h3>
+                        </div>
+                        
+                        <div class="header-center" title="Weekly Goal Progress">
+                            <div class="progress-label">This Week: ${curWkStamps} / ${habit.weeklyTarget}</div>
+                            <div class="progress-bg">
+                                <div class="progress-fill" style="width: ${progressPct}%; background: ${barColor}; box-shadow: 0 0 8px ${barColor};"></div>
+                            </div>
+                        </div>
+
+                        <div class="header-right">
+                            <div class="year-nav">
+                                <button class="year-btn" onclick="changeYear(-1)">←</button>
+                                <span>${currentDisplayedYear}</span>
+                                <button class="year-btn" onclick="changeYear(1)">→</button>
+                            </div>
+                            <div class="action-btns">
+                                <div class="edit-btn" onclick="openEditHabitModal(${habit.id})" title="Edit Habit">✎</div>
+                                <div class="delete-btn" onclick="requestDeleteHabit(this, ${habit.id})" title="Delete Habit">✕</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    ${variationBarHtml}
+                    
+                    <div class="matrix-container">
+                        <div class="matrix-months">${monthsHtml}</div>
+                        <div class="matrix-right">
+                            <div class="matrix-days">${daysHtml}</div>
+                            <div class="matrix-grid" id="grid-${habit.id}"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="lod-footer">
+                        <div class="footer-top">
+                            <div class="lod-stats-grid">
+                                <div class="stat-item">Longest streak: <strong>${stats.longestStreak} days</strong></div>
+                                <div class="stat-item">Current streak: <strong>${stats.currentStreak} days</strong></div>
+                                <div class="stat-item">Total entries: <strong>${stats.totalEntries}</strong></div>
+                                <div class="stat-item">Full Weeks (${stats.target}/wk): <strong>${stats.fullWeeks}</strong></div>
+                            </div>
+                            <button class="btn ${loggedToday ? 'btn-success' : 'btn-outline'} log-today-btn" onclick="quickLogToday(${habit.id})">
+                                ${logBtnLabel}
+                            </button>
+                        </div>
+                        <details class="adv-stats">
+                            <summary>More Stats ↓</summary>
+                            <div class="adv-stats-content">
+                                <div>Tracker Created: <strong>${niceCreatedAt}</strong></div>
+                                <div>${currentDisplayedYear} Completion Rate: <strong style="color:var(--primary);">${yrStats.pct}%</strong> (${yrStats.stampedDays}/${yrStats.activeDays} days)</div>
+                                ${variationBreakdownHtml}
+                                <div style="font-size:0.75rem; opacity:0.6; margin-top:4px;">*Rest days are excluded from completion math.</div>
+                            </div>
+                        </details>
+                    </div>
+                `;
+                
+                card.innerHTML = html;
+                sectionEl.appendChild(card);
+
+                // Populate Grid Elements
+                const gridEl = card.querySelector(`#grid-${habit.id}`);
+
+                matrixDates.forEach((dateStr) => {
+                    const sq = document.createElement('div');
+                    sq.className = 'matrix-sq';
+
+                    if (dateStr === null) {
+                        sq.classList.add('empty');
+                    } else {
+                        const log = habit.logs[dateStr];
+                        const dObj = new Date(dateStr + "T00:00:00");
+                        const dayOfWeek = dObj.getDay(); 
+                        
+                        let sqColor = habit.colors[dayOfWeek];
+                        let variationObj = null;
+                        if (log && log.stamped) {
+                            const vid = log.variationId || log.practiceId || null;
+                            if (vid) {
+                                variationObj = habit.variations.find(v => v.id === vid);
+                            } else if (habit.variations.length > 0) {
+                                variationObj = habit.variations[0];
+                            }
+                            if (variationObj) sqColor = variationObj.color;
+                        }
+                        sq.style.setProperty('--habit-color', sqColor);
+
+                        const niceDate = dObj.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'});
+                        let tooltipText = niceDate;
+
+                        if (log && log.stamped) {
+                            sq.classList.add('stamped');
+                            tooltipText = variationObj ? `✓ [${variationObj.name}] ${niceDate}` : `✓ ${niceDate}`;
+                        } else if (log && log.rest) {
+                            sq.classList.add('rest');
+                            tooltipText = "☕ Rest Day - " + tooltipText;
+                        }
+                        
+                        if (log && log.note && log.note.trim() !== '') {
+                            sq.classList.add('has-note');
+                            tooltipText += ` | Note: ${log.note}`;
+                        }
+
+                        sq.setAttribute('data-tooltip', tooltipText);
+                        sq.onclick = () => handleSquareClick(habit.id, dateStr);
+                    }
+                    gridEl.appendChild(sq);
+                });
             });
+
+            area.appendChild(sectionEl);
         });
     }
 
@@ -728,14 +1086,25 @@
             openEditorModal(habitId, dateStr);
         } else {
             const habit = lifeHabits.find(h => h.id === habitId);
-            if (!habit.logs[dateStr]) habit.logs[dateStr] = { stamped: false, rest: false, note: '' };
+            if (!habit.logs[dateStr]) habit.logs[dateStr] = { stamped: false, rest: false, note: '', variationId: null };
             
-            const isCurrentlyStamped = habit.logs[dateStr].stamped;
-            
-            habit.logs[dateStr].stamped = !isCurrentlyStamped;
-            habit.logs[dateStr].rest = false; 
+            const log = habit.logs[dateStr];
+            const currentBrush = activeVariationBrush[habitId] || null;
+            const existingVarId = log.variationId || log.practiceId || (habit.variations.length > 0 ? habit.variations[0].id : null);
 
-            if (!isCurrentlyStamped) checkFireworks(habit, dateStr);
+            if (log.stamped && currentBrush !== null && existingVarId !== currentBrush) {
+                log.variationId = currentBrush;
+                delete log.practiceId;
+                log.rest = false;
+            } else {
+                const wasStamped = log.stamped;
+                log.stamped = !wasStamped;
+                log.rest = false;
+                log.variationId = log.stamped ? currentBrush : null;
+                delete log.practiceId;
+
+                if (!wasStamped) checkFireworks(habit, dateStr);
+            }
 
             saveData();
             renderTrackers();
@@ -771,12 +1140,17 @@
     function quickLogToday(habitId) {
         const habit = lifeHabits.find(h => h.id === habitId);
         const todayStr = getTodayStr();
-        if (!habit.logs[todayStr]) habit.logs[todayStr] = { stamped: false, rest: false, note: '' };
+        const currentBrush = activeVariationBrush[habitId] || null;
+
+        if (!habit.logs[todayStr]) habit.logs[todayStr] = { stamped: false, rest: false, note: '', variationId: null };
         
-        habit.logs[todayStr].stamped = !habit.logs[todayStr].stamped;
-        habit.logs[todayStr].rest = false;
+        const log = habit.logs[todayStr];
+        log.stamped = !log.stamped;
+        log.rest = false;
+        log.variationId = log.stamped ? currentBrush : null;
+        delete log.practiceId;
         
-        if (habit.logs[todayStr].stamped) checkFireworks(habit, todayStr);
+        if (log.stamped) checkFireworks(habit, todayStr);
         saveData();
         renderTrackers();
     }
@@ -797,8 +1171,72 @@
         }
     }
 
-    // --- 8. Modals ---
+    // --- 8. Variation Helper Functions ---
+    function renderVariationRows(containerId, variationsArray) {
+        const container = document.getElementById(containerId);
+        container.innerHTML = '';
+        (variationsArray || []).forEach(v => {
+            appendVariationRow(containerId, v.name, v.color, v.id);
+        });
+    }
+
+    // When clicking '+', if list is empty, auto-populate 'Default' first so user can rename/alter it
+    function handleAddVariationClick(containerId, fallbackDefaultColor = null) {
+        const container = document.getElementById(containerId);
+        let defaultHex = fallbackDefaultColor || '#3b82f6';
+        if (editingHabitId) {
+            const habit = lifeHabits.find(h => h.id === editingHabitId);
+            if (habit && habit.colors && habit.colors[1]) {
+                defaultHex = habit.colors[1];
+            }
+        }
+
+        if (container.children.length === 0) {
+            appendVariationRow(containerId, 'Default', defaultHex);
+        }
+        const newRow = appendVariationRow(containerId, '');
+        const inp = newRow.querySelector('.variation-name-inp');
+        if (inp) inp.focus();
+    }
+
+    function appendVariationRow(containerId, name = '', color = '', existingId = null) {
+        const container = document.getElementById(containerId);
+        const rowCount = container.children.length;
+        const chosenColor = color || variationPalette[rowCount % variationPalette.length];
+        const vId = existingId || ('v_' + Date.now() + '_' + Math.floor(Math.random() * 1000));
+
+        const row = document.createElement('div');
+        row.className = 'variation-edit-row';
+        row.dataset.id = vId;
+        row.innerHTML = `
+            <input type="color" class="color-input variation-color-inp" value="${chosenColor}">
+            <input type="text" class="custom-input variation-name-inp" placeholder="Variation name..." value="${name.replace(/"/g, '&quot;')}">
+            <div class="variation-del-btn" onclick="this.parentElement.remove()" title="Remove Variation">✕</div>
+        `;
+        container.appendChild(row);
+        return row;
+    }
+
+    function collectVariationRows(containerId) {
+        const container = document.getElementById(containerId);
+        const rows = container.querySelectorAll('.variation-edit-row');
+        const list = [];
+        rows.forEach(r => {
+            const name = r.querySelector('.variation-name-inp').value.trim();
+            const color = r.querySelector('.variation-color-inp').value;
+            if (name) {
+                list.push({ id: r.dataset.id, name, color });
+            }
+        });
+        return list;
+    }
+
+    // --- 9. Modals ---
     function openNewHabitModal() {
+        document.getElementById('newHabitName').value = '';
+        document.getElementById('newHabitTarget').value = '7';
+        document.getElementById('newHabitCategory').value = 'current';
+        document.getElementById('newVariationsList').innerHTML = '';
         document.getElementById('newHabitModal').style.display = 'flex';
         document.getElementById('newHabitName').focus();
     }
@@ -806,21 +1244,59 @@
     function createHabit() {
         const name = document.getElementById('newHabitName').value.trim();
         const target = parseInt(document.getElementById('newHabitTarget').value) || 7;
+        const category = document.getElementById('newHabitCategory').value || 'current';
+        const variations = collectVariationRows('newVariationsList');
         
         if(name) {
             lifeHabits.push({ 
                 id: Date.now(), 
                 name: name, 
+                category: category,
                 createdAt: getTodayStr(),
                 weeklyTarget: Math.min(Math.max(target, 1), 7), 
                 colors: { ...defaultColors }, 
+                variations: variations,
                 logs: {} 
             });
+            if (category === 'shelved') showShelvedHabits = true;
             saveData();
             closeModal('newHabitModal');
-            document.getElementById('newHabitName').value = '';
-            document.getElementById('newHabitTarget').value = '7';
             renderTrackers();
+        }
+    }
+
+    function openEditHabitModal(habitId) {
+        editingHabitId = habitId;
+        const habit = lifeHabits.find(h => h.id === habitId);
+        if (!habit) return;
+
+        document.getElementById('editHabitName').value = habit.name;
+        document.getElementById('editHabitTarget').value = habit.weeklyTarget || 7;
+        document.getElementById('editHabitCategory').value = habit.category || 'current';
+        renderVariationRows('editVariationsList', habit.variations || []);
+
+        document.getElementById('editHabitModal').style.display = 'flex';
+        document.getElementById('editHabitName').focus();
+    }
+
+    function saveHabitEdits() {
+        const habit = lifeHabits.find(h => h.id === editingHabitId);
+        if (!habit) return;
+
+        const newName = document.getElementById('editHabitName').value.trim();
+        const newTarget = parseInt(document.getElementById('editHabitTarget').value) || 7;
+        const newCategory = document.getElementById('editHabitCategory').value || 'current';
+        const newVariations = collectVariationRows('editVariationsList');
+
+        if (newName) {
+            habit.name = newName;
+            habit.weeklyTarget = Math.min(Math.max(newTarget, 1), 7);
+            habit.category = newCategory;
+            habit.variations = newVariations;
+            if (newCategory === 'shelved') showShelvedHabits = true;
+            saveData();
+            renderTrackers();
+            closeModal('editHabitModal');
         }
     }
 
@@ -829,7 +1305,7 @@
         editingDateStr = dateStr;
         
         const habit = lifeHabits.find(h => h.id === habitId);
-        if (!habit.logs[dateStr]) habit.logs[dateStr] = { stamped: false, rest: false, note: '' };
+        if (!habit.logs[dateStr]) habit.logs[dateStr] = { stamped: false, rest: false, note: '', variationId: null };
         
         const log = habit.logs[dateStr];
         const dObj = new Date(dateStr + "T00:00:00");
@@ -839,9 +1315,48 @@
         document.getElementById('noteInput').value = log.note || '';
         
         updateModalButtonsUI(log.stamped, log.rest);
+        renderModalVariationPills(habit, log);
 
         document.getElementById('editNoteModal').style.display = 'flex';
         document.getElementById('noteInput').focus();
+    }
+
+    function renderModalVariationPills(habit, log) {
+        const wrap = document.getElementById('modalVariationWrap');
+        const pillsContainer = document.getElementById('modalVariationPills');
+        if (!habit.variations || habit.variations.length === 0) {
+            wrap.style.display = 'none';
+            return;
+        }
+        wrap.style.display = 'flex';
+        const currentVid = log.variationId || log.practiceId || habit.variations[0].id;
+
+        let html = '';
+        habit.variations.forEach(v => {
+            const isActive = log.stamped && currentVid === v.id;
+            html += `
+                <div class="variation-pill ${isActive ? 'active' : ''}" 
+                     style="--pill-color: ${v.color};" 
+                     onclick="setModalVariation('${v.id}')">
+                    <span class="variation-dot" style="background: ${v.color};"></span>
+                    ${v.name}
+                </div>
+            `;
+        });
+        pillsContainer.innerHTML = html;
+    }
+
+    function setModalVariation(variationId) {
+        const habit = lifeHabits.find(h => h.id === editingHabitId);
+        const log = habit.logs[editingDateStr];
+        log.stamped = true;
+        log.rest = false;
+        log.variationId = variationId;
+        delete log.practiceId;
+        updateModalButtonsUI(true, false);
+        renderModalVariationPills(habit, log);
+        saveData();
+        renderTrackers();
     }
 
     function updateModalButtonsUI(isStamped, isRest) {
@@ -867,19 +1382,24 @@
 
     function setDayState(stateStr) {
         const habit = lifeHabits.find(h => h.id === editingHabitId);
+        const log = habit.logs[editingDateStr];
         
         if (stateStr === 'stamped') {
-            habit.logs[editingDateStr].stamped = true;
-            habit.logs[editingDateStr].rest = false;
+            log.stamped = true;
+            log.rest = false;
+            if (!log.variationId) log.variationId = activeVariationBrush[habit.id] || (habit.variations[0] ? habit.variations[0].id : null);
         } else if (stateStr === 'rest') {
-            habit.logs[editingDateStr].stamped = false;
-            habit.logs[editingDateStr].rest = true;
+            log.stamped = false;
+            log.rest = true;
+            log.variationId = null;
         } else if (stateStr === 'clear') {
-            habit.logs[editingDateStr].stamped = false;
-            habit.logs[editingDateStr].rest = false;
+            log.stamped = false;
+            log.rest = false;
+            log.variationId = null;
         }
         
-        updateModalButtonsUI(habit.logs[editingDateStr].stamped, habit.logs[editingDateStr].rest);
+        updateModalButtonsUI(log.stamped, log.rest);
+        renderModalVariationPills(habit, log);
         
         saveData();
         renderTrackers();
@@ -899,6 +1419,7 @@
         for(let i=0; i<7; i++) {
             document.getElementById(`color-${i}`).value = habit.colors[i];
         }
+        renderVariationRows('colorModalVariationsList', habit.variations || []);
         document.getElementById('colorEditorModal').style.display = 'flex';
     }
 
@@ -907,6 +1428,7 @@
         for(let i=0; i<7; i++) {
             habit.colors[i] = document.getElementById(`color-${i}`).value;
         }
+        habit.variations = collectVariationRows('colorModalVariationsList');
         saveData();
         renderTrackers();
         closeModal('colorEditorModal');
@@ -914,7 +1436,7 @@
 
     function closeModal(id) {
         document.getElementById(id).style.display = 'none';
-        if (id === 'editNoteModal' || id === 'colorEditorModal') {
+        if (id === 'editNoteModal' || id === 'colorEditorModal' || id === 'editHabitModal') {
             editingHabitId = null;
             editingDateStr = null;
         }
@@ -923,6 +1445,7 @@
     document.addEventListener('keydown', (e) => { 
         if (e.key === 'Escape') { 
             closeModal('newHabitModal'); 
+            closeModal('editHabitModal');
             closeModal('editNoteModal'); 
             closeModal('colorEditorModal'); 
         } 
