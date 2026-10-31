@@ -91,9 +91,15 @@
             height: 26px;
             padding: 0;
             border-radius: 6px;
-            font-size: 1.1rem;
+            font-size: 1.05rem;
             line-height: 1;
             font-weight: bold;
+        }
+
+        .plus-btn.active-combo-btn {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: rgba(59, 130, 246, 0.15);
         }
 
         /* Category Sections */
@@ -355,6 +361,76 @@
         .variation-del-btn { color: var(--danger); cursor: pointer; font-weight: bold; padding: 4px 8px; font-size: 1rem; opacity: 0.8; user-select: none; }
         .variation-del-btn:hover { opacity: 1; transform: scale(1.1); }
 
+        /* Hidden Combination Color Editor Drawer */
+        .combo-editor-drawer {
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 8px;
+            padding: 12px;
+            background: #111;
+            border: 1px dashed #3f3f46;
+            border-radius: 8px;
+        }
+        .combo-editor-drawer.open {
+            display: flex;
+        }
+        .combo-editor-header {
+            font-size: 0.72rem;
+            color: #a1a1aa;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .combo-edit-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: #09090b;
+            border: 1px solid #27272a;
+            padding: 6px 10px;
+            border-radius: 6px;
+        }
+        .combo-row-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.8rem;
+            color: #e4e4e7;
+            font-weight: 600;
+            flex-wrap: wrap;
+        }
+        .combo-dots-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            margin-right: 4px;
+        }
+        .combo-mini-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .combo-reroll-btn {
+            background: #18181b;
+            border: 1px solid #3f3f46;
+            color: #a1a1aa;
+            border-radius: 6px;
+            padding: 4px 7px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            transition: 0.15s;
+        }
+        .combo-reroll-btn:hover {
+            color: #fff;
+            border-color: #fff;
+        }
+
         /* Mobile Responsiveness */
         @media (max-width: 768px) {
             .nav-bar { display: flex; flex-direction: column; gap: 15px; align-items: stretch; }
@@ -431,9 +507,13 @@
         <div>
             <div style="display: flex; justify-content: space-between; align-items: center;">
                 <span style="font-size: 0.85rem; color: #a1a1aa;">Variations</span>
-                <button type="button" class="btn btn-outline plus-btn" onclick="handleAddVariationClick('newVariationsList', '#3b82f6')" title="Add Variation">+</button>
+                <div style="display: flex; gap: 6px; align-items: center;">
+                    <button type="button" id="newComboToggleBtn" class="btn btn-outline plus-btn" style="font-size: 0.85rem;" onclick="toggleComboDrawer('newComboDrawer', 'newVariationsList', 'newComboToggleBtn')" title="Edit Combination Colors">✎</button>
+                    <button type="button" class="btn btn-outline plus-btn" onclick="handleAddVariationClick('newVariationsList', '#3b82f6')" title="Add Variation">+</button>
+                </div>
             </div>
             <div id="newVariationsList" class="variation-list-editor"></div>
+            <div id="newComboDrawer" class="combo-editor-drawer"></div>
         </div>
 
         <button class="btn" style="width: 100%; justify-content: center; padding: 14px;" onclick="createHabit()">Create Tracker</button>
@@ -469,9 +549,13 @@
         <div>
             <div style="display: flex; justify-content: space-between; align-items: center;">
                 <span style="font-size: 0.85rem; color: #a1a1aa;">Variations</span>
-                <button type="button" class="btn btn-outline plus-btn" onclick="handleAddVariationClick('editVariationsList')" title="Add Variation">+</button>
+                <div style="display: flex; gap: 6px; align-items: center;">
+                    <button type="button" id="editComboToggleBtn" class="btn btn-outline plus-btn" style="font-size: 0.85rem;" onclick="toggleComboDrawer('editComboDrawer', 'editVariationsList', 'editComboToggleBtn')" title="Edit Combination Colors">✎</button>
+                    <button type="button" class="btn btn-outline plus-btn" onclick="handleAddVariationClick('editVariationsList')" title="Add Variation">+</button>
+                </div>
             </div>
             <div id="editVariationsList" class="variation-list-editor"></div>
+            <div id="editComboDrawer" class="combo-editor-drawer"></div>
         </div>
 
         <button class="btn" style="width: 100%; justify-content: center; padding: 14px;" onclick="saveHabitEdits()">Save Changes</button>
@@ -480,7 +564,7 @@
 
 <!-- Day Color & Variation Editor Modal -->
 <div id="colorEditorModal" class="modal-overlay">
-    <div class="modal-box" style="max-width: 380px;">
+    <div class="modal-box" style="max-width: 400px;">
         <div class="modal-close" onclick="closeModal('colorEditorModal')">✕</div>
         <div class="modal-title">Day Colors</div>
         
@@ -497,9 +581,13 @@
         <div style="border-top: 1px solid var(--border); padding-top: 12px; margin-top: 4px;">
             <div style="display: flex; justify-content: space-between; align-items: center;">
                 <span style="font-size: 0.85rem; color: #a1a1aa; font-weight: bold;">Variations</span>
-                <button type="button" class="btn btn-outline plus-btn" onclick="handleAddVariationClick('colorModalVariationsList')" title="Add Variation">+</button>
+                <div style="display: flex; gap: 6px; align-items: center;">
+                    <button type="button" id="colorComboToggleBtn" class="btn btn-outline plus-btn" style="font-size: 0.85rem;" onclick="toggleComboDrawer('colorComboDrawer', 'colorModalVariationsList', 'colorComboToggleBtn')" title="Edit Combination Colors">✎</button>
+                    <button type="button" class="btn btn-outline plus-btn" onclick="handleAddVariationClick('colorModalVariationsList')" title="Add Variation">+</button>
+                </div>
             </div>
             <div id="colorModalVariationsList" class="variation-list-editor"></div>
+            <div id="colorComboDrawer" class="combo-editor-drawer"></div>
         </div>
 
         <button class="btn" style="width: 100%; justify-content: center; margin-top: 10px;" onclick="saveColors()">Save Colors</button>
@@ -519,9 +607,12 @@
             <button id="modalBtnClear" class="btn btn-outline" style="flex: 1; padding: 8px 5px;" onclick="setDayState('clear')">✕ Clear</button>
         </div>
 
-        <!-- Variation Selector inside Note Modal -->
+        <!-- Variation Multi-Selector inside Note Modal -->
         <div id="modalVariationWrap" style="display: none; flex-direction: column; gap: 6px; background: #111; padding: 10px; border-radius: 8px; border: 1px solid #27272a;">
-            <div style="font-size: 0.75rem; color: #a1a1aa; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px;">Variation</div>
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 0.75rem; color: #a1a1aa; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px;">Variations Logged (Click to Toggle)</span>
+                <span id="modalComboPreview" style="font-size: 0.72rem; font-weight: bold;"></span>
+            </div>
             <div id="modalVariationPills" style="display: flex; gap: 6px; flex-wrap: wrap;"></div>
         </div>
         
@@ -542,12 +633,14 @@
 
     // Tracks which Variation pill is currently selected per habit card
     let activeVariationBrush = {};
+    // Holds temporary combo color edits while a modal is open
+    let pendingModalCombos = {};
 
     const defaultColors = {
         0: "#3b82f6", 1: "#3b82f6", 2: "#3b82f6", 3: "#3b82f6", 4: "#3b82f6", 5: "#3b82f6", 6: "#3b82f6"
     };
 
-    const variationPalette = ['#22c55e', '#a855f7', '#f59e0b', '#ec4899', '#06b6d4', '#ef4444'];
+    const variationPalette = ['#22c55e', '#f97316', '#facc15', '#a855f7', '#ec4899', '#06b6d4', '#ef4444'];
 
     // Integrate with main database
     let masterState = JSON.parse(localStorage.getItem('discipline_v12')) || {};
@@ -560,11 +653,12 @@
             createdAt: getTodayStr(), 
             colors: { ...defaultColors }, 
             variations: [],
+            combos: {},
             logs: {} 
         }
     ];
 
-    // Auto-clean any gradient colors left over in localStorage from previous test
+    // Normalize data & migrate single variationId to variationIds array
     const oldGradientFirstStops = ['#1d4ed8', '#1e40af', '#166534', '#854d0e', '#9a3412', '#991b1b', '#5b21b6', '#9d174d', '#115e59'];
     const oldGradientMidStops = ['#3b82f6', '#3b82f6', '#22c55e', '#eab308', '#f97316', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6'];
     lifeHabits.forEach(h => {
@@ -575,12 +669,23 @@
                 h.colors = { 0: solidHex, 1: solidHex, 2: solidHex, 3: solidHex, 4: solidHex, 5: solidHex, 6: solidHex };
             }
         }
-        // Migrate 'practices' to 'variations' if present
         if (Array.isArray(h.practices) && !Array.isArray(h.variations)) {
             h.variations = h.practices;
             delete h.practices;
         }
         if (!Array.isArray(h.variations)) h.variations = [];
+        if (!h.combos || typeof h.combos !== 'object') h.combos = {};
+        if (h.logs) {
+            Object.keys(h.logs).forEach(dStr => {
+                const l = h.logs[dStr];
+                if (l && !Array.isArray(l.variationIds)) {
+                    const singleId = l.variationId || l.practiceId || null;
+                    l.variationIds = singleId ? [singleId] : [];
+                    delete l.variationId;
+                    delete l.practiceId;
+                }
+            });
+        }
     });
     saveData();
 
@@ -589,7 +694,122 @@
         localStorage.setItem('discipline_v12', JSON.stringify(masterState));
     }
 
-    // --- 2. Firework Engine ---
+    // --- 2. Color Math & Auto-Combination Color Generator ---
+    function hexToHsl(hex) {
+        hex = (hex || '#3b82f6').replace('#', '');
+        if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+        const r = parseInt(hex.substring(0, 2), 16) / 255;
+        const g = parseInt(hex.substring(2, 4), 16) / 255;
+        const b = parseInt(hex.substring(4, 6), 16) / 255;
+        const max = Math.max(r, g, b), min = Math.min(r, g, b);
+        let h = 0, s = 0, l = (max + min) / 2;
+        if (max !== min) {
+            const d = max - min;
+            s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+            switch (max) {
+                case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+                case g: h = (b - r) / d + 2; break;
+                case b: h = (r - g) / d + 4; break;
+            }
+            h /= 6;
+        }
+        return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) };
+    }
+
+    function hslToHex(h, s, l) {
+        h = ((h % 360) + 360) % 360;
+        s = Math.max(0, Math.min(100, s)) / 100;
+        l = Math.max(0, Math.min(100, l)) / 100;
+        const c = (1 - Math.abs(2 * l - 1)) * s;
+        const x = c * (1 - Math.abs((h / 60) % 2 - 1));
+        const m = l - c / 2;
+        let r = 0, g = 0, b = 0;
+        if (0 <= h && h < 60) { r = c; g = x; b = 0; }
+        else if (60 <= h && h < 120) { r = x; g = c; b = 0; }
+        else if (120 <= h && h < 180) { r = 0; g = c; b = x; }
+        else if (180 <= h && h < 240) { r = 0; g = x; b = c; }
+        else if (240 <= h && h < 300) { r = x; g = 0; b = c; }
+        else if (300 <= h && h < 360) { r = c; g = 0; b = x; }
+        const toHex = n => Math.round((n + m) * 255).toString(16).padStart(2, '0');
+        return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+    }
+
+    function getComboKey(variationIds) {
+        return [...new Set(variationIds)].sort().join('+');
+    }
+
+    // Generates a vibrant, distinct color for a combination of variations
+    function generateAutoComboColor(habit, variationIds, forceRandomOffset = false) {
+        const variations = habit.variations || [];
+        const usedHexes = [
+            ...variations.map(v => (v.color || '').toLowerCase()),
+            ...Object.values(habit.combos || {}).map(c => (c || '').toLowerCase())
+        ];
+
+        // Circular average of chromatic hues + golden-angle offset for distinctness
+        let sumSin = 0, sumCos = 0, chromaticCount = 0;
+        variationIds.forEach(id => {
+            const v = variations.find(item => item.id === id);
+            if (v && v.color) {
+                const hsl = hexToHsl(v.color);
+                if (hsl.s > 12 && hsl.l > 12 && hsl.l < 92) {
+                    const rad = (hsl.h * Math.PI) / 180;
+                    sumSin += Math.sin(rad);
+                    sumCos += Math.cos(rad);
+                    chromaticCount++;
+                }
+            }
+        });
+
+        let baseHue;
+        if (chromaticCount > 0 && !forceRandomOffset) {
+            baseHue = (Math.atan2(sumSin / chromaticCount, sumCos / chromaticCount) * 180) / Math.PI;
+            baseHue = ((baseHue % 360) + 360) % 360;
+            // Shift by golden angle so the combo stands out from its parent variations
+            baseHue = (baseHue + 137.5 * (variationIds.length - 1)) % 360;
+        } else {
+            // Deterministic hash or random spin
+            const seed = forceRandomOffset ? Math.random() * 360 : variationIds.join('+').split('').reduce((acc, ch) => acc + ch.charCodeAt(0) * 37, 0);
+            baseHue = seed % 360;
+        }
+
+        // Ensure hue isn't too close to existing variation/combo hues
+        const existingHues = usedHexes.map(hx => hexToHsl(hx)).filter(hsl => hsl.s > 15).map(hsl => hsl.h);
+        let candidateHue = baseHue;
+        for (let attempt = 0; attempt < 12; attempt++) {
+            const tooClose = existingHues.some(eh => {
+                const diff = Math.abs(eh - candidateHue);
+                return Math.min(diff, 360 - diff) < 28;
+            });
+            if (!tooClose) break;
+            candidateHue = (candidateHue + 47) % 360;
+        }
+
+        return hslToHex(Math.round(candidateHue), 85, 60);
+    }
+
+    // Ensures a combination has a registered color in habit.combos and returns it
+    function ensureComboColor(habit, variationIds) {
+        if (!habit.combos) habit.combos = {};
+        const key = getComboKey(variationIds);
+        if (!habit.combos[key]) {
+            habit.combos[key] = generateAutoComboColor(habit, variationIds, false);
+        }
+        return habit.combos[key];
+    }
+
+    // Resolves the active variation IDs for a log entry (filtering out deleted variations)
+    function getValidLogVariationIds(habit, log) {
+        if (!log || !log.stamped) return [];
+        const validMap = new Set((habit.variations || []).map(v => v.id));
+        let ids = Array.isArray(log.variationIds) ? log.variationIds.filter(id => validMap.has(id)) : [];
+        if (ids.length === 0 && habit.variations.length > 0) {
+            ids = [habit.variations[0].id];
+        }
+        return [...new Set(ids)];
+    }
+
+    // --- 3. Firework Engine ---
     function triggerFireworks() {
         const container = document.getElementById('firework-container');
         const colors = ['#f472b6', '#facc15', '#60a5fa', '#c084fc', '#22c55e', '#ef4444'];
@@ -615,7 +835,7 @@
         }
     }
 
-    // --- 3. Date Formatting ---
+    // --- 4. Date Formatting ---
     function formatDateString(year, monthIndex, day) {
         const yyyy = year;
         const mm = String(monthIndex + 1).padStart(2, '0');
@@ -643,7 +863,7 @@
         return cells;
     }
 
-    // --- 4. Math & Stats (MONDAY-SUNDAY WEEK) ---
+    // --- 5. Math & Stats (MONDAY-SUNDAY WEEK) ---
     function getChronologicalHistory(habit) {
         const todayObj = new Date();
         todayObj.setHours(0,0,0,0);
@@ -761,7 +981,7 @@
         return { pct, stampedDays, activeDays: eligibleActiveDays };
     }
 
-    // --- 5. UI Controls ---
+    // --- 6. UI Controls ---
     function toggleNoteMode() {
         noteModeActive = !noteModeActive;
         const btn = document.getElementById('noteModeBtn');
@@ -789,7 +1009,7 @@
         renderTrackers();
     }
 
-    // --- 6. Render Engine ---
+    // --- 7. Render Engine ---
     function renderTrackers() {
         const area = document.getElementById('trackersArea');
         area.innerHTML = '';
@@ -826,6 +1046,7 @@
             if (!h.category) h.category = 'current';
             if (h.category === 'paused') h.category = 'shelved';
             if (!Array.isArray(h.variations)) h.variations = [];
+            if (!h.combos || typeof h.combos !== 'object') h.combos = {};
         });
 
         const tiers = [
@@ -835,6 +1056,7 @@
         ];
 
         const activeTierCount = tiers.filter(t => lifeHabits.some(h => h.category === t.key)).length;
+        let combosUpdatedDuringRender = false;
 
         tiers.forEach(tier => {
             const tierHabits = lifeHabits.filter(h => h.category === tier.key);
@@ -879,7 +1101,9 @@
 
                 const stats = calculateGlobalStats(habit);
                 const yrStats = calculateYearlyCompletion(habit, currentDisplayedYear);
-                const loggedToday = habit.logs[todayStr] && habit.logs[todayStr].stamped;
+                const todayLog = habit.logs[todayStr];
+                const loggedToday = todayLog && todayLog.stamped;
+                const todayVarIds = loggedToday ? getValidLogVariationIds(habit, todayLog) : [];
 
                 // Current Week Progress Math
                 let curWkStamps = 0;
@@ -916,7 +1140,7 @@
                             <div class="variation-pill ${isActive ? 'active' : ''}" 
                                  style="--pill-color: ${v.color};" 
                                  onclick="selectVariationBrush(${habit.id}, '${v.id}')"
-                                 title="Click squares to stamp as ${v.name}">
+                                 title="Select ${v.name} (click a stamped day to combine variations)">
                                 <span class="variation-dot" style="background: ${v.color};"></span>
                                 ${v.name}
                             </div>
@@ -930,25 +1154,42 @@
                     `;
                 }
 
-                // Variation Breakdown inside More Stats
+                // Variation & Combo Breakdown inside More Stats
                 let variationBreakdownHtml = '';
                 if (habit.variations.length > 0) {
                     const counts = {};
                     habit.variations.forEach(v => counts[v.id] = 0);
-                    const firstVarId = habit.variations[0].id;
+                    const comboCounts = {};
+
                     Object.keys(habit.logs).forEach(dStr => {
                         const l = habit.logs[dStr];
                         if (l && l.stamped) {
-                            const vid = l.variationId || l.practiceId || null;
-                            if (vid && counts[vid] !== undefined) {
-                                counts[vid]++;
-                            } else {
-                                counts[firstVarId]++;
+                            const vIds = getValidLogVariationIds(habit, l);
+                            vIds.forEach(id => {
+                                if (counts[id] !== undefined) counts[id]++;
+                            });
+                            if (vIds.length > 1) {
+                                const cKey = getComboKey(vIds);
+                                comboCounts[cKey] = (comboCounts[cKey] || 0) + 1;
                             }
                         }
                     });
                     const parts = habit.variations.map(v => `<span style="color:${v.color}; font-weight:bold;">${v.name}: ${counts[v.id]}</span>`);
                     variationBreakdownHtml = `<div style="margin-top:2px;">Variations: ${parts.join(' • ')}</div>`;
+
+                    const comboKeysUsed = Object.keys(comboCounts);
+                    if (comboKeysUsed.length > 0) {
+                        const cParts = comboKeysUsed.map(ck => {
+                            const ids = ck.split('+');
+                            const cColor = ensureComboColor(habit, ids);
+                            const cName = ids.map(id => {
+                                const vo = habit.variations.find(item => item.id === id);
+                                return vo ? vo.name : '';
+                            }).filter(Boolean).join(' + ');
+                            return `<span style="color:${cColor}; font-weight:bold;">${cName}: ${comboCounts[ck]}</span>`;
+                        });
+                        variationBreakdownHtml += `<div style="margin-top:2px;">Combinations: ${cParts.join(' • ')}</div>`;
+                    }
                 }
 
                 // Card HTML
@@ -958,9 +1199,17 @@
                 const cObj = new Date(habit.createdAt + "T00:00:00");
                 const niceCreatedAt = cObj.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric'});
 
-                const logBtnLabel = loggedToday 
-                    ? '✓ Logged Today' 
-                    : (selectedVariationObj ? `Log: ${selectedVariationObj.name} →` : 'Log Today →');
+                // Smart label for Log Today button when using multiple variations
+                let logBtnLabel = 'Log Today →';
+                let logBtnSuccess = loggedToday;
+                if (!loggedToday) {
+                    logBtnLabel = selectedVariationObj ? `Log: ${selectedVariationObj.name} →` : 'Log Today →';
+                } else if (selectedVariationObj && !todayVarIds.includes(selectedVariationObj.id)) {
+                    logBtnLabel = `+ Add: ${selectedVariationObj.name}`;
+                    logBtnSuccess = false;
+                } else {
+                    logBtnLabel = '✓ Logged Today';
+                }
 
                 let html = `
                     <div class="lod-header">
@@ -1007,7 +1256,7 @@
                                 <div class="stat-item">Total entries: <strong>${stats.totalEntries}</strong></div>
                                 <div class="stat-item">Full Weeks (${stats.target}/wk): <strong>${stats.fullWeeks}</strong></div>
                             </div>
-                            <button class="btn ${loggedToday ? 'btn-success' : 'btn-outline'} log-today-btn" onclick="quickLogToday(${habit.id})">
+                            <button class="btn ${logBtnSuccess ? 'btn-success' : 'btn-outline'} log-today-btn" onclick="quickLogToday(${habit.id})">
                                 ${logBtnLabel}
                             </button>
                         </div>
@@ -1041,16 +1290,28 @@
                         const dayOfWeek = dObj.getDay(); 
                         
                         let sqColor = habit.colors[dayOfWeek];
-                        let variationObj = null;
-                        if (log && log.stamped) {
-                            const vid = log.variationId || log.practiceId || null;
-                            if (vid) {
-                                variationObj = habit.variations.find(v => v.id === vid);
-                            } else if (habit.variations.length > 0) {
-                                variationObj = habit.variations[0];
+                        let variationLabel = '';
+
+                        if (log && log.stamped && habit.variations.length > 0) {
+                            const vIds = getValidLogVariationIds(habit, log);
+                            if (vIds.length === 1) {
+                                const vObj = habit.variations.find(v => v.id === vIds[0]);
+                                if (vObj) {
+                                    sqColor = vObj.color;
+                                    variationLabel = vObj.name;
+                                }
+                            } else if (vIds.length > 1) {
+                                const cKey = getComboKey(vIds);
+                                const hadComboBefore = Boolean(habit.combos && habit.combos[cKey]);
+                                sqColor = ensureComboColor(habit, vIds);
+                                if (!hadComboBefore) combosUpdatedDuringRender = true;
+                                variationLabel = vIds.map(id => {
+                                    const vo = habit.variations.find(v => v.id === id);
+                                    return vo ? vo.name : '';
+                                }).filter(Boolean).join(' + ');
                             }
-                            if (variationObj) sqColor = variationObj.color;
                         }
+
                         sq.style.setProperty('--habit-color', sqColor);
 
                         const niceDate = dObj.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'});
@@ -1058,7 +1319,7 @@
 
                         if (log && log.stamped) {
                             sq.classList.add('stamped');
-                            tooltipText = variationObj ? `✓ [${variationObj.name}] ${niceDate}` : `✓ ${niceDate}`;
+                            tooltipText = variationLabel ? `✓ [${variationLabel}] ${niceDate}` : `✓ ${niceDate}`;
                         } else if (log && log.rest) {
                             sq.classList.add('rest');
                             tooltipText = "☕ Rest Day - " + tooltipText;
@@ -1078,34 +1339,66 @@
 
             area.appendChild(sectionEl);
         });
+
+        if (combosUpdatedDuringRender) saveData();
     }
 
-    // --- 7. Interactions & Logic ---
+    // --- 8. Interactions & Multi-Variation Stamping Logic ---
+    function toggleVariationOnLog(habit, dateStr, brushVariationId) {
+        if (!habit.logs[dateStr]) {
+            habit.logs[dateStr] = { stamped: false, rest: false, note: '', variationIds: [] };
+        }
+        const log = habit.logs[dateStr];
+        const wasStamped = log.stamped;
+
+        // If habit has no variations, simple stamp toggle
+        if (!habit.variations || habit.variations.length === 0 || !brushVariationId) {
+            log.stamped = !wasStamped;
+            log.rest = false;
+            log.variationIds = [];
+            if (!wasStamped) checkFireworks(habit, dateStr);
+            return;
+        }
+
+        let currentIds = getValidLogVariationIds(habit, log);
+
+        if (!wasStamped) {
+            // Day wasn't stamped: stamp it with the active brush
+            log.stamped = true;
+            log.rest = false;
+            log.variationIds = [brushVariationId];
+            checkFireworks(habit, dateStr);
+        } else {
+            // Day is already stamped: check if active brush is already in the list
+            if (currentIds.includes(brushVariationId)) {
+                // Remove this variation from the day
+                currentIds = currentIds.filter(id => id !== brushVariationId);
+                if (currentIds.length === 0) {
+                    log.stamped = false;
+                    log.variationIds = [];
+                } else {
+                    log.variationIds = currentIds;
+                    if (currentIds.length > 1) ensureComboColor(habit, currentIds);
+                }
+            } else {
+                // Add this variation to the day and auto-generate a combo color in the background!
+                currentIds.push(brushVariationId);
+                log.variationIds = currentIds;
+                log.rest = false;
+                if (currentIds.length > 1) {
+                    ensureComboColor(habit, currentIds);
+                }
+            }
+        }
+    }
+
     function handleSquareClick(habitId, dateStr) {
         if (noteModeActive) {
             openEditorModal(habitId, dateStr);
         } else {
             const habit = lifeHabits.find(h => h.id === habitId);
-            if (!habit.logs[dateStr]) habit.logs[dateStr] = { stamped: false, rest: false, note: '', variationId: null };
-            
-            const log = habit.logs[dateStr];
-            const currentBrush = activeVariationBrush[habitId] || null;
-            const existingVarId = log.variationId || log.practiceId || (habit.variations.length > 0 ? habit.variations[0].id : null);
-
-            if (log.stamped && currentBrush !== null && existingVarId !== currentBrush) {
-                log.variationId = currentBrush;
-                delete log.practiceId;
-                log.rest = false;
-            } else {
-                const wasStamped = log.stamped;
-                log.stamped = !wasStamped;
-                log.rest = false;
-                log.variationId = log.stamped ? currentBrush : null;
-                delete log.practiceId;
-
-                if (!wasStamped) checkFireworks(habit, dateStr);
-            }
-
+            const currentBrush = activeVariationBrush[habitId] || (habit.variations[0] ? habit.variations[0].id : null);
+            toggleVariationOnLog(habit, dateStr, currentBrush);
             saveData();
             renderTrackers();
         }
@@ -1140,17 +1433,9 @@
     function quickLogToday(habitId) {
         const habit = lifeHabits.find(h => h.id === habitId);
         const todayStr = getTodayStr();
-        const currentBrush = activeVariationBrush[habitId] || null;
+        const currentBrush = activeVariationBrush[habitId] || (habit.variations[0] ? habit.variations[0].id : null);
 
-        if (!habit.logs[todayStr]) habit.logs[todayStr] = { stamped: false, rest: false, note: '', variationId: null };
-        
-        const log = habit.logs[todayStr];
-        log.stamped = !log.stamped;
-        log.rest = false;
-        log.variationId = log.stamped ? currentBrush : null;
-        delete log.practiceId;
-        
-        if (log.stamped) checkFireworks(habit, todayStr);
+        toggleVariationOnLog(habit, todayStr, currentBrush);
         saveData();
         renderTrackers();
     }
@@ -1171,7 +1456,7 @@
         }
     }
 
-    // --- 8. Variation Helper Functions ---
+    // --- 9. Variation & Hidden Combination Editor Functions ---
     function renderVariationRows(containerId, variationsArray) {
         const container = document.getElementById(containerId);
         container.innerHTML = '';
@@ -1180,7 +1465,6 @@
         });
     }
 
-    // When clicking '+', if list is empty, auto-populate 'Default' first so user can rename/alter it
     function handleAddVariationClick(containerId, fallbackDefaultColor = null) {
         const container = document.getElementById(containerId);
         let defaultHex = fallbackDefaultColor || '#3b82f6';
@@ -1231,8 +1515,128 @@
         return list;
     }
 
-    // --- 9. Modals ---
+    // Toggles the hidden Combination Color Editor drawer (pencil button next to +)
+    function toggleComboDrawer(drawerId, variationsContainerId, toggleBtnId) {
+        const drawer = document.getElementById(drawerId);
+        const btn = document.getElementById(toggleBtnId);
+        const isOpen = drawer.classList.toggle('open');
+        if (btn) btn.classList.toggle('active-combo-btn', isOpen);
+        if (isOpen) {
+            renderComboDrawerContent(drawerId, variationsContainerId);
+        }
+    }
+
+    function renderComboDrawerContent(drawerId, variationsContainerId) {
+        const drawer = document.getElementById(drawerId);
+        const currentVars = collectVariationRows(variationsContainerId);
+        const varMap = {};
+        currentVars.forEach(v => varMap[v.id] = v);
+
+        const habit = editingHabitId ? lifeHabits.find(h => h.id === editingHabitId) : null;
+        if (habit && habit.logs) {
+            // Make sure any multi-variation log on the calendar is registered in pendingModalCombos
+            Object.values(habit.logs).forEach(l => {
+                if (l && l.stamped && Array.isArray(l.variationIds) && l.variationIds.length > 1) {
+                    const validIds = l.variationIds.filter(id => varMap[id]);
+                    if (validIds.length > 1) {
+                        const ck = getComboKey(validIds);
+                        if (!pendingModalCombos[ck]) {
+                            pendingModalCombos[ck] = (habit.combos && habit.combos[ck]) || generateAutoComboColor({ variations: currentVars, combos: pendingModalCombos }, validIds, false);
+                        }
+                    }
+                }
+            });
+        }
+
+        // Filter combos whose variations still exist
+        const validComboKeys = Object.keys(pendingModalCombos).filter(ck => {
+            const ids = ck.split('+');
+            return ids.length > 1 && ids.every(id => Boolean(varMap[id]));
+        });
+
+        let html = `
+            <div class="combo-editor-header">
+                <span>Combination Colors (${validComboKeys.length})</span>
+                ${currentVars.length >= 2 ? `<button type="button" class="combo-reroll-btn" onclick="generateAllPossibleCombos('${drawerId}', '${variationsContainerId}')" title="Pre-generate all possible combinations">+ All Combos</button>` : ''}
+            </div>
+        `;
+
+        if (validComboKeys.length === 0) {
+            html += `<div style="font-size: 0.75rem; color: #71717a; text-align: center; padding: 6px 0;">No combinations logged yet. Log 2+ variations on the same day to auto-generate a color, or click "+ All Combos" above.</div>`;
+        } else {
+            validComboKeys.forEach(ck => {
+                const ids = ck.split('+');
+                const hex = pendingModalCombos[ck];
+                const dotsHtml = ids.map(id => `<span class="combo-mini-dot" style="background:${varMap[id].color};"></span>`).join('');
+                const labelText = ids.map(id => varMap[id].name).join(' + ');
+
+                html += `
+                    <div class="combo-edit-row" data-combokey="${ck}">
+                        <div class="combo-row-label">
+                            <span class="combo-dots-wrap">${dotsHtml}</span>
+                            <span>${labelText}</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            <button type="button" class="combo-reroll-btn" onclick="rerollSingleCombo('${ck}', '${drawerId}', '${variationsContainerId}')" title="Auto-generate another color">🎲</button>
+                            <input type="color" class="color-input" style="width:28px; height:28px;" value="${hex}" onchange="updatePendingComboColor('${ck}', this.value)">
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        drawer.innerHTML = html;
+    }
+
+    function updatePendingComboColor(comboKey, newHex) {
+        pendingModalCombos[comboKey] = newHex;
+    }
+
+    function rerollSingleCombo(comboKey, drawerId, variationsContainerId) {
+        const currentVars = collectVariationRows(variationsContainerId);
+        const ids = comboKey.split('+');
+        pendingModalCombos[comboKey] = generateAutoComboColor({ variations: currentVars, combos: pendingModalCombos }, ids, true);
+        renderComboDrawerContent(drawerId, variationsContainerId);
+    }
+
+    function generateAllPossibleCombos(drawerId, variationsContainerId) {
+        const currentVars = collectVariationRows(variationsContainerId);
+        if (currentVars.length < 2) return;
+
+        // Generate all subsets of size >= 2 (up to 5 variations to avoid combinatorial explosion)
+        const capped = currentVars.slice(0, 5);
+        const n = capped.length;
+        for (let mask = 1; mask < (1 << n); mask++) {
+            const subset = [];
+            for (let i = 0; i < n; i++) {
+                if (mask & (1 << i)) subset.push(capped[i].id);
+            }
+            if (subset.length >= 2) {
+                const ck = getComboKey(subset);
+                if (!pendingModalCombos[ck]) {
+                    pendingModalCombos[ck] = generateAutoComboColor({ variations: currentVars, combos: pendingModalCombos }, subset, false);
+                }
+            }
+        }
+        renderComboDrawerContent(drawerId, variationsContainerId);
+    }
+
+    // --- 10. Modals ---
+    function resetComboDrawers() {
+        ['newComboDrawer', 'editComboDrawer', 'colorComboDrawer'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) { el.classList.remove('open'); el.innerHTML = ''; }
+        });
+        ['newComboToggleBtn', 'editComboToggleBtn', 'colorComboToggleBtn'].forEach(id => {
+            const btn = document.getElementById(id);
+            if (btn) btn.classList.remove('active-combo-btn');
+        });
+    }
+
     function openNewHabitModal() {
+        editingHabitId = null;
+        pendingModalCombos = {};
+        resetComboDrawers();
         document.getElementById('newHabitName').value = '';
         document.getElementById('newHabitTarget').value = '7';
         document.getElementById('newHabitCategory').value = 'current';
@@ -1256,6 +1660,7 @@
                 weeklyTarget: Math.min(Math.max(target, 1), 7), 
                 colors: { ...defaultColors }, 
                 variations: variations,
+                combos: { ...pendingModalCombos },
                 logs: {} 
             });
             if (category === 'shelved') showShelvedHabits = true;
@@ -1269,6 +1674,9 @@
         editingHabitId = habitId;
         const habit = lifeHabits.find(h => h.id === habitId);
         if (!habit) return;
+
+        pendingModalCombos = { ...(habit.combos || {}) };
+        resetComboDrawers();
 
         document.getElementById('editHabitName').value = habit.name;
         document.getElementById('editHabitTarget').value = habit.weeklyTarget || 7;
@@ -1293,6 +1701,7 @@
             habit.weeklyTarget = Math.min(Math.max(newTarget, 1), 7);
             habit.category = newCategory;
             habit.variations = newVariations;
+            habit.combos = { ...pendingModalCombos };
             if (newCategory === 'shelved') showShelvedHabits = true;
             saveData();
             renderTrackers();
@@ -1305,7 +1714,7 @@
         editingDateStr = dateStr;
         
         const habit = lifeHabits.find(h => h.id === habitId);
-        if (!habit.logs[dateStr]) habit.logs[dateStr] = { stamped: false, rest: false, note: '', variationId: null };
+        if (!habit.logs[dateStr]) habit.logs[dateStr] = { stamped: false, rest: false, note: '', variationIds: [] };
         
         const log = habit.logs[dateStr];
         const dObj = new Date(dateStr + "T00:00:00");
@@ -1324,20 +1733,29 @@
     function renderModalVariationPills(habit, log) {
         const wrap = document.getElementById('modalVariationWrap');
         const pillsContainer = document.getElementById('modalVariationPills');
+        const previewEl = document.getElementById('modalComboPreview');
+
         if (!habit.variations || habit.variations.length === 0) {
             wrap.style.display = 'none';
             return;
         }
         wrap.style.display = 'flex';
-        const currentVid = log.variationId || log.practiceId || habit.variations[0].id;
+        const activeIds = log.stamped ? getValidLogVariationIds(habit, log) : [];
+
+        if (activeIds.length > 1) {
+            const comboHex = ensureComboColor(habit, activeIds);
+            previewEl.innerHTML = `<span style="color:${comboHex};">● Auto-Combo Color</span>`;
+        } else {
+            previewEl.innerHTML = '';
+        }
 
         let html = '';
         habit.variations.forEach(v => {
-            const isActive = log.stamped && currentVid === v.id;
+            const isActive = log.stamped && activeIds.includes(v.id);
             html += `
                 <div class="variation-pill ${isActive ? 'active' : ''}" 
                      style="--pill-color: ${v.color};" 
-                     onclick="setModalVariation('${v.id}')">
+                     onclick="toggleModalVariation('${v.id}')">
                     <span class="variation-dot" style="background: ${v.color};"></span>
                     ${v.name}
                 </div>
@@ -1346,14 +1764,32 @@
         pillsContainer.innerHTML = html;
     }
 
-    function setModalVariation(variationId) {
+    function toggleModalVariation(variationId) {
         const habit = lifeHabits.find(h => h.id === editingHabitId);
         const log = habit.logs[editingDateStr];
-        log.stamped = true;
-        log.rest = false;
-        log.variationId = variationId;
-        delete log.practiceId;
-        updateModalButtonsUI(true, false);
+        let currentIds = log.stamped ? getValidLogVariationIds(habit, log) : [];
+
+        if (!log.stamped) {
+            log.stamped = true;
+            log.rest = false;
+            log.variationIds = [variationId];
+        } else if (currentIds.includes(variationId)) {
+            currentIds = currentIds.filter(id => id !== variationId);
+            if (currentIds.length === 0) {
+                log.stamped = false;
+                log.variationIds = [];
+            } else {
+                log.variationIds = currentIds;
+                if (currentIds.length > 1) ensureComboColor(habit, currentIds);
+            }
+        } else {
+            currentIds.push(variationId);
+            log.variationIds = currentIds;
+            log.rest = false;
+            if (currentIds.length > 1) ensureComboColor(habit, currentIds);
+        }
+
+        updateModalButtonsUI(log.stamped, log.rest);
         renderModalVariationPills(habit, log);
         saveData();
         renderTrackers();
@@ -1387,15 +1823,18 @@
         if (stateStr === 'stamped') {
             log.stamped = true;
             log.rest = false;
-            if (!log.variationId) log.variationId = activeVariationBrush[habit.id] || (habit.variations[0] ? habit.variations[0].id : null);
+            if (!Array.isArray(log.variationIds) || log.variationIds.length === 0) {
+                const defaultVar = activeVariationBrush[habit.id] || (habit.variations[0] ? habit.variations[0].id : null);
+                log.variationIds = defaultVar ? [defaultVar] : [];
+            }
         } else if (stateStr === 'rest') {
             log.stamped = false;
             log.rest = true;
-            log.variationId = null;
+            log.variationIds = [];
         } else if (stateStr === 'clear') {
             log.stamped = false;
             log.rest = false;
-            log.variationId = null;
+            log.variationIds = [];
         }
         
         updateModalButtonsUI(log.stamped, log.rest);
@@ -1416,6 +1855,9 @@
     function openColorPicker(habitId) {
         editingHabitId = habitId;
         const habit = lifeHabits.find(h => h.id === habitId);
+        pendingModalCombos = { ...(habit.combos || {}) };
+        resetComboDrawers();
+
         for(let i=0; i<7; i++) {
             document.getElementById(`color-${i}`).value = habit.colors[i];
         }
@@ -1429,6 +1871,7 @@
             habit.colors[i] = document.getElementById(`color-${i}`).value;
         }
         habit.variations = collectVariationRows('colorModalVariationsList');
+        habit.combos = { ...pendingModalCombos };
         saveData();
         renderTrackers();
         closeModal('colorEditorModal');
@@ -1436,6 +1879,7 @@
 
     function closeModal(id) {
         document.getElementById(id).style.display = 'none';
+        resetComboDrawers();
         if (id === 'editNoteModal' || id === 'colorEditorModal' || id === 'editHabitModal') {
             editingHabitId = null;
             editingDateStr = null;
