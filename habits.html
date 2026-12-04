@@ -3,436 +3,189 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#09090b">
     <title>Habit Calendars | Daily Frog</title>
     
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.85em' x='0.05em' font-size='75'>🟩</text></svg>">
     
     <style>
-        /* Base Dark Theme */
         :root {
-            --bg: #09090b;
-            --card: #18181b;
-            --text: #fafafa;
-            --primary: #3b82f6;
-            --success: #22c55e;
-            --frog: #facc15;
-            --danger: #ef4444;
-            --border: #27272a;
+            --bg: #09090b; --card: #18181b; --text: #fafafa;
+            --primary: #3b82f6; --success: #22c55e; --frog: #facc15;
+            --danger: #ef4444; --border: #27272a;
         }
-
         * { box-sizing: border-box; }
-
-        body { 
-            background: var(--bg); 
-            color: var(--text); 
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
-            padding: 40px 20px; 
-            display: flex; 
-            flex-direction: column; 
-            align-items: center; 
-            margin: 0;
+        body {
+            background: var(--bg); color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            padding: 40px 20px; display: flex; flex-direction: column; align-items: center; margin: 0;
         }
-        
-        .container { 
-            width: 100%; 
-            display: flex; 
-            flex-direction: column; 
-            align-items: center; 
-            gap: 30px; 
-        }
+        .container { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 30px; }
 
-        /* Fireworks Engine */
         .firework-container { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9999; }
         .particle { position: absolute; width: 6px; height: 6px; border-radius: 50%; animation: explode 1.2s ease-out forwards; pointer-events: none; }
         @keyframes explode { 0% { transform: translate(0, 0); opacity: 1; } 100% { transform: translate(var(--x), var(--y)); opacity: 0; } }
 
-        /* Nav Bar */
-        .nav-bar { 
-            display: grid; 
-            grid-template-columns: 1fr auto 1fr;
-            align-items: center; 
-            width: 100%; 
-            max-width: 1000px;
-            padding-bottom: 20px; 
-            border-bottom: 1px solid var(--border); 
+        .toast {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: rgba(24, 24, 27, 0.95); border: 1px solid var(--primary); color: #fff;
+            padding: 18px 32px; border-radius: 20px; font-size: 0.95rem; font-weight: bold;
+            pointer-events: none; opacity: 0; transition: opacity 0.4s ease; z-index: 6000;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6); text-align: center; max-width: 85%;
         }
-        
+        .toast.show { opacity: 1; }
+
+        .nav-bar {
+            display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+            width: 100%; max-width: 1000px; padding-bottom: 20px; border-bottom: 1px solid var(--border);
+        }
         .nav-bar > a { justify-self: start; }
         .page-title { justify-self: center; font-weight: 800; color: var(--primary); font-size: 1.4rem; margin: 0; }
         .controls { display: flex; gap: 10px; justify-self: end; }
 
-        /* Buttons */
-        .btn { 
-            background: var(--primary); color: white; border: none; padding: 10px 18px; 
-            border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.2s; 
-            font-size: 0.9rem; display: inline-flex; align-items: center; justify-content: center;
-            text-decoration: none;
+        .btn {
+            background: var(--primary); color: white; border: none; padding: 10px 18px;
+            border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.2s;
+            font-size: 0.9rem; display: inline-flex; align-items: center; justify-content: center; text-decoration: none;
         }
         .btn:hover { opacity: 0.9; transform: translateY(-1px); }
-        
         .btn-outline { background: transparent; border: 1px solid #3f3f46; color: #a1a1aa; }
         .btn-outline:hover { background: #27272a; color: #fff; border-color: #fff; }
-        
         .btn-danger { background: transparent; border: 1px solid var(--danger); color: var(--danger); }
         .btn-danger:hover { background: rgba(239, 68, 68, 0.1); }
         .btn-danger.active { background: var(--danger); color: #fff; }
-        
         .btn-success { background: transparent; border: 1px solid var(--success); color: var(--success); }
         .btn-success:hover { background: rgba(34, 197, 94, 0.1); }
         .btn-success.active { background: var(--success); color: #fff; }
+        .btn.mode-active { border-color: var(--primary); color: var(--primary); background: rgba(59, 130, 246, 0.15); box-shadow: 0 0 10px rgba(59, 130, 246, 0.3); }
 
-        .btn.mode-active { 
-            border-color: var(--primary); color: var(--primary); 
-            background: rgba(59, 130, 246, 0.15); box-shadow: 0 0 10px rgba(59, 130, 246, 0.3);
-        }
+        .tool-btn { text-decoration: none; color: #a1a1aa; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; padding: 12px 24px; border: 1px solid #27272a; border-radius: 30px; transition: 0.3s; font-weight: bold; background: none; cursor: pointer; }
+        .tool-btn:hover { background: #fff; color: #000; border-color: #fff; transform: translateY(-2px); }
 
-        .plus-btn {
-            width: 26px;
-            height: 26px;
-            padding: 0;
-            border-radius: 6px;
-            font-size: 1.05rem;
-            line-height: 1;
-            font-weight: bold;
-        }
+        .plus-btn { width: 26px; height: 26px; padding: 0; border-radius: 6px; font-size: 1.05rem; line-height: 1; font-weight: bold; }
+        .plus-btn.active-combo-btn { border-color: var(--primary); color: var(--primary); background: rgba(59, 130, 246, 0.15); }
 
-        .plus-btn.active-combo-btn {
-            border-color: var(--primary);
-            color: var(--primary);
-            background: rgba(59, 130, 246, 0.15);
-        }
-
-        /* Category Sections */
-        .category-section {
-            width: 100%;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 25px;
-        }
-
-        .category-header {
-            width: 706px;
-            max-width: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            border-bottom: 1px solid var(--border);
-            padding-bottom: 8px;
-        }
-
-        .category-title {
-            font-size: 0.8rem;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 1.5px;
-            color: #a1a1aa;
-            margin: 0;
-        }
+        .category-section { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 25px; }
+        .category-header { width: 706px; max-width: 100%; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+        .category-title { font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; color: #a1a1aa; margin: 0; }
         .category-title.priority { color: var(--frog); }
         .category-title.current { color: var(--primary); }
         .category-title.shelved { color: #71717a; }
-
-        .category-toggle {
-            background: none;
-            border: 1px solid #27272a;
-            border-radius: 6px;
-            padding: 4px 10px;
-            color: #a1a1aa;
-            font-size: 0.7rem;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            cursor: pointer;
-            font-weight: bold;
-            transition: 0.2s;
-        }
+        .category-toggle { background: none; border: 1px solid #27272a; border-radius: 6px; padding: 4px 10px; color: #a1a1aa; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; cursor: pointer; font-weight: bold; transition: 0.2s; }
         .category-toggle:hover { color: #fff; border-color: #3f3f46; background: #18181b; }
 
-        /* Habit Card */
-        .lod-card { 
-            background: var(--card); 
-            border: 1px solid var(--border); 
-            border-radius: 12px; 
-            padding: 25px; 
-            width: min-content; 
-            margin: 0 auto;
-            display: flex; 
-            flex-direction: column; 
-            gap: 18px;
-        }
+        .lod-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 25px; width: min-content; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+        .lod-card.priority-card { border-color: rgba(250, 204, 21, 0.35); box-shadow: 0 0 20px rgba(250, 204, 21, 0.04); }
+        .lod-card.shelved-card { opacity: 0.7; transition: opacity 0.2s; }
+        .lod-card.shelved-card:hover { opacity: 1; }
 
-        .lod-card.priority-card {
-            border-color: rgba(250, 204, 21, 0.35);
-            box-shadow: 0 0 20px rgba(250, 204, 21, 0.04);
-        }
-
-        .lod-card.shelved-card {
-            opacity: 0.7;
-            transition: opacity 0.2s;
-        }
-        .lod-card.shelved-card:hover {
-            opacity: 1;
-        }
-        
-        .lod-header { 
-            display: flex; justify-content: space-between; align-items: center; 
-            border-bottom: 1px solid var(--border); padding-bottom: 15px; gap: 20px;
-        }
-        
+        .lod-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 15px; gap: 20px; }
         .header-left { display: flex; align-items: center; gap: 10px; flex: 1; }
         .header-center { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; gap: 6px; }
         .header-right { display: flex; align-items: center; justify-content: flex-end; gap: 15px; flex: 1; }
-
         .lod-title { font-size: 1.4rem; font-weight: bold; margin: 0; color: var(--text); white-space: nowrap; }
 
-        /* Progress Bar */
         .progress-label { font-size: 0.7rem; color: #a1a1aa; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; white-space: nowrap; }
         .progress-bg { width: 100%; min-width: 140px; height: 6px; background: #27272a; border-radius: 3px; overflow: hidden; }
         .progress-fill { height: 100%; border-radius: 3px; transition: width 0.4s ease, background 0.4s ease, box-shadow 0.4s ease; }
 
-        /* Action Buttons */
         .action-btns { display: flex; gap: 10px; align-items: center; margin-left: 10px; }
         .edit-btn { color: #a1a1aa; opacity: 0.85; cursor: pointer; font-size: 1.05rem; transition: 0.2s; min-width: 18px; text-align: center; user-select: none; }
         .edit-btn:hover { color: #fff; opacity: 1; transform: scale(1.1); }
-        .delete-btn { color: var(--primary); opacity: 0.8; cursor: pointer; font-size: 1.1rem; transition: 0.2s; min-width: 18px; text-align: center; user-select: none; } 
+        .delete-btn { color: var(--primary); opacity: 0.8; cursor: pointer; font-size: 1.1rem; transition: 0.2s; min-width: 18px; text-align: center; user-select: none; }
         .delete-btn:hover { opacity: 1; transform: scale(1.1); }
-        .delete-btn.confirm { color: var(--danger); font-weight: bold; opacity: 1; } 
+        .delete-btn.confirm { color: var(--danger); font-weight: bold; opacity: 1; }
 
-        /* Color Picker Square */
-        .color-picker-wrap {
-            width: 22px; height: 22px; border-radius: 6px; overflow: hidden;
-            display: inline-block; cursor: pointer; border: 1px solid #3f3f46;
-            position: relative; transition: 0.2s; flex-shrink: 0;
-            background: linear-gradient(135deg, #facc15, #ef4444, #c084fc, #3b82f6, #22c55e);
-        }
+        .color-picker-wrap { width: 22px; height: 22px; border-radius: 6px; overflow: hidden; display: inline-block; cursor: pointer; border: 1px solid #3f3f46; position: relative; transition: 0.2s; flex-shrink: 0; background: linear-gradient(135deg, #facc15, #ef4444, #c084fc, #3b82f6, #22c55e); }
         .color-picker-wrap:hover { transform: scale(1.1); border-color: #fff; }
 
-        /* Year Navigation */
         .year-nav { display: flex; align-items: center; gap: 10px; font-size: 1.1rem; font-weight: bold; color: var(--primary); }
         .year-btn { background: none; border: none; color: #a1a1aa; cursor: pointer; font-size: 1.2rem; transition: 0.2s; padding: 0 5px; }
         .year-btn:hover { color: #fff; transform: scale(1.2); }
 
-        /* Variations Paintbrush Bar */
-        .variation-bar {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
-            padding: 8px 12px;
-            background: rgba(255, 255, 255, 0.02);
-            border: 1px solid #27272a;
-            border-radius: 8px;
-        }
-        .variation-bar-label {
-            font-size: 0.7rem;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: #71717a;
-            font-weight: bold;
-            margin-right: 4px;
-        }
-        .variation-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 4px 10px;
-            border-radius: 20px;
-            font-size: 0.75rem;
-            font-weight: 600;
-            color: #a1a1aa;
-            background: #111;
-            border: 1px solid #27272a;
-            cursor: pointer;
-            transition: 0.15s;
-            user-select: none;
-        }
-        .variation-pill:hover {
-            color: #fff;
-            border-color: #52525b;
-        }
-        .variation-pill.active {
-            color: #fff;
-            background: rgba(255, 255, 255, 0.08);
-            border-color: var(--pill-color, var(--primary));
-            box-shadow: 0 0 8px rgba(0, 0, 0, 0.4);
-        }
-        .variation-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: var(--pill-color, var(--primary));
-            flex-shrink: 0;
-        }
+        .variation-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; background: rgba(255, 255, 255, 0.02); border: 1px solid #27272a; border-radius: 8px; }
+        .variation-bar-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; color: #71717a; font-weight: bold; margin-right: 4px; }
+        .variation-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; color: #a1a1aa; background: #111; border: 1px solid #27272a; cursor: pointer; transition: 0.15s; user-select: none; }
+        .variation-pill:hover { color: #fff; border-color: #52525b; }
+        .variation-pill.active { color: #fff; background: rgba(255, 255, 255, 0.08); border-color: var(--pill-color, var(--primary)); box-shadow: 0 0 8px rgba(0, 0, 0, 0.4); }
+        .variation-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pill-color, var(--primary)); flex-shrink: 0; }
 
-        /* 12x31 Matrix Layout */
         .matrix-container { display: flex; align-items: flex-start; gap: 8px; justify-content: center; }
-        
-        .matrix-months { 
-            display: grid; grid-template-rows: 14px repeat(12, 16px); gap: 4px; 
-            font-size: 11px; color: #a1a1aa; text-align: right; font-family: monospace; line-height: 16px;
-        }
+        .matrix-months { display: grid; grid-template-rows: 14px repeat(12, 16px); gap: 4px; font-size: 11px; color: #a1a1aa; text-align: right; font-family: monospace; line-height: 16px; }
         .perfect-month { color: var(--frog); font-weight: bold; text-shadow: 0 0 5px rgba(250, 204, 21, 0.4); }
-        
         .matrix-right { display: flex; flex-direction: column; gap: 4px; }
-        
-        .matrix-days {
-            display: grid; grid-template-columns: repeat(31, 16px); gap: 4px; 
-            font-size: 10px; color: #a1a1aa; text-align: center; font-family: monospace;
-            line-height: 14px; height: 14px;
-        }
+        .matrix-days { display: grid; grid-template-columns: repeat(31, 16px); gap: 4px; font-size: 10px; color: #a1a1aa; text-align: center; font-family: monospace; line-height: 14px; height: 14px; }
+        .matrix-grid { display: grid; grid-template-rows: repeat(12, 16px); grid-template-columns: repeat(31, 16px); gap: 4px; grid-auto-flow: row; }
 
-        .matrix-grid { 
-            display: grid; grid-template-rows: repeat(12, 16px); grid-template-columns: repeat(31, 16px); 
-            gap: 4px; grid-auto-flow: row;
-        }
-
-        /* Individual Squares */
-        .matrix-sq { 
-            width: 16px; height: 16px; background: rgba(255,255,255,0.05); 
-            border-radius: 4px; cursor: pointer; position: relative; transition: 0.1s;
-        }
+        .matrix-sq { width: 16px; height: 16px; background: rgba(255,255,255,0.05); border-radius: 4px; cursor: pointer; position: relative; transition: 0.1s; }
         .matrix-sq.empty { visibility: hidden; pointer-events: none; }
         .matrix-sq:hover { box-shadow: 0 0 0 1.5px #fff; z-index: 2; }
-        
-        /* Modifiers */
         .matrix-sq.stamped { background: var(--habit-color); box-shadow: 0 0 5px rgba(250, 204, 21, 0.2); }
         .matrix-sq.rest { box-shadow: inset 0 0 0 2px #71717a; background: transparent; }
-        
-        .matrix-sq.has-note::after { 
-            content: ''; position: absolute; top: -3px; right: -3px; 
-            width: 6px; height: 6px; background: #fff; border-radius: 50%; box-shadow: 0 0 2px rgba(0,0,0,0.8);
-        }
-
-        /* Tooltip */
-        .matrix-sq::before {
-            content: attr(data-tooltip);
-            position: absolute; bottom: 120%; left: 50%; transform: translateX(-50%); 
-            background: rgba(0,0,0,0.95); color: #fff; padding: 6px 10px; 
-            border-radius: 6px; border: 1px solid var(--border); font-size: 12px; 
-            white-space: nowrap; opacity: 0; pointer-events: none; transition: 0.2s; 
-            z-index: 100; font-weight: bold; box-shadow: 0 4px 12px rgba(0,0,0,0.5);
-        }
+        .matrix-sq.has-note::after { content: ''; position: absolute; top: -3px; right: -3px; width: 6px; height: 6px; background: #fff; border-radius: 50%; box-shadow: 0 0 2px rgba(0,0,0,0.8); }
+        .matrix-sq::before { content: attr(data-tooltip); position: absolute; bottom: 120%; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.95); color: #fff; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border); font-size: 12px; white-space: nowrap; opacity: 0; pointer-events: none; transition: 0.2s; z-index: 100; font-weight: bold; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
         .matrix-sq:hover::before { opacity: 1; }
 
-        /* Stats & Footer Area */
-        .lod-footer { 
-            display: flex; flex-direction: column; gap: 15px;
-            margin-top: 5px; padding-top: 15px; border-top: 1px solid var(--border);
-        }
-        
+        .lod-footer { display: flex; flex-direction: column; gap: 15px; margin-top: 5px; padding-top: 15px; border-top: 1px solid var(--border); }
         .footer-top { display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 20px; }
-        
-        .lod-stats-grid { 
-            display: grid; grid-template-columns: auto auto; gap: 6px 25px; 
-            font-size: 0.85rem; color: #a1a1aa; 
-        }
+        .lod-stats-grid { display: grid; grid-template-columns: auto auto; gap: 6px 25px; font-size: 0.85rem; color: #a1a1aa; }
         .lod-stats-grid div { font-variant-numeric: tabular-nums; white-space: nowrap; }
         .lod-stats-grid strong { color: var(--text); font-weight: bold; }
-
         .log-today-btn { padding: 10px 18px; white-space: nowrap; }
 
-        /* Advanced Stats Section */
         details.adv-stats { font-size: 0.8rem; color: #a1a1aa; cursor: pointer; user-select: none; text-align: center; width: 100%; margin-top: 5px; }
         details.adv-stats summary { outline: none; font-weight: bold; transition: 0.2s; display: inline-block; }
         details.adv-stats summary:hover { color: var(--text); }
         .adv-stats-content { background: #111; padding: 12px; border-radius: 8px; border: 1px solid #27272a; margin-top: 10px; display: flex; flex-direction: column; gap: 6px; text-align: center; }
 
-        /* Modals */
+        .sync-footer { margin-top: 20px; border-top: 1px solid var(--border); padding-top: 25px; padding-bottom: 40px; display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 1000px; gap: 12px; }
+        #syncPulse { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--success); margin-left: 5px; opacity: 0; transition: opacity 0.3s; }
+        .pulsing { animation: pulseDot 2s infinite; opacity: 1 !important; }
+        @keyframes pulseDot { 0% { transform: scale(0.95); opacity: 0.5; } 50% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(0.95); opacity: 0.5; } }
+        .sync-history-details { width: 100%; max-width: 500px; text-align: center; }
+        .sync-history-details summary { font-size: 0.65rem; color: #71717a; text-transform: uppercase; letter-spacing: 1px; cursor: pointer; list-style: none; padding: 6px; }
+        .sync-history-details summary::-webkit-details-marker { display: none; }
+        .sync-history-details summary:hover { color: #fff; }
+        .sync-log-box { background: rgba(17, 17, 17, 0.5); border: 1px solid rgba(39, 39, 42, 0.5); padding: 15px; border-radius: 12px; font-size: 0.7rem; color: #a1a1aa; line-height: 1.6; text-align: left; font-family: monospace; max-height: 150px; overflow-y: auto; margin-top: 8px; }
+
         .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: none; align-items: center; justify-content: center; z-index: 4000; padding: 20px; }
         .modal-box { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 30px; width: 100%; max-width: 450px; display: flex; flex-direction: column; gap: 15px; position: relative; max-height: 90vh; overflow-y: auto; }
+        .sync-modal { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 40px 30px; width: 90%; max-width: 400px; position: relative; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.5); display: flex; flex-direction: column; align-items: center; gap: 12px; }
         .modal-title { font-size: 1.4rem; font-weight: bold; color: var(--text); margin-bottom: 5px; }
+        .alarm-title { font-size: 1.8rem; font-weight: 800; color: var(--frog); }
         .modal-close { position: absolute; top: 20px; right: 20px; color: #a1a1aa; cursor: pointer; font-weight: bold; font-size: 1.2rem; transition: 0.2s; }
         .modal-close:hover { color: var(--danger); transform: scale(1.1); }
+        .modal-btns { display: flex; flex-direction: column; gap: 12px; width: 100%; }
 
         .custom-input, .custom-select { width: 100%; background: #000; border: 1px solid var(--border); color: white; padding: 14px; border-radius: 8px; outline: none; margin-bottom: 0; font-family: inherit; font-size: 0.95rem; }
         .custom-input:focus, .custom-select:focus { border-color: var(--primary); }
 
-        /* Day-of-Week Color Row */
         .color-row { display: flex; justify-content: space-between; align-items: center; background: #000; border: 1px solid #27272a; padding: 8px 15px; border-radius: 8px; }
         .color-row span { font-weight: bold; color: #a1a1aa; font-size: 0.9rem; }
         .color-input { width: 34px; height: 34px; border: none; background: none; cursor: pointer; padding: 0; border-radius: 6px; flex-shrink: 0; }
         .color-input::-webkit-color-swatch-wrapper { padding: 0; }
         .color-input::-webkit-color-swatch { border: 1px solid #3f3f46; border-radius: 6px; }
 
-        /* Variation Editor List inside Modals */
         .variation-list-editor { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
         .variation-edit-row { display: flex; gap: 8px; align-items: center; }
         .variation-edit-row .custom-input { padding: 8px 12px; font-size: 0.85rem; }
         .variation-del-btn { color: var(--danger); cursor: pointer; font-weight: bold; padding: 4px 8px; font-size: 1rem; opacity: 0.8; user-select: none; }
         .variation-del-btn:hover { opacity: 1; transform: scale(1.1); }
 
-        /* Hidden Combination Color Editor Drawer */
-        .combo-editor-drawer {
-            display: none;
-            flex-direction: column;
-            gap: 8px;
-            margin-top: 8px;
-            padding: 12px;
-            background: #111;
-            border: 1px dashed #3f3f46;
-            border-radius: 8px;
-        }
-        .combo-editor-drawer.open {
-            display: flex;
-        }
-        .combo-editor-header {
-            font-size: 0.72rem;
-            color: #a1a1aa;
-            text-transform: uppercase;
-            letter-spacing: 0.8px;
-            font-weight: bold;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .combo-edit-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            background: #09090b;
-            border: 1px solid #27272a;
-            padding: 6px 10px;
-            border-radius: 6px;
-        }
-        .combo-row-label {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 0.8rem;
-            color: #e4e4e7;
-            font-weight: 600;
-            flex-wrap: wrap;
-        }
-        .combo-dots-wrap {
-            display: inline-flex;
-            align-items: center;
-            gap: 3px;
-            margin-right: 4px;
-        }
-        .combo-mini-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            display: inline-block;
-        }
-        .combo-reroll-btn {
-            background: #18181b;
-            border: 1px solid #3f3f46;
-            color: #a1a1aa;
-            border-radius: 6px;
-            padding: 4px 7px;
-            cursor: pointer;
-            font-size: 0.75rem;
-            transition: 0.15s;
-        }
-        .combo-reroll-btn:hover {
-            color: #fff;
-            border-color: #fff;
-        }
+        .combo-editor-drawer { display: none; flex-direction: column; gap: 8px; margin-top: 8px; padding: 12px; background: #111; border: 1px dashed #3f3f46; border-radius: 8px; }
+        .combo-editor-drawer.open { display: flex; }
+        .combo-editor-header { font-size: 0.72rem; color: #a1a1aa; text-transform: uppercase; letter-spacing: 0.8px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
+        .combo-edit-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #09090b; border: 1px solid #27272a; padding: 6px 10px; border-radius: 6px; }
+        .combo-row-label { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: #e4e4e7; font-weight: 600; flex-wrap: wrap; }
+        .combo-dots-wrap { display: inline-flex; align-items: center; gap: 3px; margin-right: 4px; }
+        .combo-mini-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+        .combo-reroll-btn { background: #18181b; border: 1px solid #3f3f46; color: #a1a1aa; border-radius: 6px; padding: 4px 7px; cursor: pointer; font-size: 0.75rem; transition: 0.15s; }
+        .combo-reroll-btn:hover { color: #fff; border-color: #fff; }
 
-        /* Mobile Responsiveness */
         @media (max-width: 768px) {
+            body { padding: 20px 14px; }
             .nav-bar { display: flex; flex-direction: column; gap: 15px; align-items: stretch; }
             .nav-bar > a { justify-self: center; text-align: center; }
             .controls { display: flex; flex-direction: column; width: 100%; }
@@ -451,19 +204,37 @@
             .footer-top { flex-direction: column; align-items: stretch; gap: 15px; }
             .log-today-btn { width: 100%; text-align: center; }
         }
-        @media (max-width: 480px) {
-            .lod-stats-grid { grid-template-columns: 1fr; gap: 8px; }
-        }
+        @media (max-width: 480px) { .lod-stats-grid { grid-template-columns: 1fr; gap: 8px; } }
     </style>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
+        import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDeIWa3ioRcFTa6yQAEfFmBXWgrB6h1Ohs",
+            authDomain: "daily-frog-8505e.firebaseapp.com",
+            projectId: "daily-frog-8505e",
+            storageBucket: "daily-frog-8505e.firebasestorage.app",
+            messagingSenderId: "296231619691",
+            appId: "1:296231619691:web:b5611d537be4d6a103b52e"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        window.fbDb = getFirestore(app);
+        window.fbDoc = doc;
+        window.fbSetDoc = setDoc;
+        window.fbGetDoc = getDoc;
+        window.fbOnSnapshot = onSnapshot;
+        window.dispatchEvent(new Event('firebase-ready'));
+    </script>
 </head>
 <body>
 
-<!-- Required for Fireworks -->
 <div id="firework-container" class="firework-container"></div>
+<div id="toast" class="toast"></div>
 
 <div class="container">
-    
-    <!-- Nav / Controls -->
     <div class="nav-bar">
         <a href="index.html" class="btn btn-outline" style="padding: 8px 16px;">← Back to Dashboard</a>
         <h1 class="page-title">Habits</h1>
@@ -473,9 +244,42 @@
         </div>
     </div>
 
-    <!-- Render Area -->
     <div id="trackersArea" style="display: flex; flex-direction: column; align-items: center; gap: 40px; width: 100%;"></div>
 
+    <div class="sync-footer">
+        <div style="display:flex; align-items:center; gap:5px;">
+            <div id="syncStatus" style="font-size: 0.65rem; color: #71717a; text-transform: uppercase; letter-spacing: 1px;">Cloud: Connecting...</div>
+            <div id="syncPulse"></div>
+        </div>
+        <button onclick="openSyncModal()" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Firebase Sync</button>
+        <details class="sync-history-details">
+            <summary>Sync History ↓</summary>
+            <div class="sync-log-box" id="syncHistoryList">
+                <div style="opacity: 0.5; text-align: center;">No actions logged yet.</div>
+            </div>
+        </details>
+    </div>
+</div>
+
+<!-- Firebase Sync Modals -->
+<div id="syncModal" class="modal-overlay" style="z-index: 5000;">
+    <div class="sync-modal">
+        <div class="modal-close" onclick="closeModal('syncModal')">✕</div>
+        <div style="color:#a1a1aa; font-size:0.95rem; margin-bottom:10px;">Firebase Cloud Sync</div>
+        <div class="modal-btns">
+            <button onclick="cloudSync('download'); closeModal('syncModal')" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Manual Download</button>
+            <button onclick="cloudSync('upload'); closeModal('syncModal')" class="tool-btn" style="border-color: var(--success); color: var(--success);">Manual Upload</button>
+            <hr style="width:50%; border:0; border-top:1px solid #333; margin:6px auto;">
+            <button onclick="sendRemoteSignal(); closeModal('syncModal')" class="tool-btn" style="border-color: var(--frog); color: var(--frog);">Signal Remote Upload</button>
+        </div>
+    </div>
+</div>
+
+<div id="uploadingModal" class="modal-overlay" style="z-index: 5000;">
+    <div class="sync-modal">
+        <div class="alarm-title" style="color:var(--frog)">Signal Received</div>
+        <div style="color:#a1a1aa; font-size:0.9rem;">Remote requested upload.<br>Uploading data now...</div>
+    </div>
 </div>
 
 <!-- New Habit Modal -->
@@ -483,12 +287,10 @@
     <div class="modal-box">
         <div class="modal-close" onclick="closeModal('newHabitModal')">✕</div>
         <div class="modal-title">Create Habit</div>
-        
         <div>
             <div style="font-size: 0.85rem; color: #a1a1aa; margin-bottom: 5px;">Habit Title</div>
             <input type="text" id="newHabitName" class="custom-input" placeholder="e.g. Mindfulness" onkeypress="if(event.key==='Enter') createHabit()">
         </div>
-        
         <div style="display: flex; gap: 10px;">
             <div style="flex: 1;">
                 <div style="font-size: 0.85rem; color: #a1a1aa; margin-bottom: 5px;">Goal (Days/Wk)</div>
@@ -503,7 +305,6 @@
                 </select>
             </div>
         </div>
-
         <div>
             <div style="display: flex; justify-content: space-between; align-items: center;">
                 <span style="font-size: 0.85rem; color: #a1a1aa;">Variations</span>
@@ -515,22 +316,19 @@
             <div id="newVariationsList" class="variation-list-editor"></div>
             <div id="newComboDrawer" class="combo-editor-drawer"></div>
         </div>
-
         <button class="btn" style="width: 100%; justify-content: center; padding: 14px;" onclick="createHabit()">Create Tracker</button>
     </div>
 </div>
 
-<!-- Edit Habit Modal (Pencil Icon) -->
+<!-- Edit Habit Modal -->
 <div id="editHabitModal" class="modal-overlay">
     <div class="modal-box">
         <div class="modal-close" onclick="closeModal('editHabitModal')">✕</div>
         <div class="modal-title">Edit Habit</div>
-        
         <div>
             <div style="font-size: 0.85rem; color: #a1a1aa; margin-bottom: 5px;">Habit Title</div>
             <input type="text" id="editHabitName" class="custom-input" onkeypress="if(event.key==='Enter') saveHabitEdits()">
         </div>
-        
         <div style="display: flex; gap: 10px;">
             <div style="flex: 1;">
                 <div style="font-size: 0.85rem; color: #a1a1aa; margin-bottom: 5px;">Goal (Days/Wk)</div>
@@ -545,7 +343,6 @@
                 </select>
             </div>
         </div>
-
         <div>
             <div style="display: flex; justify-content: space-between; align-items: center;">
                 <span style="font-size: 0.85rem; color: #a1a1aa;">Variations</span>
@@ -557,7 +354,6 @@
             <div id="editVariationsList" class="variation-list-editor"></div>
             <div id="editComboDrawer" class="combo-editor-drawer"></div>
         </div>
-
         <button class="btn" style="width: 100%; justify-content: center; padding: 14px;" onclick="saveHabitEdits()">Save Changes</button>
     </div>
 </div>
@@ -567,7 +363,6 @@
     <div class="modal-box" style="max-width: 400px;">
         <div class="modal-close" onclick="closeModal('colorEditorModal')">✕</div>
         <div class="modal-title">Day Colors</div>
-        
         <div style="display:flex; flex-direction:column; gap:5px;">
             <div class="color-row"><span>Sunday</span><input type="color" class="color-input" id="color-0"></div>
             <div class="color-row"><span>Monday</span><input type="color" class="color-input" id="color-1"></div>
@@ -577,7 +372,6 @@
             <div class="color-row"><span>Friday</span><input type="color" class="color-input" id="color-5"></div>
             <div class="color-row"><span>Saturday</span><input type="color" class="color-input" id="color-6"></div>
         </div>
-
         <div style="border-top: 1px solid var(--border); padding-top: 12px; margin-top: 4px;">
             <div style="display: flex; justify-content: space-between; align-items: center;">
                 <span style="font-size: 0.85rem; color: #a1a1aa; font-weight: bold;">Variations</span>
@@ -589,7 +383,6 @@
             <div id="colorModalVariationsList" class="variation-list-editor"></div>
             <div id="colorComboDrawer" class="combo-editor-drawer"></div>
         </div>
-
         <button class="btn" style="width: 100%; justify-content: center; margin-top: 10px;" onclick="saveColors()">Save Colors</button>
     </div>
 </div>
@@ -599,15 +392,11 @@
     <div class="modal-box">
         <div class="modal-close" onclick="closeModal('editNoteModal')">✕</div>
         <div class="modal-title" id="editNoteTitle" style="color: var(--primary);">Date</div>
-        
-        <!-- Status Toggles -->
         <div style="display: flex; gap: 10px; margin-bottom: 5px;">
             <button id="modalBtnStamp" class="btn btn-outline" style="flex: 1; padding: 8px 5px;" onclick="setDayState('stamped')">✅ Stamp</button>
             <button id="modalBtnRest" class="btn btn-outline" style="flex: 1; padding: 8px 5px;" onclick="setDayState('rest')">☕ Rest</button>
             <button id="modalBtnClear" class="btn btn-outline" style="flex: 1; padding: 8px 5px;" onclick="setDayState('clear')">✕ Clear</button>
         </div>
-
-        <!-- Variation Multi-Selector inside Note Modal -->
         <div id="modalVariationWrap" style="display: none; flex-direction: column; gap: 6px; background: #111; padding: 10px; border-radius: 8px; border: 1px solid #27272a;">
             <div style="display: flex; justify-content: space-between; align-items: center;">
                 <span style="font-size: 0.75rem; color: #a1a1aa; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px;">Variations Logged (Click to Toggle)</span>
@@ -615,86 +404,324 @@
             </div>
             <div id="modalVariationPills" style="display: flex; gap: 6px; flex-wrap: wrap;"></div>
         </div>
-        
         <textarea id="noteInput" class="custom-input" placeholder="Add an optional note for this day..." style="min-height: 100px; resize: vertical;"></textarea>
-        
         <button class="btn" style="width: 100%; justify-content: center; background: #27272a; border: 1px solid #3f3f46;" onclick="saveNote()">Save Note & Exit</button>
     </div>
 </div>
 
 <script>
-    // --- 1. Isolated State ---
+    const BACKUPS_KEY = 'dailyfrog_full_backups';
+    const MAX_BACKUPS = 6;
+    const SYNC_META_KEYS = ['_source', '_timestamp', '_remoteSignal', '_signalSource', '_signalTime'];
+
+    let DEVICE_ID = localStorage.getItem('frog_device_id');
+    if (!DEVICE_ID) {
+        DEVICE_ID = 'dev-' + Math.random().toString(36).substr(2, 9);
+        localStorage.setItem('frog_device_id', DEVICE_ID);
+    }
+
     let currentDisplayedYear = new Date().getFullYear();
     let noteModeActive = false;
     let editingHabitId = null;
     let editingDateStr = null;
-    let deleteTimeouts = {}; 
+    let deleteTimeouts = {};
     let showShelvedHabits = false;
-
-    // Tracks which Variation pill is currently selected per habit card
     let activeVariationBrush = {};
-    // Holds temporary combo color edits while a modal is open
     let pendingModalCombos = {};
 
-    const defaultColors = {
-        0: "#3b82f6", 1: "#3b82f6", 2: "#3b82f6", 3: "#3b82f6", 4: "#3b82f6", 5: "#3b82f6", 6: "#3b82f6"
-    };
+    let firebaseInitialized = false;
+    let isWaitingForRemote = false;
+    let activeRequestId = null;
+    let signalTimeout = null;
+    let isFirstSignalSnapshot = true;
+    let seenSignalId = localStorage.getItem('frog_last_handled_signal_id') || '';
+    let audioCtx = null;
 
+    const defaultColors = { 0: "#3b82f6", 1: "#3b82f6", 2: "#3b82f6", 3: "#3b82f6", 4: "#3b82f6", 5: "#3b82f6", 6: "#3b82f6" };
     const variationPalette = ['#22c55e', '#f97316', '#facc15', '#a855f7', '#ec4899', '#06b6d4', '#ef4444'];
 
-    // Integrate with main database
-    let masterState = JSON.parse(localStorage.getItem('discipline_v12')) || {};
-    let lifeHabits = masterState.lifeHabits || [
-        { 
-            id: 1, 
-            name: "Read 20 Pages", 
-            weeklyTarget: 5,
-            category: "current",
-            createdAt: getTodayStr(), 
-            colors: { ...defaultColors }, 
-            variations: [],
-            combos: {},
-            logs: {} 
-        }
-    ];
+    function escapeHtml(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
 
-    // Normalize data & migrate single variationId to variationIds array
-    const oldGradientFirstStops = ['#1d4ed8', '#1e40af', '#166534', '#854d0e', '#9a3412', '#991b1b', '#5b21b6', '#9d174d', '#115e59'];
-    const oldGradientMidStops = ['#3b82f6', '#3b82f6', '#22c55e', '#eab308', '#f97316', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6'];
-    lifeHabits.forEach(h => {
-        if (h.colors && h.colors[1] !== h.colors[0]) {
-            const idx = oldGradientFirstStops.indexOf(h.colors[1]);
-            if (idx !== -1) {
-                const solidHex = oldGradientMidStops[idx];
-                h.colors = { 0: solidHex, 1: solidHex, 2: solidHex, 3: solidHex, 4: solidHex, 5: solidHex, 6: solidHex };
+    function sanitizeForFirestore(obj) {
+        const clean = JSON.parse(JSON.stringify(obj || {}));
+        SYNC_META_KEYS.forEach(k => delete clean[k]);
+        return clean;
+    }
+
+    function loadMasterState() {
+        const raw = JSON.parse(localStorage.getItem('discipline_v12')) || {};
+        SYNC_META_KEYS.forEach(k => delete raw[k]);
+        return raw;
+    }
+
+    function createFullBackup(reason = 'Pre-Download Backup', type = 'safety') {
+        try {
+            const current = loadMasterState();
+            let backups = JSON.parse(localStorage.getItem(BACKUPS_KEY)) || [];
+            if (!Array.isArray(backups)) backups = [];
+            backups.unshift({
+                id: 'bk_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                timestamp: Date.now(), dateStr: new Date().toDateString(), reason, type, data: current
+            });
+            while (backups.length > MAX_BACKUPS) backups.pop();
+            while (backups.length > 0) {
+                try { localStorage.setItem(BACKUPS_KEY, JSON.stringify(backups)); break; }
+                catch (e) { backups.pop(); }
             }
-        }
-        if (Array.isArray(h.practices) && !Array.isArray(h.variations)) {
-            h.variations = h.practices;
-            delete h.practices;
-        }
-        if (!Array.isArray(h.variations)) h.variations = [];
-        if (!h.combos || typeof h.combos !== 'object') h.combos = {};
-        if (h.logs) {
+        } catch (e) {}
+    }
+
+    function normalizeHabitsList(list) {
+        const oldGradientFirstStops = ['#1d4ed8', '#1e40af', '#166534', '#854d0e', '#9a3412', '#991b1b', '#5b21b6', '#9d174d', '#115e59'];
+        const oldGradientMidStops = ['#3b82f6', '#3b82f6', '#22c55e', '#eab308', '#f97316', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6'];
+        return (Array.isArray(list) ? list : []).filter(h => h && typeof h === 'object').map(h => {
+            if (!h.colors || typeof h.colors !== 'object') h.colors = { ...defaultColors };
+            if (h.colors[1] !== h.colors[0]) {
+                const idx = oldGradientFirstStops.indexOf(h.colors[1]);
+                if (idx !== -1) {
+                    const solidHex = oldGradientMidStops[idx];
+                    h.colors = { 0: solidHex, 1: solidHex, 2: solidHex, 3: solidHex, 4: solidHex, 5: solidHex, 6: solidHex };
+                }
+            }
+            if (Array.isArray(h.practices) && !Array.isArray(h.variations)) { h.variations = h.practices; delete h.practices; }
+            if (!Array.isArray(h.variations)) h.variations = [];
+            if (!h.combos || typeof h.combos !== 'object') h.combos = {};
+            if (!h.category || h.category === 'paused') h.category = h.category === 'paused' ? 'shelved' : 'current';
+            if (!h.weeklyTarget) h.weeklyTarget = 7;
+            if (!h.createdAt) h.createdAt = getTodayStr();
+            if (!h.logs || typeof h.logs !== 'object') h.logs = {};
             Object.keys(h.logs).forEach(dStr => {
                 const l = h.logs[dStr];
                 if (l && !Array.isArray(l.variationIds)) {
                     const singleId = l.variationId || l.practiceId || null;
                     l.variationIds = singleId ? [singleId] : [];
-                    delete l.variationId;
-                    delete l.practiceId;
+                    delete l.variationId; delete l.practiceId;
                 }
             });
-        }
-    });
-    saveData();
-
-    function saveData() {
-        masterState.lifeHabits = lifeHabits;
-        localStorage.setItem('discipline_v12', JSON.stringify(masterState));
+            return h;
+        });
     }
 
-    // --- 2. Color Math & Auto-Combination Color Generator ---
+    let initialMaster = loadMasterState();
+    let lifeHabits = Array.isArray(initialMaster.lifeHabits)
+        ? normalizeHabitsList(initialMaster.lifeHabits)
+        : [{ id: 1, name: "Read 20 Pages", weeklyTarget: 5, category: "current", createdAt: getTodayStr(), colors: { ...defaultColors }, variations: [], combos: {}, logs: {} }];
+
+    function saveData() {
+        const freshMaster = loadMasterState();
+        freshMaster.lifeHabits = lifeHabits;
+        freshMaster.lastUpdated = Date.now();
+        localStorage.setItem('discipline_v12', JSON.stringify(freshMaster));
+    }
+
+    window.addEventListener('storage', (e) => {
+        if (e.key === 'discipline_v12') {
+            const freshMaster = loadMasterState();
+            if (Array.isArray(freshMaster.lifeHabits)) {
+                lifeHabits = normalizeHabitsList(freshMaster.lifeHabits);
+                renderTrackers();
+            }
+        }
+    });
+
+    let toastTimer = null;
+    function showToast(msg, duration = 2600) {
+        const toast = document.getElementById('toast');
+        toast.innerText = msg; toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), duration);
+    }
+
+    function playChime() {
+        try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+            [174, 348, 522].forEach((freq) => {
+                const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(0, now);
+                gain.gain.linearRampToValueAtTime(0.08, now + 0.05);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 2);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(now); osc.stop(now + 2.1);
+            });
+        } catch (e) {}
+    }
+
+    function addSyncLog(msg) {
+        const list = document.getElementById('syncHistoryList');
+        if (!list) return;
+        if (list.innerHTML.includes("No actions logged yet")) list.innerHTML = '';
+        const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const item = document.createElement('div');
+        item.innerHTML = `<span style="color:var(--primary)">[${time}]</span> ${escapeHtml(msg)}`;
+        item.style.marginBottom = '6px'; item.style.borderBottom = '1px solid rgba(255,255,255,0.08)'; item.style.paddingBottom = '4px';
+        list.prepend(item);
+        if (list.children.length > 20) list.removeChild(list.lastChild);
+    }
+
+    function updateSyncStatus(msg) { const el = document.getElementById('syncStatus'); if (el) el.innerText = `Cloud: ${msg}`; }
+    function openSyncModal() { document.getElementById('syncModal').style.display = 'flex'; }
+
+    // --- Dedicated Signal Channel Firebase Cloud Sync ---
+    function setupRealtimeSync() {
+        if (firebaseInitialized || !window.fbDb) return;
+        firebaseInitialized = true;
+        updateSyncStatus("Connected");
+        const pulse = document.getElementById('syncPulse');
+        if (pulse) pulse.classList.add('pulsing');
+
+        const stateRef = window.fbDoc(window.fbDb, "appData", "masterState");
+        const signalRef = window.fbDoc(window.fbDb, "appData", "syncSignal");
+
+        window.fbOnSnapshot(signalRef, async (sigSnap) => {
+            if (!sigSnap.exists()) { isFirstSignalSnapshot = false; return; }
+            const sig = sigSnap.data();
+            const sigId = sig.signalId || '';
+
+            if (isFirstSignalSnapshot) {
+                isFirstSignalSnapshot = false;
+                const isRecentColdReq = sig.type === 'UPLOAD_REQUEST'
+                    && sig.fromDevice !== DEVICE_ID
+                    && sigId !== seenSignalId
+                    && sig.createdAt
+                    && Math.abs(Date.now() - sig.createdAt) < 120000;
+                if (!isRecentColdReq) { if (sigId) seenSignalId = sigId; return; }
+            }
+
+            if (!sigId || sigId === seenSignalId) return;
+
+            if (sig.type === 'UPLOAD_REQUEST' && sig.fromDevice !== DEVICE_ID && !isWaitingForRemote) {
+                seenSignalId = sigId;
+                localStorage.setItem('frog_last_handled_signal_id', sigId);
+                addSyncLog("Signal received: uploading fresh local data...");
+                playChime();
+                document.getElementById('uploadingModal').style.display = 'flex';
+                try {
+                    saveData();
+                    const freshMaster = loadMasterState();
+                    await window.fbSetDoc(stateRef, {
+                        ...sanitizeForFirestore(freshMaster),
+                        _source: DEVICE_ID, _timestamp: Date.now()
+                    });
+                    await window.fbSetDoc(signalRef, {
+                        type: 'UPLOAD_COMPLETE', signalId: sigId + '-done',
+                        replyTo: sigId, fromDevice: DEVICE_ID, createdAt: Date.now()
+                    });
+                    addSyncLog("Remote upload complete. Requester notified.");
+                    setTimeout(() => {
+                        document.getElementById('uploadingModal').style.display = 'none';
+                        showToast("Data uploaded. Remote notified!");
+                    }, 1000);
+                } catch (e) {
+                    document.getElementById('uploadingModal').style.display = 'none';
+                    addSyncLog("Signal upload failed: " + e.message);
+                }
+            }
+
+            if (sig.type === 'UPLOAD_COMPLETE' && sig.fromDevice !== DEVICE_ID && isWaitingForRemote && sig.replyTo === activeRequestId) {
+                seenSignalId = sigId;
+                localStorage.setItem('frog_last_handled_signal_id', sigId);
+                if (signalTimeout) clearTimeout(signalTimeout);
+                isWaitingForRemote = false;
+                activeRequestId = null;
+                addSyncLog("Remote finished uploading. Auto-downloading...");
+                playChime();
+                await cloudSync('download', true);
+            }
+        }, (err) => {
+            updateSyncStatus("Error");
+            addSyncLog("Listener error: " + err.message);
+        });
+    }
+
+    window.addEventListener('firebase-ready', setupRealtimeSync);
+    if (window.fbDb) setupRealtimeSync();
+
+    async function cloudSync(type, isAutoFromRemote = false) {
+        if (!window.fbDb) { showToast("Firebase not ready yet."); return; }
+        updateSyncStatus("Syncing...");
+        const stateRef = window.fbDoc(window.fbDb, "appData", "masterState");
+
+        try {
+            if (type === 'upload') {
+                saveData();
+                const freshMaster = loadMasterState();
+                await window.fbSetDoc(stateRef, {
+                    ...sanitizeForFirestore(freshMaster),
+                    _source: DEVICE_ID, _timestamp: Date.now()
+                });
+                updateSyncStatus("Synced");
+                addSyncLog("Manual Upload completed.");
+                showToast("Uploaded to Firebase!");
+            } else {
+                const docSnap = await window.fbGetDoc(stateRef);
+                if (docSnap.exists()) {
+                    createFullBackup(isAutoFromRemote ? 'Pre-Remote-Sync Backup' : 'Pre-Download Backup', 'safety');
+                    const localCopy = loadMasterState();
+                    const cloudData = sanitizeForFirestore(docSnap.data());
+                    if (!cloudData.lifeHabits && localCopy.lifeHabits) cloudData.lifeHabits = localCopy.lifeHabits;
+                    if (!cloudData.mileage && localCopy.mileage) cloudData.mileage = localCopy.mileage;
+
+                    lifeHabits = normalizeHabitsList(cloudData.lifeHabits || []);
+                    cloudData.lifeHabits = lifeHabits;
+                    cloudData.lastUpdated = Date.now();
+                    localStorage.setItem('discipline_v12', JSON.stringify(cloudData));
+
+                    renderTrackers();
+                    updateSyncStatus("Synced");
+                    addSyncLog(isAutoFromRemote ? "Remote Sync Download completed." : "Manual Download completed.");
+                    showToast(isAutoFromRemote ? "Remote Data Synced!" : "Downloaded Firebase Data!");
+                } else {
+                    updateSyncStatus("Ready");
+                    addSyncLog("No cloud data found yet.");
+                    showToast("No cloud data found yet.");
+                }
+            }
+        } catch (e) {
+            updateSyncStatus("Error");
+            addSyncLog("Sync Error: " + e.message);
+            showToast("Sync Error: " + e.message, 4000);
+        }
+    }
+
+    async function sendRemoteSignal() {
+        if (!window.fbDb) { showToast("Firebase not ready yet."); return; }
+        const signalRef = window.fbDoc(window.fbDb, "appData", "syncSignal");
+        const reqId = 'sig-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+
+        activeRequestId = reqId;
+        seenSignalId = reqId;
+        isWaitingForRemote = true;
+        updateSyncStatus("Waiting on remote...");
+        showToast("Signal sent! Waiting for other device...", 3000);
+        addSyncLog("Sent upload request to remote.");
+
+        try {
+            await window.fbSetDoc(signalRef, {
+                type: 'UPLOAD_REQUEST', signalId: reqId, fromDevice: DEVICE_ID, createdAt: Date.now()
+            });
+            if (signalTimeout) clearTimeout(signalTimeout);
+            signalTimeout = setTimeout(() => {
+                if (isWaitingForRemote) {
+                    isWaitingForRemote = false; activeRequestId = null;
+                    updateSyncStatus("Connected");
+                    showToast("Remote timed out. Make sure the other device is open.", 4000);
+                    addSyncLog("Remote signal timed out.");
+                }
+            }, 45000);
+        } catch (e) {
+            isWaitingForRemote = false; activeRequestId = null;
+            updateSyncStatus("Error");
+            addSyncLog("Signal error: " + e.message);
+            showToast("Signal Error: " + e.message);
+        }
+    }
+
+    // --- Color Math & Auto-Combination Color Generator ---
     function hexToHsl(hex) {
         hex = (hex || '#3b82f6').replace('#', '');
         if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
@@ -734,19 +761,11 @@
         return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
     }
 
-    function getComboKey(variationIds) {
-        return [...new Set(variationIds)].sort().join('+');
-    }
+    function getComboKey(variationIds) { return [...new Set(variationIds)].sort().join('+'); }
 
-    // Generates a vibrant, distinct color for a combination of variations
     function generateAutoComboColor(habit, variationIds, forceRandomOffset = false) {
         const variations = habit.variations || [];
-        const usedHexes = [
-            ...variations.map(v => (v.color || '').toLowerCase()),
-            ...Object.values(habit.combos || {}).map(c => (c || '').toLowerCase())
-        ];
-
-        // Circular average of chromatic hues + golden-angle offset for distinctness
+        const usedHexes = [...variations.map(v => (v.color || '').toLowerCase()), ...Object.values(habit.combos || {}).map(c => (c || '').toLowerCase())];
         let sumSin = 0, sumCos = 0, chromaticCount = 0;
         variationIds.forEach(id => {
             const v = variations.find(item => item.id === id);
@@ -754,62 +773,44 @@
                 const hsl = hexToHsl(v.color);
                 if (hsl.s > 12 && hsl.l > 12 && hsl.l < 92) {
                     const rad = (hsl.h * Math.PI) / 180;
-                    sumSin += Math.sin(rad);
-                    sumCos += Math.cos(rad);
-                    chromaticCount++;
+                    sumSin += Math.sin(rad); sumCos += Math.cos(rad); chromaticCount++;
                 }
             }
         });
-
         let baseHue;
         if (chromaticCount > 0 && !forceRandomOffset) {
             baseHue = (Math.atan2(sumSin / chromaticCount, sumCos / chromaticCount) * 180) / Math.PI;
             baseHue = ((baseHue % 360) + 360) % 360;
-            // Shift by golden angle so the combo stands out from its parent variations
             baseHue = (baseHue + 137.5 * (variationIds.length - 1)) % 360;
         } else {
-            // Deterministic hash or random spin
             const seed = forceRandomOffset ? Math.random() * 360 : variationIds.join('+').split('').reduce((acc, ch) => acc + ch.charCodeAt(0) * 37, 0);
             baseHue = seed % 360;
         }
-
-        // Ensure hue isn't too close to existing variation/combo hues
         const existingHues = usedHexes.map(hx => hexToHsl(hx)).filter(hsl => hsl.s > 15).map(hsl => hsl.h);
         let candidateHue = baseHue;
         for (let attempt = 0; attempt < 12; attempt++) {
-            const tooClose = existingHues.some(eh => {
-                const diff = Math.abs(eh - candidateHue);
-                return Math.min(diff, 360 - diff) < 28;
-            });
+            const tooClose = existingHues.some(eh => { const diff = Math.abs(eh - candidateHue); return Math.min(diff, 360 - diff) < 28; });
             if (!tooClose) break;
             candidateHue = (candidateHue + 47) % 360;
         }
-
         return hslToHex(Math.round(candidateHue), 85, 60);
     }
 
-    // Ensures a combination has a registered color in habit.combos and returns it
     function ensureComboColor(habit, variationIds) {
         if (!habit.combos) habit.combos = {};
         const key = getComboKey(variationIds);
-        if (!habit.combos[key]) {
-            habit.combos[key] = generateAutoComboColor(habit, variationIds, false);
-        }
+        if (!habit.combos[key]) habit.combos[key] = generateAutoComboColor(habit, variationIds, false);
         return habit.combos[key];
     }
 
-    // Resolves the active variation IDs for a log entry (filtering out deleted variations)
     function getValidLogVariationIds(habit, log) {
         if (!log || !log.stamped) return [];
         const validMap = new Set((habit.variations || []).map(v => v.id));
         let ids = Array.isArray(log.variationIds) ? log.variationIds.filter(id => validMap.has(id)) : [];
-        if (ids.length === 0 && habit.variations.length > 0) {
-            ids = [habit.variations[0].id];
-        }
+        if (ids.length === 0 && habit.variations.length > 0) ids = [habit.variations[0].id];
         return [...new Set(ids)];
     }
 
-    // --- 3. Firework Engine ---
     function triggerFireworks() {
         const container = document.getElementById('firework-container');
         const colors = ['#f472b6', '#facc15', '#60a5fa', '#c084fc', '#22c55e', '#ef4444'];
@@ -820,12 +821,9 @@
                 const color = colors[Math.floor(Math.random() * colors.length)];
                 for (let i = 0; i < 40; i++) {
                     const p = document.createElement('div');
-                    p.className = 'particle';
-                    p.style.backgroundColor = color;
-                    p.style.left = centerX;
-                    p.style.top = centerY;
-                    const angle = Math.random() * Math.PI * 2;
-                    const dist = 50 + Math.random() * 150;
+                    p.className = 'particle'; p.style.backgroundColor = color;
+                    p.style.left = centerX; p.style.top = centerY;
+                    const angle = Math.random() * Math.PI * 2; const dist = 50 + Math.random() * 150;
                     p.style.setProperty('--x', Math.cos(angle) * dist + 'px');
                     p.style.setProperty('--y', Math.sin(angle) * dist + 'px');
                     container.appendChild(p);
@@ -835,51 +833,30 @@
         }
     }
 
-    // --- 4. Date Formatting ---
-    function formatDateString(year, monthIndex, day) {
-        const yyyy = year;
-        const mm = String(monthIndex + 1).padStart(2, '0');
-        const dd = String(day).padStart(2, '0');
-        return `${yyyy}-${mm}-${dd}`;
-    }
-
-    function getTodayStr() {
-        const d = new Date();
-        return formatDateString(d.getFullYear(), d.getMonth(), d.getDate());
-    }
+    function formatDateString(year, monthIndex, day) { return `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`; }
+    function getTodayStr() { const d = new Date(); return formatDateString(d.getFullYear(), d.getMonth(), d.getDate()); }
 
     function generateMatrix() {
         const cells = [];
         for (let m = 0; m < 12; m++) {
             for (let d = 1; d <= 31; d++) {
                 const testDate = new Date(currentDisplayedYear, m, d);
-                if (testDate.getMonth() === m) {
-                    cells.push(formatDateString(currentDisplayedYear, m, d));
-                } else {
-                    cells.push(null);
-                }
+                cells.push(testDate.getMonth() === m ? formatDateString(currentDisplayedYear, m, d) : null);
             }
         }
         return cells;
     }
 
-    // --- 5. Math & Stats (MONDAY-SUNDAY WEEK) ---
     function getChronologicalHistory(habit) {
-        const todayObj = new Date();
-        todayObj.setHours(0,0,0,0);
-        
-        let createdStr = habit.createdAt;
-        if (!createdStr) {
-            const allLogs = Object.keys(habit.logs || {}).sort();
-            createdStr = allLogs.length > 0 ? allLogs[0] : getTodayStr();
-            habit.createdAt = createdStr;
-        }
-        
-        const createdObj = new Date(createdStr + "T00:00:00");
+        const todayObj = new Date(); todayObj.setHours(0,0,0,0);
+        const allStampedLogs = Object.keys(habit.logs || {}).filter(d => habit.logs[d] && (habit.logs[d].stamped || habit.logs[d].rest)).sort();
+        let startStr = habit.createdAt || (allStampedLogs.length > 0 ? allStampedLogs[0] : getTodayStr());
+        if (!habit.createdAt) habit.createdAt = startStr;
+        if (allStampedLogs.length > 0 && allStampedLogs[0] < startStr) startStr = allStampedLogs[0];
+        const startObj = new Date(startStr + "T00:00:00");
         const history = [];
-        
-        let dIter = new Date(createdObj);
-        while(dIter <= todayObj) {
+        let dIter = new Date(startObj);
+        while (dIter <= todayObj) {
             history.push(formatDateString(dIter.getFullYear(), dIter.getMonth(), dIter.getDate()));
             dIter.setDate(dIter.getDate() + 1);
         }
@@ -887,133 +864,70 @@
     }
 
     function calculateGlobalStats(habit) {
-        let totalEntries = 0;
-        let currentStreak = 0;
-        let longestStreak = 0;
-        let fullWeeks = 0;
-        let tempStreak = 0;
-
+        let totalEntries = 0, currentStreak = 0, longestStreak = 0, fullWeeks = 0, tempStreak = 0;
         const logs = habit.logs || {};
         const target = habit.weeklyTarget || 7;
         const activeHistory = getChronologicalHistory(habit);
 
         activeHistory.forEach(dStr => {
             const log = logs[dStr];
-            if (log && log.stamped) {
-                tempStreak++;
-                totalEntries++;
-                if (tempStreak > longestStreak) longestStreak = tempStreak;
-            } else if (log && log.rest) {
-                // Preserved
-            } else {
-                tempStreak = 0;
-            }
+            if (log && log.stamped) { tempStreak++; totalEntries++; if (tempStreak > longestStreak) longestStreak = tempStreak; }
+            else if (log && log.rest) {}
+            else { tempStreak = 0; }
         });
 
-        for(let i = activeHistory.length - 1; i >= 0; i--) {
-            const dStr = activeHistory[i];
-            const log = logs[dStr];
-            
-            if (log && log.stamped) {
-                currentStreak++;
-            } else if (log && log.rest) {
-                // Preserved
-            } else if (dStr !== getTodayStr()) { 
-                break;
-            }
+        for (let i = activeHistory.length - 1; i >= 0; i--) {
+            const dStr = activeHistory[i]; const log = logs[dStr];
+            if (log && log.stamped) currentStreak++;
+            else if (log && log.rest) {}
+            else if (dStr !== getTodayStr()) break;
         }
 
-        // Calculate Full Weeks based strictly on MONDAY -> SUNDAY
         const weeklyCounts = {};
-        const allStampedDates = Object.keys(logs).filter(d => logs[d].stamped);
-        
-        allStampedDates.forEach(dStr => {
+        Object.keys(logs).filter(d => logs[d] && logs[d].stamped).forEach(dStr => {
             const d = new Date(dStr + "T00:00:00");
-            const jsDay = d.getDay(); 
-            const offsetToMonday = (jsDay + 6) % 7; 
-            
             const mondayObj = new Date(d);
-            mondayObj.setDate(d.getDate() - offsetToMonday);
-            
+            mondayObj.setDate(d.getDate() - ((d.getDay() + 6) % 7));
             const weekKey = formatDateString(mondayObj.getFullYear(), mondayObj.getMonth(), mondayObj.getDate());
             weeklyCounts[weekKey] = (weeklyCounts[weekKey] || 0) + 1;
         });
-
-        for (const week in weeklyCounts) {
-            if (weeklyCounts[week] >= target) fullWeeks++;
-        }
-
+        for (const week in weeklyCounts) { if (weeklyCounts[week] >= target) fullWeeks++; }
         return { totalEntries, longestStreak, currentStreak, fullWeeks, target };
     }
 
     function calculateYearlyCompletion(habit, year) {
         const createdObj = new Date(habit.createdAt + "T00:00:00");
-        const startOfYear = new Date(year, 0, 1);
-        const endOfYear = new Date(year, 11, 31);
-        const todayObj = new Date();
-        todayObj.setHours(0,0,0,0);
-
+        const startOfYear = new Date(year, 0, 1); const endOfYear = new Date(year, 11, 31);
+        const todayObj = new Date(); todayObj.setHours(0,0,0,0);
         const windowStart = new Date(Math.max(createdObj, startOfYear));
         const windowEnd = new Date(Math.min(todayObj, endOfYear));
-
         if (windowStart > windowEnd) return { pct: 0, activeDays: 0, stampedDays: 0 };
 
-        let eligibleActiveDays = 0;
-        let stampedDays = 0;
-
+        let eligibleActiveDays = 0, stampedDays = 0;
         let dIter = new Date(windowStart);
         while (dIter <= windowEnd) {
-            const dStr = formatDateString(dIter.getFullYear(), dIter.getMonth(), dIter.getDate());
-            const log = habit.logs[dStr];
-            
-            if (log && log.stamped) {
-                stampedDays++;
-                eligibleActiveDays++;
-            } else if (log && log.rest) {
-                // Exempt
-            } else {
-                eligibleActiveDays++;
-            }
+            const log = habit.logs[formatDateString(dIter.getFullYear(), dIter.getMonth(), dIter.getDate())];
+            if (log && log.stamped) { stampedDays++; eligibleActiveDays++; }
+            else if (log && log.rest) {}
+            else { eligibleActiveDays++; }
             dIter.setDate(dIter.getDate() + 1);
         }
-
-        const pct = eligibleActiveDays === 0 ? 0 : Math.round((stampedDays / eligibleActiveDays) * 100);
-        return { pct, stampedDays, activeDays: eligibleActiveDays };
+        return { pct: eligibleActiveDays === 0 ? 0 : Math.round((stampedDays / eligibleActiveDays) * 100), stampedDays, activeDays: eligibleActiveDays };
     }
 
-    // --- 6. UI Controls ---
     function toggleNoteMode() {
         noteModeActive = !noteModeActive;
         const btn = document.getElementById('noteModeBtn');
-        if (noteModeActive) {
-            btn.innerText = '📝 Note Mode: ON';
-            btn.classList.add('mode-active');
-        } else {
-            btn.innerText = '📝 Note Mode: OFF';
-            btn.classList.remove('mode-active');
-        }
+        btn.innerText = noteModeActive ? '📝 Note Mode: ON' : '📝 Note Mode: OFF';
+        btn.classList.toggle('mode-active', noteModeActive);
     }
+    function changeYear(delta) { currentDisplayedYear += delta; renderTrackers(); }
+    function toggleShelvedSection() { showShelvedHabits = !showShelvedHabits; renderTrackers(); }
+    function selectVariationBrush(habitId, variationId) { activeVariationBrush[habitId] = variationId; renderTrackers(); }
 
-    function changeYear(delta) {
-        currentDisplayedYear += delta;
-        renderTrackers();
-    }
-
-    function toggleShelvedSection() {
-        showShelvedHabits = !showShelvedHabits;
-        renderTrackers();
-    }
-
-    function selectVariationBrush(habitId, variationId) {
-        activeVariationBrush[habitId] = variationId;
-        renderTrackers();
-    }
-
-    // --- 7. Render Engine ---
     function renderTrackers() {
         const area = document.getElementById('trackersArea');
         area.innerHTML = '';
-        
         if (lifeHabits.length === 0) {
             area.innerHTML = '<div style="color:#71717a; text-align:center; padding: 40px; border: 1px dashed #27272a; border-radius: 12px; width: 100%; max-width: 706px;">No habit calendars yet. Click "+ New Habit".</div>';
             return;
@@ -1022,44 +936,27 @@
         const matrixDates = generateMatrix();
         const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
         const todayStr = getTodayStr();
-        
-        // Setup "Current Week" bounds (Monday -> Sunday)
-        const todayObj = new Date();
-        todayObj.setHours(0,0,0,0);
-        const jsDay = todayObj.getDay();
-        const offsetToMonday = (jsDay + 6) % 7;
-        
-        const startOfWeek = new Date(todayObj);
-        startOfWeek.setDate(todayObj.getDate() - offsetToMonday);
-        
+        const todayObj = new Date(); todayObj.setHours(0,0,0,0);
+        const startOfWeek = new Date(todayObj); startOfWeek.setDate(todayObj.getDate() - ((todayObj.getDay() + 6) % 7));
         const currentWeekDates = [];
-        for(let i=0; i<7; i++){
-            const d = new Date(startOfWeek);
-            d.setDate(startOfWeek.getDate() + i);
+        for (let i = 0; i < 7; i++) {
+            const d = new Date(startOfWeek); d.setDate(startOfWeek.getDate() + i);
             currentWeekDates.push(formatDateString(d.getFullYear(), d.getMonth(), d.getDate()));
         }
 
         let daysHtml = '';
-        for(let i=1; i<=31; i++) { daysHtml += `<div>${i}</div>`; }
-
-        lifeHabits.forEach(h => {
-            if (!h.category) h.category = 'current';
-            if (h.category === 'paused') h.category = 'shelved';
-            if (!Array.isArray(h.variations)) h.variations = [];
-            if (!h.combos || typeof h.combos !== 'object') h.combos = {};
-        });
+        for (let i = 1; i <= 31; i++) daysHtml += `<div>${i}</div>`;
 
         const tiers = [
             { key: 'priority', label: '⭐ Priority Habits', className: 'priority' },
             { key: 'current', label: '🟩 Current Habits', className: 'current' },
             { key: 'shelved', label: '📦 Shelved Habits (On Hold)', className: 'shelved' }
         ];
-
-        const activeTierCount = tiers.filter(t => lifeHabits.some(h => h.category === t.key)).length;
+        const activeTierCount = tiers.filter(t => lifeHabits.some(h => (h.category || 'current') === t.key)).length;
         let combosUpdatedDuringRender = false;
 
         tiers.forEach(tier => {
-            const tierHabits = lifeHabits.filter(h => h.category === tier.key);
+            const tierHabits = lifeHabits.filter(h => (h.category || 'current') === tier.key);
             if (tierHabits.length === 0) return;
 
             const sectionEl = document.createElement('div');
@@ -1075,18 +972,9 @@
                 sectionEl.appendChild(headerEl);
             }
 
-            if (tier.key === 'shelved' && !showShelvedHabits) {
-                area.appendChild(sectionEl);
-                return;
-            }
+            if (tier.key === 'shelved' && !showShelvedHabits) { area.appendChild(sectionEl); return; }
 
             tierHabits.forEach(habit => {
-                if (!habit.logs) habit.logs = {};
-                if (!habit.colors) habit.colors = { ...defaultColors };
-                if (!habit.weeklyTarget) habit.weeklyTarget = 7;
-                if (!habit.createdAt) habit.createdAt = getTodayStr();
-
-                // Default brush to the first variation in the list (if variations exist)
                 let selectedVariationId = activeVariationBrush[habit.id] || null;
                 if (habit.variations.length > 0) {
                     if (!selectedVariationId || !habit.variations.some(v => v.id === selectedVariationId)) {
@@ -1094,137 +982,87 @@
                         activeVariationBrush[habit.id] = selectedVariationId;
                     }
                 } else {
-                    selectedVariationId = null;
-                    activeVariationBrush[habit.id] = null;
+                    selectedVariationId = null; activeVariationBrush[habit.id] = null;
                 }
                 const selectedVariationObj = habit.variations.find(v => v.id === selectedVariationId);
-
                 const stats = calculateGlobalStats(habit);
                 const yrStats = calculateYearlyCompletion(habit, currentDisplayedYear);
                 const todayLog = habit.logs[todayStr];
                 const loggedToday = todayLog && todayLog.stamped;
                 const todayVarIds = loggedToday ? getValidLogVariationIds(habit, todayLog) : [];
 
-                // Current Week Progress Math
                 let curWkStamps = 0;
-                currentWeekDates.forEach(dStr => {
-                    if (habit.logs[dStr] && habit.logs[dStr].stamped) curWkStamps++;
-                });
+                currentWeekDates.forEach(dStr => { if (habit.logs[dStr] && habit.logs[dStr].stamped) curWkStamps++; });
                 let progressPct = Math.min(100, (curWkStamps / habit.weeklyTarget) * 100);
                 let barColor = curWkStamps >= habit.weeklyTarget ? 'var(--success)' : 'var(--primary)';
 
-                // Perfect Month Math
-                let monthsHtml = '<div></div>'; 
-                monthNames.forEach((mName, mIdx) => { 
+                let monthsHtml = '<div></div>';
+                monthNames.forEach((mName, mIdx) => {
                     let stampsInMonth = 0;
                     const daysInMonth = new Date(currentDisplayedYear, mIdx + 1, 0).getDate();
-                    for(let d=1; d<=daysInMonth; d++){
-                        const dStr = formatDateString(currentDisplayedYear, mIdx, d);
-                        if(habit.logs[dStr] && habit.logs[dStr].stamped) stampsInMonth++;
+                    for (let d = 1; d <= daysInMonth; d++) {
+                        if (habit.logs[formatDateString(currentDisplayedYear, mIdx, d)]?.stamped) stampsInMonth++;
                     }
                     const required = Math.round((habit.weeklyTarget / 7) * daysInMonth);
-                    if (stampsInMonth >= required && stampsInMonth > 0) {
-                        monthsHtml += `<div class="perfect-month" title="Perfect Month! ${stampsInMonth}/${required}">${mName}★</div>`;
-                    } else {
-                        monthsHtml += `<div>${mName}</div>`; 
-                    }
+                    monthsHtml += (stampsInMonth >= required && stampsInMonth > 0)
+                        ? `<div class="perfect-month" title="Perfect Month! ${stampsInMonth}/${required}">${mName}★</div>`
+                        : `<div>${mName}</div>`;
                 });
 
-                // Variations Bar HTML (only shown if variations exist)
                 let variationBarHtml = '';
                 if (habit.variations.length > 0) {
-                    let pillsHtml = '';
-                    habit.variations.forEach(v => {
-                        const isActive = selectedVariationId === v.id;
-                        pillsHtml += `
-                            <div class="variation-pill ${isActive ? 'active' : ''}" 
-                                 style="--pill-color: ${v.color};" 
-                                 onclick="selectVariationBrush(${habit.id}, '${v.id}')"
-                                 title="Select ${v.name} (click a stamped day to combine variations)">
-                                <span class="variation-dot" style="background: ${v.color};"></span>
-                                ${v.name}
-                            </div>
-                        `;
-                    });
-                    variationBarHtml = `
-                        <div class="variation-bar">
-                            <span class="variation-bar-label">Variations:</span>
-                            ${pillsHtml}
+                    let pillsHtml = habit.variations.map(v => `
+                        <div class="variation-pill ${selectedVariationId === v.id ? 'active' : ''}" style="--pill-color: ${v.color};" onclick="selectVariationBrush(${habit.id}, '${v.id}')" title="Select ${escapeHtml(v.name)} (click a stamped day to combine)">
+                            <span class="variation-dot" style="background: ${v.color};"></span>${escapeHtml(v.name)}
                         </div>
-                    `;
+                    `).join('');
+                    variationBarHtml = `<div class="variation-bar"><span class="variation-bar-label">Variations:</span>${pillsHtml}</div>`;
                 }
 
-                // Variation & Combo Breakdown inside More Stats
                 let variationBreakdownHtml = '';
                 if (habit.variations.length > 0) {
-                    const counts = {};
+                    const counts = {}, comboCounts = {};
                     habit.variations.forEach(v => counts[v.id] = 0);
-                    const comboCounts = {};
-
-                    Object.keys(habit.logs).forEach(dStr => {
-                        const l = habit.logs[dStr];
+                    Object.values(habit.logs).forEach(l => {
                         if (l && l.stamped) {
                             const vIds = getValidLogVariationIds(habit, l);
-                            vIds.forEach(id => {
-                                if (counts[id] !== undefined) counts[id]++;
-                            });
-                            if (vIds.length > 1) {
-                                const cKey = getComboKey(vIds);
-                                comboCounts[cKey] = (comboCounts[cKey] || 0) + 1;
-                            }
+                            vIds.forEach(id => { if (counts[id] !== undefined) counts[id]++; });
+                            if (vIds.length > 1) { const ck = getComboKey(vIds); comboCounts[ck] = (comboCounts[ck] || 0) + 1; }
                         }
                     });
-                    const parts = habit.variations.map(v => `<span style="color:${v.color}; font-weight:bold;">${v.name}: ${counts[v.id]}</span>`);
+                    const parts = habit.variations.map(v => `<span style="color:${v.color}; font-weight:bold;">${escapeHtml(v.name)}: ${counts[v.id]}</span>`);
                     variationBreakdownHtml = `<div style="margin-top:2px;">Variations: ${parts.join(' • ')}</div>`;
-
                     const comboKeysUsed = Object.keys(comboCounts);
                     if (comboKeysUsed.length > 0) {
                         const cParts = comboKeysUsed.map(ck => {
                             const ids = ck.split('+');
                             const cColor = ensureComboColor(habit, ids);
-                            const cName = ids.map(id => {
-                                const vo = habit.variations.find(item => item.id === id);
-                                return vo ? vo.name : '';
-                            }).filter(Boolean).join(' + ');
+                            const cName = ids.map(id => escapeHtml(habit.variations.find(item => item.id === id)?.name || '')).filter(Boolean).join(' + ');
                             return `<span style="color:${cColor}; font-weight:bold;">${cName}: ${comboCounts[ck]}</span>`;
                         });
                         variationBreakdownHtml += `<div style="margin-top:2px;">Combinations: ${cParts.join(' • ')}</div>`;
                     }
                 }
 
-                // Card HTML
                 const card = document.createElement('div');
                 card.className = `lod-card ${tier.key === 'priority' ? 'priority-card' : ''} ${tier.key === 'shelved' ? 'shelved-card' : ''}`;
+                const niceCreatedAt = new Date(habit.createdAt + "T00:00:00").toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 
-                const cObj = new Date(habit.createdAt + "T00:00:00");
-                const niceCreatedAt = cObj.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric'});
+                let logBtnLabel = 'Log Today →', logBtnSuccess = loggedToday;
+                if (!loggedToday) logBtnLabel = selectedVariationObj ? `Log: ${escapeHtml(selectedVariationObj.name)} →` : 'Log Today →';
+                else if (selectedVariationObj && !todayVarIds.includes(selectedVariationObj.id)) { logBtnLabel = `+ Add: ${escapeHtml(selectedVariationObj.name)}`; logBtnSuccess = false; }
+                else logBtnLabel = '✓ Logged Today';
 
-                // Smart label for Log Today button when using multiple variations
-                let logBtnLabel = 'Log Today →';
-                let logBtnSuccess = loggedToday;
-                if (!loggedToday) {
-                    logBtnLabel = selectedVariationObj ? `Log: ${selectedVariationObj.name} →` : 'Log Today →';
-                } else if (selectedVariationObj && !todayVarIds.includes(selectedVariationObj.id)) {
-                    logBtnLabel = `+ Add: ${selectedVariationObj.name}`;
-                    logBtnSuccess = false;
-                } else {
-                    logBtnLabel = '✓ Logged Today';
-                }
-
-                let html = `
+                card.innerHTML = `
                     <div class="lod-header">
                         <div class="header-left">
                             <div class="color-picker-wrap" onclick="openColorPicker(${habit.id})" title="Change Day Colors & Variations"></div>
-                            <h3 class="lod-title">${habit.name}</h3>
+                            <h3 class="lod-title">${escapeHtml(habit.name)}</h3>
                         </div>
-                        
                         <div class="header-center" title="Weekly Goal Progress">
                             <div class="progress-label">This Week: ${curWkStamps} / ${habit.weeklyTarget}</div>
-                            <div class="progress-bg">
-                                <div class="progress-fill" style="width: ${progressPct}%; background: ${barColor}; box-shadow: 0 0 8px ${barColor};"></div>
-                            </div>
+                            <div class="progress-bg"><div class="progress-fill" style="width: ${progressPct}%; background: ${barColor}; box-shadow: 0 0 8px ${barColor};"></div></div>
                         </div>
-
                         <div class="header-right">
                             <div class="year-nav">
                                 <button class="year-btn" onclick="changeYear(-1)">←</button>
@@ -1237,9 +1075,7 @@
                             </div>
                         </div>
                     </div>
-
                     ${variationBarHtml}
-                    
                     <div class="matrix-container">
                         <div class="matrix-months">${monthsHtml}</div>
                         <div class="matrix-right">
@@ -1247,7 +1083,6 @@
                             <div class="matrix-grid" id="grid-${habit.id}"></div>
                         </div>
                     </div>
-                    
                     <div class="lod-footer">
                         <div class="footer-top">
                             <div class="lod-stats-grid">
@@ -1256,9 +1091,7 @@
                                 <div class="stat-item">Total entries: <strong>${stats.totalEntries}</strong></div>
                                 <div class="stat-item">Full Weeks (${stats.target}/wk): <strong>${stats.fullWeeks}</strong></div>
                             </div>
-                            <button class="btn ${logBtnSuccess ? 'btn-success' : 'btn-outline'} log-today-btn" onclick="quickLogToday(${habit.id})">
-                                ${logBtnLabel}
-                            </button>
+                            <button class="btn ${logBtnSuccess ? 'btn-success' : 'btn-outline'} log-today-btn" onclick="quickLogToday(${habit.id})">${logBtnLabel}</button>
                         </div>
                         <details class="adv-stats">
                             <summary>More Stats ↓</summary>
@@ -1271,64 +1104,41 @@
                         </details>
                     </div>
                 `;
-                
-                card.innerHTML = html;
                 sectionEl.appendChild(card);
 
-                // Populate Grid Elements
                 const gridEl = card.querySelector(`#grid-${habit.id}`);
-
                 matrixDates.forEach((dateStr) => {
                     const sq = document.createElement('div');
                     sq.className = 'matrix-sq';
-
                     if (dateStr === null) {
                         sq.classList.add('empty');
                     } else {
                         const log = habit.logs[dateStr];
                         const dObj = new Date(dateStr + "T00:00:00");
-                        const dayOfWeek = dObj.getDay(); 
-                        
-                        let sqColor = habit.colors[dayOfWeek];
+                        let sqColor = habit.colors[dObj.getDay()];
                         let variationLabel = '';
 
                         if (log && log.stamped && habit.variations.length > 0) {
                             const vIds = getValidLogVariationIds(habit, log);
                             if (vIds.length === 1) {
                                 const vObj = habit.variations.find(v => v.id === vIds[0]);
-                                if (vObj) {
-                                    sqColor = vObj.color;
-                                    variationLabel = vObj.name;
-                                }
+                                if (vObj) { sqColor = vObj.color; variationLabel = vObj.name; }
                             } else if (vIds.length > 1) {
                                 const cKey = getComboKey(vIds);
                                 const hadComboBefore = Boolean(habit.combos && habit.combos[cKey]);
                                 sqColor = ensureComboColor(habit, vIds);
                                 if (!hadComboBefore) combosUpdatedDuringRender = true;
-                                variationLabel = vIds.map(id => {
-                                    const vo = habit.variations.find(v => v.id === id);
-                                    return vo ? vo.name : '';
-                                }).filter(Boolean).join(' + ');
+                                variationLabel = vIds.map(id => habit.variations.find(v => v.id === id)?.name || '').filter(Boolean).join(' + ');
                             }
                         }
 
                         sq.style.setProperty('--habit-color', sqColor);
-
-                        const niceDate = dObj.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'});
+                        const niceDate = dObj.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
                         let tooltipText = niceDate;
 
-                        if (log && log.stamped) {
-                            sq.classList.add('stamped');
-                            tooltipText = variationLabel ? `✓ [${variationLabel}] ${niceDate}` : `✓ ${niceDate}`;
-                        } else if (log && log.rest) {
-                            sq.classList.add('rest');
-                            tooltipText = "☕ Rest Day - " + tooltipText;
-                        }
-                        
-                        if (log && log.note && log.note.trim() !== '') {
-                            sq.classList.add('has-note');
-                            tooltipText += ` | Note: ${log.note}`;
-                        }
+                        if (log && log.stamped) { sq.classList.add('stamped'); tooltipText = variationLabel ? `✓ [${variationLabel}] ${niceDate}` : `✓ ${niceDate}`; }
+                        else if (log && log.rest) { sq.classList.add('rest'); tooltipText = "☕ Rest Day - " + tooltipText; }
+                        if (log && log.note && log.note.trim() !== '') { sq.classList.add('has-note'); tooltipText += ` | Note: ${log.note}`; }
 
                         sq.setAttribute('data-tooltip', tooltipText);
                         sq.onclick = () => handleSquareClick(habit.id, dateStr);
@@ -1336,133 +1146,80 @@
                     gridEl.appendChild(sq);
                 });
             });
-
             area.appendChild(sectionEl);
         });
-
         if (combosUpdatedDuringRender) saveData();
     }
 
-    // --- 8. Interactions & Multi-Variation Stamping Logic ---
     function toggleVariationOnLog(habit, dateStr, brushVariationId) {
-        if (!habit.logs[dateStr]) {
-            habit.logs[dateStr] = { stamped: false, rest: false, note: '', variationIds: [] };
-        }
+        if (!habit.logs[dateStr]) habit.logs[dateStr] = { stamped: false, rest: false, note: '', variationIds: [] };
         const log = habit.logs[dateStr];
         const wasStamped = log.stamped;
 
-        // If habit has no variations, simple stamp toggle
         if (!habit.variations || habit.variations.length === 0 || !brushVariationId) {
-            log.stamped = !wasStamped;
-            log.rest = false;
-            log.variationIds = [];
+            log.stamped = !wasStamped; log.rest = false; log.variationIds = [];
             if (!wasStamped) checkFireworks(habit, dateStr);
             return;
         }
 
         let currentIds = getValidLogVariationIds(habit, log);
-
         if (!wasStamped) {
-            // Day wasn't stamped: stamp it with the active brush
-            log.stamped = true;
-            log.rest = false;
-            log.variationIds = [brushVariationId];
+            log.stamped = true; log.rest = false; log.variationIds = [brushVariationId];
             checkFireworks(habit, dateStr);
+        } else if (currentIds.includes(brushVariationId)) {
+            currentIds = currentIds.filter(id => id !== brushVariationId);
+            if (currentIds.length === 0) { log.stamped = false; log.variationIds = []; }
+            else { log.variationIds = currentIds; if (currentIds.length > 1) ensureComboColor(habit, currentIds); }
         } else {
-            // Day is already stamped: check if active brush is already in the list
-            if (currentIds.includes(brushVariationId)) {
-                // Remove this variation from the day
-                currentIds = currentIds.filter(id => id !== brushVariationId);
-                if (currentIds.length === 0) {
-                    log.stamped = false;
-                    log.variationIds = [];
-                } else {
-                    log.variationIds = currentIds;
-                    if (currentIds.length > 1) ensureComboColor(habit, currentIds);
-                }
-            } else {
-                // Add this variation to the day and auto-generate a combo color in the background!
-                currentIds.push(brushVariationId);
-                log.variationIds = currentIds;
-                log.rest = false;
-                if (currentIds.length > 1) {
-                    ensureComboColor(habit, currentIds);
-                }
-            }
+            currentIds.push(brushVariationId); log.variationIds = currentIds; log.rest = false;
+            if (currentIds.length > 1) ensureComboColor(habit, currentIds);
         }
     }
 
     function handleSquareClick(habitId, dateStr) {
-        if (noteModeActive) {
-            openEditorModal(habitId, dateStr);
-        } else {
+        if (noteModeActive) { openEditorModal(habitId, dateStr); }
+        else {
             const habit = lifeHabits.find(h => h.id === habitId);
             const currentBrush = activeVariationBrush[habitId] || (habit.variations[0] ? habit.variations[0].id : null);
             toggleVariationOnLog(habit, dateStr, currentBrush);
-            saveData();
-            renderTrackers();
+            saveData(); renderTrackers();
         }
     }
 
     function checkFireworks(habit, dateStr) {
-        const today = new Date();
-        today.setHours(0,0,0,0);
-        const jsDay = today.getDay();
-        const offsetToMonday = (jsDay + 6) % 7;
-        
-        const startOfWeek = new Date(today);
-        startOfWeek.setDate(today.getDate() - offsetToMonday);
-        
-        let isCurrentWeek = false;
-        let curWkStamps = 0;
-        
-        for(let i=0; i<7; i++){
-            const d = new Date(startOfWeek);
-            d.setDate(startOfWeek.getDate() + i);
+        const today = new Date(); today.setHours(0,0,0,0);
+        const startOfWeek = new Date(today); startOfWeek.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+        let isCurrentWeek = false, curWkStamps = 0;
+        for (let i = 0; i < 7; i++) {
+            const d = new Date(startOfWeek); d.setDate(startOfWeek.getDate() + i);
             const loopStr = formatDateString(d.getFullYear(), d.getMonth(), d.getDate());
-            
             if (dateStr === loopStr) isCurrentWeek = true;
             if (habit.logs[loopStr] && habit.logs[loopStr].stamped) curWkStamps++;
         }
-
-        if (isCurrentWeek && curWkStamps === habit.weeklyTarget) {
-            triggerFireworks();
-        }
+        if (isCurrentWeek && curWkStamps === habit.weeklyTarget) triggerFireworks();
     }
 
     function quickLogToday(habitId) {
         const habit = lifeHabits.find(h => h.id === habitId);
-        const todayStr = getTodayStr();
         const currentBrush = activeVariationBrush[habitId] || (habit.variations[0] ? habit.variations[0].id : null);
-
-        toggleVariationOnLog(habit, todayStr, currentBrush);
-        saveData();
-        renderTrackers();
+        toggleVariationOnLog(habit, getTodayStr(), currentBrush);
+        saveData(); renderTrackers();
     }
 
     function requestDeleteHabit(btn, id) {
         if (btn.classList.contains('confirm')) {
             clearTimeout(deleteTimeouts['h'+id]);
             lifeHabits = lifeHabits.filter(h => h.id !== id);
-            saveData();
-            renderTrackers();
+            saveData(); renderTrackers();
         } else {
-            btn.classList.add('confirm');
-            btn.innerText = '✓';
-            deleteTimeouts['h'+id] = setTimeout(() => {
-                btn.classList.remove('confirm');
-                btn.innerText = '✕';
-            }, 3000);
+            btn.classList.add('confirm'); btn.innerText = '✓';
+            deleteTimeouts['h'+id] = setTimeout(() => { btn.classList.remove('confirm'); btn.innerText = '✕'; }, 3000);
         }
     }
 
-    // --- 9. Variation & Hidden Combination Editor Functions ---
     function renderVariationRows(containerId, variationsArray) {
-        const container = document.getElementById(containerId);
-        container.innerHTML = '';
-        (variationsArray || []).forEach(v => {
-            appendVariationRow(containerId, v.name, v.color, v.id);
-        });
+        const container = document.getElementById(containerId); container.innerHTML = '';
+        (variationsArray || []).forEach(v => appendVariationRow(containerId, v.name, v.color, v.id));
     }
 
     function handleAddVariationClick(containerId, fallbackDefaultColor = null) {
@@ -1470,31 +1227,22 @@
         let defaultHex = fallbackDefaultColor || '#3b82f6';
         if (editingHabitId) {
             const habit = lifeHabits.find(h => h.id === editingHabitId);
-            if (habit && habit.colors && habit.colors[1]) {
-                defaultHex = habit.colors[1];
-            }
+            if (habit?.colors?.[1]) defaultHex = habit.colors[1];
         }
-
-        if (container.children.length === 0) {
-            appendVariationRow(containerId, 'Default', defaultHex);
-        }
+        if (container.children.length === 0) appendVariationRow(containerId, 'Default', defaultHex);
         const newRow = appendVariationRow(containerId, '');
-        const inp = newRow.querySelector('.variation-name-inp');
-        if (inp) inp.focus();
+        newRow.querySelector('.variation-name-inp')?.focus();
     }
 
     function appendVariationRow(containerId, name = '', color = '', existingId = null) {
         const container = document.getElementById(containerId);
-        const rowCount = container.children.length;
-        const chosenColor = color || variationPalette[rowCount % variationPalette.length];
+        const chosenColor = color || variationPalette[container.children.length % variationPalette.length];
         const vId = existingId || ('v_' + Date.now() + '_' + Math.floor(Math.random() * 1000));
-
         const row = document.createElement('div');
-        row.className = 'variation-edit-row';
-        row.dataset.id = vId;
+        row.className = 'variation-edit-row'; row.dataset.id = vId;
         row.innerHTML = `
             <input type="color" class="color-input variation-color-inp" value="${chosenColor}">
-            <input type="text" class="custom-input variation-name-inp" placeholder="Variation name..." value="${name.replace(/"/g, '&quot;')}">
+            <input type="text" class="custom-input variation-name-inp" placeholder="Variation name..." value="${escapeHtml(name)}">
             <div class="variation-del-btn" onclick="this.parentElement.remove()" title="Remove Variation">✕</div>
         `;
         container.appendChild(row);
@@ -1502,141 +1250,100 @@
     }
 
     function collectVariationRows(containerId) {
-        const container = document.getElementById(containerId);
-        const rows = container.querySelectorAll('.variation-edit-row');
         const list = [];
-        rows.forEach(r => {
+        document.getElementById(containerId).querySelectorAll('.variation-edit-row').forEach(r => {
             const name = r.querySelector('.variation-name-inp').value.trim();
             const color = r.querySelector('.variation-color-inp').value;
-            if (name) {
-                list.push({ id: r.dataset.id, name, color });
-            }
+            if (name) list.push({ id: r.dataset.id, name, color });
         });
         return list;
     }
 
-    // Toggles the hidden Combination Color Editor drawer (pencil button next to +)
     function toggleComboDrawer(drawerId, variationsContainerId, toggleBtnId) {
         const drawer = document.getElementById(drawerId);
         const btn = document.getElementById(toggleBtnId);
         const isOpen = drawer.classList.toggle('open');
         if (btn) btn.classList.toggle('active-combo-btn', isOpen);
-        if (isOpen) {
-            renderComboDrawerContent(drawerId, variationsContainerId);
-        }
+        if (isOpen) renderComboDrawerContent(drawerId, variationsContainerId);
     }
 
     function renderComboDrawerContent(drawerId, variationsContainerId) {
         const drawer = document.getElementById(drawerId);
         const currentVars = collectVariationRows(variationsContainerId);
-        const varMap = {};
-        currentVars.forEach(v => varMap[v.id] = v);
+        const varMap = {}; currentVars.forEach(v => varMap[v.id] = v);
 
         const habit = editingHabitId ? lifeHabits.find(h => h.id === editingHabitId) : null;
         if (habit && habit.logs) {
-            // Make sure any multi-variation log on the calendar is registered in pendingModalCombos
             Object.values(habit.logs).forEach(l => {
                 if (l && l.stamped && Array.isArray(l.variationIds) && l.variationIds.length > 1) {
                     const validIds = l.variationIds.filter(id => varMap[id]);
                     if (validIds.length > 1) {
                         const ck = getComboKey(validIds);
-                        if (!pendingModalCombos[ck]) {
-                            pendingModalCombos[ck] = (habit.combos && habit.combos[ck]) || generateAutoComboColor({ variations: currentVars, combos: pendingModalCombos }, validIds, false);
-                        }
+                        if (!pendingModalCombos[ck]) pendingModalCombos[ck] = (habit.combos && habit.combos[ck]) || generateAutoComboColor({ variations: currentVars, combos: pendingModalCombos }, validIds, false);
                     }
                 }
             });
         }
 
-        // Filter combos whose variations still exist
         const validComboKeys = Object.keys(pendingModalCombos).filter(ck => {
-            const ids = ck.split('+');
-            return ids.length > 1 && ids.every(id => Boolean(varMap[id]));
+            const ids = ck.split('+'); return ids.length > 1 && ids.every(id => Boolean(varMap[id]));
         });
 
         let html = `
             <div class="combo-editor-header">
                 <span>Combination Colors (${validComboKeys.length})</span>
-                ${currentVars.length >= 2 ? `<button type="button" class="combo-reroll-btn" onclick="generateAllPossibleCombos('${drawerId}', '${variationsContainerId}')" title="Pre-generate all possible combinations">+ All Combos</button>` : ''}
+                ${currentVars.length >= 2 ? `<button type="button" class="combo-reroll-btn" onclick="generateAllPossibleCombos('${drawerId}', '${variationsContainerId}')">+ All Combos</button>` : ''}
             </div>
         `;
-
         if (validComboKeys.length === 0) {
-            html += `<div style="font-size: 0.75rem; color: #71717a; text-align: center; padding: 6px 0;">No combinations logged yet. Log 2+ variations on the same day to auto-generate a color, or click "+ All Combos" above.</div>`;
+            html += `<div style="font-size: 0.75rem; color: #71717a; text-align: center; padding: 6px 0;">No combinations logged yet. Log 2+ variations on the same day or click "+ All Combos".</div>`;
         } else {
             validComboKeys.forEach(ck => {
                 const ids = ck.split('+');
-                const hex = pendingModalCombos[ck];
                 const dotsHtml = ids.map(id => `<span class="combo-mini-dot" style="background:${varMap[id].color};"></span>`).join('');
-                const labelText = ids.map(id => varMap[id].name).join(' + ');
-
+                const labelText = ids.map(id => escapeHtml(varMap[id].name)).join(' + ');
                 html += `
-                    <div class="combo-edit-row" data-combokey="${ck}">
-                        <div class="combo-row-label">
-                            <span class="combo-dots-wrap">${dotsHtml}</span>
-                            <span>${labelText}</span>
-                        </div>
+                    <div class="combo-edit-row">
+                        <div class="combo-row-label"><span class="combo-dots-wrap">${dotsHtml}</span><span>${labelText}</span></div>
                         <div style="display: flex; align-items: center; gap: 6px;">
                             <button type="button" class="combo-reroll-btn" onclick="rerollSingleCombo('${ck}', '${drawerId}', '${variationsContainerId}')" title="Auto-generate another color">🎲</button>
-                            <input type="color" class="color-input" style="width:28px; height:28px;" value="${hex}" onchange="updatePendingComboColor('${ck}', this.value)">
+                            <input type="color" class="color-input" style="width:28px; height:28px;" value="${pendingModalCombos[ck]}" onchange="updatePendingComboColor('${ck}', this.value)">
                         </div>
                     </div>
                 `;
             });
         }
-
         drawer.innerHTML = html;
     }
 
-    function updatePendingComboColor(comboKey, newHex) {
-        pendingModalCombos[comboKey] = newHex;
-    }
-
+    function updatePendingComboColor(comboKey, newHex) { pendingModalCombos[comboKey] = newHex; }
     function rerollSingleCombo(comboKey, drawerId, variationsContainerId) {
         const currentVars = collectVariationRows(variationsContainerId);
-        const ids = comboKey.split('+');
-        pendingModalCombos[comboKey] = generateAutoComboColor({ variations: currentVars, combos: pendingModalCombos }, ids, true);
+        pendingModalCombos[comboKey] = generateAutoComboColor({ variations: currentVars, combos: pendingModalCombos }, comboKey.split('+'), true);
         renderComboDrawerContent(drawerId, variationsContainerId);
     }
-
     function generateAllPossibleCombos(drawerId, variationsContainerId) {
         const currentVars = collectVariationRows(variationsContainerId);
         if (currentVars.length < 2) return;
-
-        // Generate all subsets of size >= 2 (up to 5 variations to avoid combinatorial explosion)
         const capped = currentVars.slice(0, 5);
-        const n = capped.length;
-        for (let mask = 1; mask < (1 << n); mask++) {
+        for (let mask = 1; mask < (1 << capped.length); mask++) {
             const subset = [];
-            for (let i = 0; i < n; i++) {
-                if (mask & (1 << i)) subset.push(capped[i].id);
-            }
+            for (let i = 0; i < capped.length; i++) if (mask & (1 << i)) subset.push(capped[i].id);
             if (subset.length >= 2) {
                 const ck = getComboKey(subset);
-                if (!pendingModalCombos[ck]) {
-                    pendingModalCombos[ck] = generateAutoComboColor({ variations: currentVars, combos: pendingModalCombos }, subset, false);
-                }
+                if (!pendingModalCombos[ck]) pendingModalCombos[ck] = generateAutoComboColor({ variations: currentVars, combos: pendingModalCombos }, subset, false);
             }
         }
         renderComboDrawerContent(drawerId, variationsContainerId);
     }
 
-    // --- 10. Modals ---
     function resetComboDrawers() {
-        ['newComboDrawer', 'editComboDrawer', 'colorComboDrawer'].forEach(id => {
-            const el = document.getElementById(id);
-            if (el) { el.classList.remove('open'); el.innerHTML = ''; }
-        });
-        ['newComboToggleBtn', 'editComboToggleBtn', 'colorComboToggleBtn'].forEach(id => {
-            const btn = document.getElementById(id);
-            if (btn) btn.classList.remove('active-combo-btn');
-        });
+        ['newComboDrawer', 'editComboDrawer', 'colorComboDrawer'].forEach(id => { const el = document.getElementById(id); if (el) { el.classList.remove('open'); el.innerHTML = ''; } });
+        ['newComboToggleBtn', 'editComboToggleBtn', 'colorComboToggleBtn'].forEach(id => { const btn = document.getElementById(id); if (btn) btn.classList.remove('active-combo-btn'); });
     }
 
     function openNewHabitModal() {
-        editingHabitId = null;
-        pendingModalCombos = {};
-        resetComboDrawers();
+        editingHabitId = null; pendingModalCombos = {}; resetComboDrawers();
         document.getElementById('newHabitName').value = '';
         document.getElementById('newHabitTarget').value = '7';
         document.getElementById('newHabitCategory').value = 'current';
@@ -1644,88 +1351,59 @@
         document.getElementById('newHabitModal').style.display = 'flex';
         document.getElementById('newHabitName').focus();
     }
-    
+
     function createHabit() {
         const name = document.getElementById('newHabitName').value.trim();
         const target = parseInt(document.getElementById('newHabitTarget').value) || 7;
         const category = document.getElementById('newHabitCategory').value || 'current';
-        const variations = collectVariationRows('newVariationsList');
-        
-        if(name) {
-            lifeHabits.push({ 
-                id: Date.now(), 
-                name: name, 
-                category: category,
-                createdAt: getTodayStr(),
-                weeklyTarget: Math.min(Math.max(target, 1), 7), 
-                colors: { ...defaultColors }, 
-                variations: variations,
-                combos: { ...pendingModalCombos },
-                logs: {} 
+        if (name) {
+            lifeHabits.push({
+                id: Date.now(), name, category, createdAt: getTodayStr(),
+                weeklyTarget: Math.min(Math.max(target, 1), 7),
+                colors: { ...defaultColors }, variations: collectVariationRows('newVariationsList'),
+                combos: { ...pendingModalCombos }, logs: {}
             });
             if (category === 'shelved') showShelvedHabits = true;
-            saveData();
-            closeModal('newHabitModal');
-            renderTrackers();
+            saveData(); closeModal('newHabitModal'); renderTrackers();
         }
     }
 
     function openEditHabitModal(habitId) {
         editingHabitId = habitId;
-        const habit = lifeHabits.find(h => h.id === habitId);
-        if (!habit) return;
-
-        pendingModalCombos = { ...(habit.combos || {}) };
-        resetComboDrawers();
-
+        const habit = lifeHabits.find(h => h.id === habitId); if (!habit) return;
+        pendingModalCombos = { ...(habit.combos || {}) }; resetComboDrawers();
         document.getElementById('editHabitName').value = habit.name;
         document.getElementById('editHabitTarget').value = habit.weeklyTarget || 7;
         document.getElementById('editHabitCategory').value = habit.category || 'current';
         renderVariationRows('editVariationsList', habit.variations || []);
-
         document.getElementById('editHabitModal').style.display = 'flex';
         document.getElementById('editHabitName').focus();
     }
 
     function saveHabitEdits() {
-        const habit = lifeHabits.find(h => h.id === editingHabitId);
-        if (!habit) return;
-
+        const habit = lifeHabits.find(h => h.id === editingHabitId); if (!habit) return;
         const newName = document.getElementById('editHabitName').value.trim();
-        const newTarget = parseInt(document.getElementById('editHabitTarget').value) || 7;
-        const newCategory = document.getElementById('editHabitCategory').value || 'current';
-        const newVariations = collectVariationRows('editVariationsList');
-
         if (newName) {
             habit.name = newName;
-            habit.weeklyTarget = Math.min(Math.max(newTarget, 1), 7);
-            habit.category = newCategory;
-            habit.variations = newVariations;
+            habit.weeklyTarget = Math.min(Math.max(parseInt(document.getElementById('editHabitTarget').value) || 7, 1), 7);
+            habit.category = document.getElementById('editHabitCategory').value || 'current';
+            habit.variations = collectVariationRows('editVariationsList');
             habit.combos = { ...pendingModalCombos };
-            if (newCategory === 'shelved') showShelvedHabits = true;
-            saveData();
-            renderTrackers();
-            closeModal('editHabitModal');
+            if (habit.category === 'shelved') showShelvedHabits = true;
+            saveData(); renderTrackers(); closeModal('editHabitModal');
         }
     }
 
     function openEditorModal(habitId, dateStr) {
-        editingHabitId = habitId;
-        editingDateStr = dateStr;
-        
+        editingHabitId = habitId; editingDateStr = dateStr;
         const habit = lifeHabits.find(h => h.id === habitId);
         if (!habit.logs[dateStr]) habit.logs[dateStr] = { stamped: false, rest: false, note: '', variationIds: [] };
-        
         const log = habit.logs[dateStr];
-        const dObj = new Date(dateStr + "T00:00:00");
-        const niceDate = dObj.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric'});
-        
+        const niceDate = new Date(dateStr + "T00:00:00").toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
         document.getElementById('editNoteTitle').innerText = `${habit.name}: ${niceDate}`;
         document.getElementById('noteInput').value = log.note || '';
-        
         updateModalButtonsUI(log.stamped, log.rest);
         renderModalVariationPills(habit, log);
-
         document.getElementById('editNoteModal').style.display = 'flex';
         document.getElementById('noteInput').focus();
     }
@@ -1734,169 +1412,102 @@
         const wrap = document.getElementById('modalVariationWrap');
         const pillsContainer = document.getElementById('modalVariationPills');
         const previewEl = document.getElementById('modalComboPreview');
-
-        if (!habit.variations || habit.variations.length === 0) {
-            wrap.style.display = 'none';
-            return;
-        }
+        if (!habit.variations || habit.variations.length === 0) { wrap.style.display = 'none'; return; }
         wrap.style.display = 'flex';
         const activeIds = log.stamped ? getValidLogVariationIds(habit, log) : [];
-
-        if (activeIds.length > 1) {
-            const comboHex = ensureComboColor(habit, activeIds);
-            previewEl.innerHTML = `<span style="color:${comboHex};">● Auto-Combo Color</span>`;
-        } else {
-            previewEl.innerHTML = '';
-        }
-
-        let html = '';
-        habit.variations.forEach(v => {
-            const isActive = log.stamped && activeIds.includes(v.id);
-            html += `
-                <div class="variation-pill ${isActive ? 'active' : ''}" 
-                     style="--pill-color: ${v.color};" 
-                     onclick="toggleModalVariation('${v.id}')">
-                    <span class="variation-dot" style="background: ${v.color};"></span>
-                    ${v.name}
-                </div>
-            `;
-        });
-        pillsContainer.innerHTML = html;
+        previewEl.innerHTML = activeIds.length > 1 ? `<span style="color:${ensureComboColor(habit, activeIds)};">● Auto-Combo Color</span>` : '';
+        pillsContainer.innerHTML = habit.variations.map(v => `
+            <div class="variation-pill ${log.stamped && activeIds.includes(v.id) ? 'active' : ''}" style="--pill-color: ${v.color};" onclick="toggleModalVariation('${v.id}')">
+                <span class="variation-dot" style="background: ${v.color};"></span>${escapeHtml(v.name)}
+            </div>
+        `).join('');
     }
 
     function toggleModalVariation(variationId) {
         const habit = lifeHabits.find(h => h.id === editingHabitId);
         const log = habit.logs[editingDateStr];
         let currentIds = log.stamped ? getValidLogVariationIds(habit, log) : [];
-
-        if (!log.stamped) {
-            log.stamped = true;
-            log.rest = false;
-            log.variationIds = [variationId];
-        } else if (currentIds.includes(variationId)) {
+        if (!log.stamped) { log.stamped = true; log.rest = false; log.variationIds = [variationId]; }
+        else if (currentIds.includes(variationId)) {
             currentIds = currentIds.filter(id => id !== variationId);
-            if (currentIds.length === 0) {
-                log.stamped = false;
-                log.variationIds = [];
-            } else {
-                log.variationIds = currentIds;
-                if (currentIds.length > 1) ensureComboColor(habit, currentIds);
-            }
+            if (currentIds.length === 0) { log.stamped = false; log.variationIds = []; }
+            else { log.variationIds = currentIds; if (currentIds.length > 1) ensureComboColor(habit, currentIds); }
         } else {
-            currentIds.push(variationId);
-            log.variationIds = currentIds;
-            log.rest = false;
+            currentIds.push(variationId); log.variationIds = currentIds; log.rest = false;
             if (currentIds.length > 1) ensureComboColor(habit, currentIds);
         }
-
         updateModalButtonsUI(log.stamped, log.rest);
         renderModalVariationPills(habit, log);
-        saveData();
-        renderTrackers();
+        saveData(); renderTrackers();
     }
 
     function updateModalButtonsUI(isStamped, isRest) {
         const btnStamp = document.getElementById('modalBtnStamp');
         const btnRest = document.getElementById('modalBtnRest');
         const btnClear = document.getElementById('modalBtnClear');
-        
-        btnStamp.className = 'btn btn-outline';
-        btnRest.className = 'btn btn-outline';
-        btnClear.className = 'btn btn-outline';
-        
-        if (isStamped) {
-            btnStamp.className = 'btn btn-success active';
-        } else if (isRest) {
-            btnRest.className = 'btn active';
-            btnRest.style.background = '#3f3f46';
-            btnRest.style.color = '#fff';
-            btnRest.style.borderColor = '#3f3f46';
-        } else {
-            btnClear.className = 'btn btn-danger active';
-        }
+        btnStamp.className = 'btn btn-outline'; btnRest.className = 'btn btn-outline'; btnClear.className = 'btn btn-outline';
+        btnRest.style.background = ''; btnRest.style.color = ''; btnRest.style.borderColor = '';
+        if (isStamped) btnStamp.className = 'btn btn-success active';
+        else if (isRest) { btnRest.className = 'btn active'; btnRest.style.background = '#3f3f46'; btnRest.style.color = '#fff'; btnRest.style.borderColor = '#3f3f46'; }
+        else btnClear.className = 'btn btn-danger active';
     }
 
     function setDayState(stateStr) {
         const habit = lifeHabits.find(h => h.id === editingHabitId);
         const log = habit.logs[editingDateStr];
-        
         if (stateStr === 'stamped') {
-            log.stamped = true;
-            log.rest = false;
+            log.stamped = true; log.rest = false;
             if (!Array.isArray(log.variationIds) || log.variationIds.length === 0) {
                 const defaultVar = activeVariationBrush[habit.id] || (habit.variations[0] ? habit.variations[0].id : null);
                 log.variationIds = defaultVar ? [defaultVar] : [];
             }
-        } else if (stateStr === 'rest') {
-            log.stamped = false;
-            log.rest = true;
-            log.variationIds = [];
-        } else if (stateStr === 'clear') {
-            log.stamped = false;
-            log.rest = false;
-            log.variationIds = [];
-        }
-        
+        } else if (stateStr === 'rest') { log.stamped = false; log.rest = true; log.variationIds = []; }
+        else { log.stamped = false; log.rest = false; log.variationIds = []; }
         updateModalButtonsUI(log.stamped, log.rest);
         renderModalVariationPills(habit, log);
-        
-        saveData();
-        renderTrackers();
+        saveData(); renderTrackers();
     }
 
     function saveNote() {
         const habit = lifeHabits.find(h => h.id === editingHabitId);
         habit.logs[editingDateStr].note = document.getElementById('noteInput').value.trim();
-        saveData();
-        renderTrackers();
-        closeModal('editNoteModal');
+        saveData(); renderTrackers(); closeModal('editNoteModal');
     }
 
     function openColorPicker(habitId) {
         editingHabitId = habitId;
         const habit = lifeHabits.find(h => h.id === habitId);
-        pendingModalCombos = { ...(habit.combos || {}) };
-        resetComboDrawers();
-
-        for(let i=0; i<7; i++) {
-            document.getElementById(`color-${i}`).value = habit.colors[i];
-        }
+        pendingModalCombos = { ...(habit.combos || {}) }; resetComboDrawers();
+        for (let i = 0; i < 7; i++) document.getElementById(`color-${i}`).value = habit.colors[i];
         renderVariationRows('colorModalVariationsList', habit.variations || []);
         document.getElementById('colorEditorModal').style.display = 'flex';
     }
 
     function saveColors() {
         const habit = lifeHabits.find(h => h.id === editingHabitId);
-        for(let i=0; i<7; i++) {
-            habit.colors[i] = document.getElementById(`color-${i}`).value;
-        }
+        for (let i = 0; i < 7; i++) habit.colors[i] = document.getElementById(`color-${i}`).value;
         habit.variations = collectVariationRows('colorModalVariationsList');
         habit.combos = { ...pendingModalCombos };
-        saveData();
-        renderTrackers();
-        closeModal('colorEditorModal');
+        saveData(); renderTrackers(); closeModal('colorEditorModal');
     }
 
     function closeModal(id) {
-        document.getElementById(id).style.display = 'none';
-        resetComboDrawers();
-        if (id === 'editNoteModal' || id === 'colorEditorModal' || id === 'editHabitModal') {
-            editingHabitId = null;
-            editingDateStr = null;
-        }
+        const el = document.getElementById(id); if (el) el.style.display = 'none';
+        if (['newHabitModal', 'editHabitModal', 'colorEditorModal'].includes(id)) resetComboDrawers();
+        if (['editNoteModal', 'colorEditorModal', 'editHabitModal'].includes(id)) { editingHabitId = null; editingDateStr = null; }
     }
 
-    document.addEventListener('keydown', (e) => { 
-        if (e.key === 'Escape') { 
-            closeModal('newHabitModal'); 
-            closeModal('editHabitModal');
-            closeModal('editNoteModal'); 
-            closeModal('colorEditorModal'); 
-        } 
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { ['newHabitModal', 'editHabitModal', 'editNoteModal', 'colorEditorModal', 'syncModal'].forEach(closeModal); }
     });
 
     renderTrackers();
+</script>
 
+<script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
 </script>
 </body>
 </html>
