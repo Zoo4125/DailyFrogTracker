@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#09090b">
+    <title>Data & Backups | Daily Frog</title>
+
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.85em' x='0.05em' font-size='75'>💾</text></svg>">
+
+    <style>
+        :root {
+            --bg: #09090b;
+            --card: #18181b;
+            --text: #fafafa;
+            --primary: #3b82f6;
+            --success: #22c55e;
+            --frog: #facc15;
+            --danger: #ef4444;
+            --purple: #c084fc;
+            --border: #27272a;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            padding: 40px 20px;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 960px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 24px;
+            min-height: 92vh;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: rgba(24, 24, 27, 0.96); border: 1px solid var(--primary); color: #fff;
+            padding: 18px 32px; border-radius: 20px; font-size: 0.95rem; font-weight: bold;
+            pointer-events: none; opacity: 0; transition: opacity 0.35s ease; z-index: 6000;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.7); text-align: center; max-width: 85%;
+        }
+        .toast.show { opacity: 1; }
+
+        /* Nav Bar */
+        .nav-bar {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            width: 100%;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+            gap: 12px;
+        }
+        .nav-bar > a { justify-self: start; }
+        .page-title { justify-self: center; font-weight: 800; color: var(--primary); font-size: 1.5rem; margin: 0; }
+        .controls { display: flex; gap: 10px; justify-self: end; }
+
+        /* Buttons */
+        .btn {
+            background: var(--primary); color: white; border: none; padding: 10px 18px;
+            border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.2s;
+            font-size: 0.85rem; display: inline-flex; align-items: center; justify-content: center;
+            text-decoration: none; gap: 6px;
+        }
+        .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+        .btn-outline { background: transparent; border: 1px solid #3f3f46; color: #a1a1aa; }
+        .btn-outline:hover { background: #27272a; color: #fff; border-color: #fff; }
+        .btn-success { background: transparent; border: 1px solid var(--success); color: var(--success); }
+        .btn-success:hover { background: rgba(34, 197, 94, 0.12); color: #fff; }
+        .btn-frog { background: transparent; border: 1px solid var(--frog); color: var(--frog); }
+        .btn-frog:hover { background: rgba(250, 204, 21, 0.12); color: #fff; }
+        .btn-danger { background: transparent; border: 1px solid var(--danger); color: var(--danger); }
+        .btn-danger:hover { background: rgba(239, 68, 68, 0.14); color: #fff; }
+
+        .tool-btn {
+            text-decoration: none; color: #a1a1aa; font-size: 0.7rem; text-transform: uppercase;
+            letter-spacing: 1.8px; padding: 11px 20px; border: 1px solid #27272a; border-radius: 30px;
+            transition: 0.25s; font-weight: bold; background: none; cursor: pointer;
+        }
+        .tool-btn:hover { background: #fff; color: #000; border-color: #fff; transform: translateY(-2px); }
+
+        /* Cards */
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 24px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 14px;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .card-title {
+            font-size: 1.15rem;
+            font-weight: 800;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .meta-pill {
+            font-size: 0.72rem;
+            font-family: monospace;
+            color: #a1a1aa;
+            background: #111;
+            border: 1px solid var(--border);
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 12px;
+            width: 100%;
+        }
+        .stat-box {
+            background: #111;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 12px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .stat-val {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--text);
+            font-variant-numeric: tabular-nums;
+        }
+        .stat-lbl {
+            font-size: 0.65rem;
+            color: #71717a;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 700;
+        }
+
+        .action-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        /* Cloud Compare Strip */
+        .cloud-strip {
+            background: #111;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            font-size: 0.82rem;
+            color: #a1a1aa;
+        }
+        .cloud-strip strong { color: var(--text); }
+        #syncPulse {
+            display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+            background: var(--success); margin-right: 6px; opacity: 0; transition: opacity 0.3s;
+        }
+        .pulsing { animation: pulseDot 2s infinite; opacity: 1 !important; }
+        @keyframes pulseDot { 0% { transform: scale(0.9); opacity: 0.5; } 50% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(0.9); opacity: 0.5; } }
+
+        /* Backup List */
+        .backup-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+        }
+        .backup-row {
+            background: #111;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            transition: border-color 0.2s;
+        }
+        .backup-row:hover { border-color: #3f3f46; }
+        .backup-info {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            flex: 1;
+            min-width: 220px;
+        }
+        .backup-top {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .backup-badge {
+            font-size: 0.65rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            padding: 3px 8px;
+            border-radius: 6px;
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--primary);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+        .backup-badge.manual { background: rgba(34, 197, 94, 0.15); color: var(--success); border-color: rgba(34, 197, 94, 0.3); }
+        .backup-badge.safety { background: rgba(250, 204, 21, 0.15); color: var(--frog); border-color: rgba(250, 204, 21, 0.3); }
+        .backup-date { font-size: 0.85rem; font-weight: 700; color: var(--text); }
+        .backup-sub { font-size: 0.75rem; color: #a1a1aa; font-family: monospace; }
+
+        .backup-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .icon-btn {
+            background: #18181b;
+            border: 1px solid #3f3f46;
+            color: #d4d4d8;
+            border-radius: 7px;
+            padding: 7px 11px;
+            cursor: pointer;
+            font-size: 0.78rem;
+            font-weight: 700;
+            transition: 0.15s;
+        }
+        .icon-btn:hover { background: #27272a; color: #fff; border-color: #fff; }
+        .icon-btn.restore-btn { border-color: var(--primary); color: var(--primary); }
+        .icon-btn.restore-btn:hover { background: var(--primary); color: #fff; }
+        .icon-btn.restore-confirm { background: var(--frog); border-color: var(--frog); color: #000; }
+        .icon-btn.del-btn { color: var(--success); border-color: #27272a; min-width: 34px; }
+        .icon-btn.del-btn.confirm { color: var(--danger); border-color: var(--danger); }
+
+        /* Collapsible Logs / Raw JSON */
+        details.clean-details { width: 100%; }
+        details.clean-details summary {
+            font-size: 0.72rem; color: #a1a1aa; text-transform: uppercase; letter-spacing: 1px;
+            cursor: pointer; font-weight: 700; user-select: none; padding: 6px 0; outline: none;
+        }
+        details.clean-details summary:hover { color: #fff; }
+        .json-box {
+            background: #000;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px;
+            font-family: monospace;
+            font-size: 0.72rem;
+            color: #a1a1aa;
+            max-height: 300px;
+            overflow: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+            margin-top: 8px;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); display: none; align-items: center;
+            justify-content: center; z-index: 5000; padding: 20px;
+        }
+        .modal-box {
+            background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+            padding: 28px; width: 100%; max-width: 720px; max-height: 86vh;
+            display: flex; flex-direction: column; gap: 14px; position: relative;
+        }
+        .modal-box.narrow { max-width: 400px; text-align: center; align-items: center; }
+        .modal-close {
+            position: absolute; top: 18px; right: 18px; color: var(--success);
+            cursor: pointer; font-weight: bold; font-size: 1.3rem;
+        }
+        .modal-close:hover { color: var(--danger); }
+
+        @media (max-width: 700px) {
+            body { padding: 20px 14px; }
+            .nav-bar { display: flex; flex-direction: column; align-items: stretch; }
+            .nav-bar > a { text-align: center; }
+            .controls { width: 100%; }
+            .controls .btn { width: 100%; }
+            .card { padding: 18px; }
+            .action-row .tool-btn, .action-row .btn { flex: 1; text-align: center; justify-content: center; }
+        }
+    </style>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
+        import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDeIWa3ioRcFTa6yQAEfFmBXWgrB6h1Ohs",
+            authDomain: "daily-frog-8505e.firebaseapp.com",
+            projectId: "daily-frog-8505e",
+            storageBucket: "daily-frog-8505e.firebasestorage.app",
+            messagingSenderId: "296231619691",
+            appId: "1:296231619691:web:b5611d537be4d6a103b52e"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        window.fbDb = getFirestore(app);
+        window.fbDoc = doc;
+        window.fbSetDoc = setDoc;
+        window.fbGetDoc = getDoc;
+        window.fbOnSnapshot = onSnapshot;
+
+        window.dispatchEvent(new Event('firebase-ready'));
+    </script>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<!-- Uploading Signal Modal -->
+<div id="uploadingModal" class="modal-overlay">
+    <div class="modal-box narrow">
+        <div style="font-size:1.6rem; font-weight:800; color:var(--frog);">Signal Received</div>
+        <div style="color:#a1a1aa; font-size:0.9rem;">Remote device requested your save.<br>Uploading latest local data...</div>
+    </div>
+</div>
+
+<!-- JSON Inspector Modal -->
+<div id="inspectModal" class="modal-overlay">
+    <div class="modal-box">
+        <div class="modal-close" onclick="closeModal('inspectModal')">✕</div>
+        <div style="font-size:1.15rem; font-weight:800; color:var(--primary);" id="inspectTitle">Save Data JSON</div>
+        <div id="inspectJsonBox" class="json-box" style="max-height: 55vh; margin-top: 0;"></div>
+        <div style="display:flex; gap:10px; justify-content:flex-end;">
+            <button class="btn btn-outline" onclick="copyInspectedJson()">📋 Copy JSON</button>
+            <button class="btn" onclick="closeModal('inspectModal')">Done</button>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="nav-bar">
+        <a href="index.html" class="btn btn-outline" style="padding: 8px 16px;">← Back to Dashboard</a>
+        <h1 class="page-title">Data</h1>
+        <div class="controls">
+            <button class="btn btn-outline" onclick="createManualSnapshot()">+ Create Snapshot</button>
+        </div>
+    </div>
+
+    <!-- 1. Current Local Save -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">💾 Current Local Save</h2>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <span class="meta-pill" id="localSizePill">0 KB</span>
+                <span class="meta-pill" id="localUpdatedPill">Updated: --</span>
+            </div>
+        </div>
+
+        <div class="stats-grid" id="localStatsGrid"></div>
+
+        <div class="action-row">
+            <button class="btn" onclick="exportCurrentSave()">⬇️ Export Save (.json)</button>
+            <label class="btn btn-outline" style="cursor:pointer;">
+                ⬆️ Import Save (.json)
+                <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;" onchange="handleImportFile(this)">
+            </label>
+            <button class="btn btn-outline" onclick="inspectCurrentSave()">👁️ Inspect Raw JSON</button>
+        </div>
+    </div>
+
+    <!-- 2. Firebase Cloud Sync -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">
+                <span>☁️ Firebase Cloud Sync</span>
+            </h2>
+            <div style="display:flex; align-items:center;">
+                <span id="syncPulse"></span>
+                <span class="meta-pill" id="syncStatus">Cloud: Connecting...</span>
+            </div>
+        </div>
+
+        <div class="cloud-strip" id="cloudSummaryStrip">
+            <span>Checking Firebase cloud save...</span>
+        </div>
+
+        <div class="action-row">
+            <button class="tool-btn" style="border-color: var(--primary); color: var(--primary);" onclick="cloudSync('download')">Manual Download</button>
+            <button class="tool-btn" style="border-color: var(--success); color: var(--success);" onclick="cloudSync('upload')">Manual Upload</button>
+            <button class="tool-btn" style="border-color: var(--frog); color: var(--frog);" onclick="sendRemoteSignal()">Signal Remote Upload</button>
+        </div>
+
+        <details class="clean-details">
+            <summary>Sync History ↓</summary>
+            <div class="json-box" id="syncHistoryList" style="max-height: 150px;">
+                <div style="opacity:0.5; text-align:center;">No actions logged yet.</div>
+            </div>
+        </details>
+    </div>
+
+    <!-- 3. Local Backups & Snapshots -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">🗂️ Backups & Snapshots</h2>
+            <span class="meta-pill" id="backupCountPill">0 / 6 Saved</span>
+        </div>
+
+        <div style="font-size: 0.8rem; color: #a1a1aa; margin-top: -8px;">
+            Snapshots are taken automatically once per day, before every cloud download, and before every restore. Restoring a backup always saves your current state first.
+        </div>
+
+        <div class="backup-list" id="backupList"></div>
+
+        <details class="clean-details" id="legacyMileageDetails" style="display:none; margin-top: 6px; border-top: 1px solid var(--border); padding-top: 10px;">
+            <summary>Legacy Mileage-Only Snapshots ↓</summary>
+            <div class="backup-list" id="legacyMileageList" style="margin-top: 10px;"></div>
+        </details>
+    </div>
+</div>
+
+<script>
+    const BACKUPS_KEY = 'dailyfrog_full_backups';
+    const MAX_BACKUPS = 6;
+    const SYNC_META_KEYS = ['_source', '_timestamp', '_remoteSignal', '_signalSource', '_signalTime'];
+
+    let DEVICE_ID = localStorage.getItem('frog_device_id');
+    if (!DEVICE_ID) {
+        DEVICE_ID = 'dev-' + Math.random().toString(36).substr(2, 9);
+        localStorage.setItem('frog_device_id', DEVICE_ID);
+    }
+
+    let restoreConfirmTimers = {};
+    let deleteConfirmTimers = {};
+    let inspectedJsonString = '';
+    let firebaseInitialized = false;
+    let isWaitingForRemote = false;
+    let activeRequestId = null;
+    let signalTimeout = null;
+    let isFirstSignalSnapshot = true;
+    let seenSignalId = localStorage.getItem('frog_last_handled_signal_id') || '';
+    let audioCtx = null;
+
+    // --- Core Storage & Stats Helpers ---
+    function sanitizeForFirestore(obj) {
+        const clean = JSON.parse(JSON.stringify(obj || {}));
+        SYNC_META_KEYS.forEach(k => delete clean[k]);
+        return clean;
+    }
+
+    function loadLocalState() {
+        try {
+            const raw = JSON.parse(localStorage.getItem('discipline_v12')) || {};
+            SYNC_META_KEYS.forEach(k => delete raw[k]);
+            return raw;
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function loadBackups() {
+        try {
+            const arr = JSON.parse(localStorage.getItem(BACKUPS_KEY));
+            return Array.isArray(arr) ? arr : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function saveBackups(list) {
+        while (list.length > MAX_BACKUPS) list.pop();
+        while (list.length > 0) {
+            try {
+                localStorage.setItem(BACKUPS_KEY, JSON.stringify(list));
+                return true;
+            } catch (e) {
+                list.pop();
+            }
+        }
+        return false;
+    }
+
+    function computeStats(dataObj) {
+        const obj = dataObj || {};
+        const daily = obj.dailyData || {};
+        let daysLogged = 0;
+        let frogsEaten = 0;
+        Object.values(daily).forEach(d => {
+            if (!d)
