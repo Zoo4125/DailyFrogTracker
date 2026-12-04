@@ -297,14 +297,6 @@
     </div>
 </div>
 
-<div id="newDataModal" class="modal-overlay" style="z-index: 5000;">
-    <div class="sync-modal narrow">
-        <div class="alarm-title" style="color:var(--success)">Success!</div>
-        <div style="color:#a1a1aa; font-size:0.9rem;">Remote Device Uploaded New Data.<br>Download it now?</div>
-        <button onclick="cloudSync('download'); closeModal('newDataModal')" class="confirm-btn">Download Now</button>
-    </div>
-</div>
-
 <div id="uploadingModal" class="modal-overlay" style="z-index: 5000;">
     <div class="sync-modal narrow">
         <div class="alarm-title" style="color:var(--frog)">Signal Received</div>
@@ -441,7 +433,10 @@
             <div id="syncStatus" style="font-size: 0.65rem; color: #71717a; text-transform: uppercase; letter-spacing: 1px;">Cloud: Connecting...</div>
             <div id="syncPulse"></div>
         </div>
-        <button onclick="openSyncModal()" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Firebase Sync</button>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+            <button onclick="openSyncModal()" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Firebase Sync</button>
+            <a href="data.html" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Data</a>
+        </div>
         <details class="sync-history-details">
             <summary>Sync History ↓</summary>
             <div class="sync-log-box" id="syncHistoryList">
@@ -452,6 +447,8 @@
 </div>
 
 <script>
+    const BACKUPS_KEY = 'dailyfrog_full_backups';
+    const MAX_BACKUPS = 6;
     const SYNC_META_KEYS = ['_source', '_timestamp', '_remoteSignal', '_signalSource', '_signalTime'];
 
     let DEVICE_ID = localStorage.getItem('frog_device_id');
@@ -461,7 +458,7 @@
     }
 
     function sanitizeForFirestore(obj) {
-        const clean = JSON.parse(JSON.stringify(obj));
+        const clean = JSON.parse(JSON.stringify(obj || {}));
         SYNC_META_KEYS.forEach(k => delete clean[k]);
         return clean;
     }
@@ -475,6 +472,27 @@
         return raw;
     }
 
+    function createFullBackup(reason = 'Pre-Download Backup', type = 'safety') {
+        try {
+            const current = sanitizeForFirestore(loadMasterState());
+            let backups = JSON.parse(localStorage.getItem(BACKUPS_KEY)) || [];
+            if (!Array.isArray(backups)) backups = [];
+            backups.unshift({
+                id: 'bk_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                timestamp: Date.now(),
+                dateStr: new Date().toDateString(),
+                reason,
+                type,
+                data: current
+            });
+            while (backups.length > MAX_BACKUPS) backups.pop();
+            while (backups.length > 0) {
+                try { localStorage.setItem(BACKUPS_KEY, JSON.stringify(backups)); break; }
+                catch (e) { backups.pop(); }
+            }
+        } catch (e) {}
+    }
+
     let state = loadMasterState();
     let currentFc = null;
     let editingFcId = null;
@@ -485,10 +503,11 @@
     let currentTab = 'review';
 
     let firebaseInitialized = false;
-    let unsubscribeSnapshot = null;
     let isWaitingForRemote = false;
+    let activeRequestId = null;
     let signalTimeout = null;
-    let lastHandledSignalTime = 0;
+    let isFirstSignalSnapshot = true;
+    let seenSignalId = localStorage.getItem('frog_last_handled_signal_id') || '';
     let audioCtx = null;
 
     function getTodayKey(dateObj = new Date()) {
@@ -508,7 +527,6 @@
         if (el) el.classList.toggle('show');
     }
 
-    // Safe save: merges ONLY flashcard fields into discipline_v12 so tasks, habits & mileage are never clobbered
     function saveFlashcardData() {
         const fresh = loadMasterState();
         fresh.flashcards = state.flashcards;
@@ -579,7 +597,7 @@
     function openSyncModal() { document.getElementById('syncModal').style.display = 'flex'; }
     function closeModal(id) { const el = document.getElementById(id); if (el) el.style.display = 'none'; }
 
-    // --- Firebase Cloud Sync Engine ---
+    // --- Upgraded Firebase Cloud Sync (Dedicated Signal Channel) ---
     function setupRealtimeSync() {
         if (firebaseInitialized || !window.fbDb) return;
         firebaseInitialized = true;
@@ -588,19 +606,36 @@
         if (pulse) pulse.classList.add('pulsing');
 
         const stateRef = window.fbDoc(window.fbDb, "appData", "masterState");
-        unsubscribeSnapshot = window.fbOnSnapshot(stateRef, async (docSnap) => {
-            if (!docSnap.exists()) return;
-            const data = docSnap.data();
-            const sigTime = data._signalTime || 0;
-            const isFreshSignal = sigTime > lastHandledSignalTime && (Date.now() - sigTime) < 30000;
+        const signalRef = window.fbDoc(window.fbDb, "appData", "syncSignal");
 
-            if (data._source && data._source !== DEVICE_ID && !data._remoteSignal) {
-                addSyncLog("Cloud updated by another device.");
+        window.fbOnSnapshot(signalRef, async (sigSnap) => {
+            if (!sigSnap.exists()) {
+                isFirstSignalSnapshot = false;
+                return;
+            }
+            const sig = sigSnap.data();
+            const sigId = sig.signalId || '';
+
+            if (isFirstSignalSnapshot) {
+                isFirstSignalSnapshot = false;
+                const isRecentColdReq = sig.type === 'UPLOAD_REQUEST'
+                    && sig.fromDevice !== DEVICE_ID
+                    && sigId !== seenSignalId
+                    && sig.createdAt
+                    && Math.abs(Date.now() - sig.createdAt) < 120000;
+                if (!isRecentColdReq) {
+                    if (sigId) seenSignalId = sigId;
+                    return;
+                }
             }
 
-            if (data._remoteSignal === 'UPLOAD_REQUEST' && data._signalSource !== DEVICE_ID && !isWaitingForRemote && isFreshSignal) {
-                lastHandledSignalTime = sigTime;
-                addSyncLog("Signal received: uploading local data...");
+            if (!sigId || sigId === seenSignalId) return;
+
+            // Responder: remote device requested our latest local save
+            if (sig.type === 'UPLOAD_REQUEST' && sig.fromDevice !== DEVICE_ID && !isWaitingForRemote) {
+                seenSignalId = sigId;
+                localStorage.setItem('frog_last_handled_signal_id', sigId);
+                addSyncLog("Signal received: uploading fresh local data...");
                 playChime();
                 document.getElementById('uploadingModal').style.display = 'flex';
                 try {
@@ -609,41 +644,51 @@
                     const payload = {
                         ...sanitizeForFirestore(freshMaster),
                         _source: DEVICE_ID,
-                        _timestamp: Date.now(),
-                        _remoteSignal: 'UPLOAD_COMPLETE',
-                        _signalSource: DEVICE_ID,
-                        _signalTime: Date.now()
+                        _timestamp: Date.now()
                     };
                     await window.fbSetDoc(stateRef, payload);
-                    addSyncLog("Uploaded local data in response to remote.");
+
+                    await window.fbSetDoc(signalRef, {
+                        type: 'UPLOAD_COMPLETE',
+                        signalId: sigId + '-done',
+                        replyTo: sigId,
+                        fromDevice: DEVICE_ID,
+                        createdAt: Date.now()
+                    });
+
+                    addSyncLog("Uploaded local data. Requester notified.");
                     setTimeout(() => {
                         document.getElementById('uploadingModal').style.display = 'none';
                         showToast("Data uploaded. Remote notified!");
-                    }, 1200);
+                    }, 1000);
                 } catch (e) {
                     document.getElementById('uploadingModal').style.display = 'none';
                     addSyncLog("Signal upload failed: " + e.message);
+                    showToast("Upload failed: " + e.message, 3500);
                 }
             }
 
-            if (data._remoteSignal === 'UPLOAD_COMPLETE' && data._signalSource !== DEVICE_ID && isWaitingForRemote && isFreshSignal) {
-                lastHandledSignalTime = sigTime;
+            // Requester: remote finished uploading -> Auto-Download!
+            if (sig.type === 'UPLOAD_COMPLETE' && sig.fromDevice !== DEVICE_ID && isWaitingForRemote && sig.replyTo === activeRequestId) {
+                seenSignalId = sigId;
+                localStorage.setItem('frog_last_handled_signal_id', sigId);
                 if (signalTimeout) clearTimeout(signalTimeout);
                 isWaitingForRemote = false;
-                document.getElementById('newDataModal').style.display = 'flex';
+                activeRequestId = null;
+                addSyncLog("Remote finished uploading. Auto-downloading...");
                 playChime();
-                addSyncLog("Remote device finished uploading.");
+                await cloudSync('download', true);
             }
         }, (err) => {
             updateSyncStatus("Error");
-            addSyncLog("Listener error: " + err.message);
+            addSyncLog("Signal listener error: " + err.message);
         });
     }
 
     window.addEventListener('firebase-ready', setupRealtimeSync);
     if (window.fbDb) setupRealtimeSync();
 
-    async function cloudSync(type) {
+    async function cloudSync(type, isAutoFromRemote = false) {
         if (!window.fbDb) { showToast("Firebase not ready yet."); return; }
         updateSyncStatus("Syncing...");
         const stateRef = window.fbDoc(window.fbDb, "appData", "masterState");
@@ -655,10 +700,7 @@
                 const payload = {
                     ...sanitizeForFirestore(freshMaster),
                     _source: DEVICE_ID,
-                    _timestamp: Date.now(),
-                    _remoteSignal: null,
-                    _signalSource: null,
-                    _signalTime: 0
+                    _timestamp: Date.now()
                 };
                 await window.fbSetDoc(stateRef, payload);
                 updateSyncStatus("Synced");
@@ -667,6 +709,7 @@
             } else {
                 const docSnap = await window.fbGetDoc(stateRef);
                 if (docSnap.exists()) {
+                    createFullBackup(isAutoFromRemote ? 'Pre-Remote-Sync Backup' : 'Pre-Download Backup', 'safety');
                     const localCopy = loadMasterState();
                     const cloudData = sanitizeForFirestore(docSnap.data());
                     if (!Array.isArray(cloudData.flashcards)) cloudData.flashcards = localCopy.flashcards || [];
@@ -674,6 +717,7 @@
                     if (!cloudData.fcNewTracker) cloudData.fcNewTracker = localCopy.fcNewTracker || {};
                     if (!cloudData.lifeHabits && localCopy.lifeHabits) cloudData.lifeHabits = localCopy.lifeHabits;
                     if (!cloudData.mileage && localCopy.mileage) cloudData.mileage = localCopy.mileage;
+                    cloudData.lastUpdated = Date.now();
 
                     state = cloudData;
                     localStorage.setItem('discipline_v12', JSON.stringify(state));
@@ -682,8 +726,8 @@
                     else renderFcManageList();
 
                     updateSyncStatus("Synced");
-                    addSyncLog("Manual Download completed.");
-                    showToast("Downloaded Firebase Data!");
+                    addSyncLog(isAutoFromRemote ? "Remote Sync Download completed." : "Manual Download completed.");
+                    showToast(isAutoFromRemote ? "Remote Data Synced!" : "Downloaded Firebase Data!");
                 } else {
                     updateSyncStatus("Ready");
                     addSyncLog("No cloud data found yet.");
@@ -699,28 +743,38 @@
 
     async function sendRemoteSignal() {
         if (!window.fbDb) { showToast("Firebase not ready yet."); return; }
-        showToast("Signaling remote device...");
-        addSyncLog("Sent upload request to remote.");
+        const signalRef = window.fbDoc(window.fbDb, "appData", "syncSignal");
+        const reqId = 'sig-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+
+        activeRequestId = reqId;
+        seenSignalId = reqId;
         isWaitingForRemote = true;
+        updateSyncStatus("Waiting for remote...");
+        showToast("Signal sent! Waiting for other device...", 3000);
+        addSyncLog("Sent upload request to remote.");
 
         try {
-            const stateRef = window.fbDoc(window.fbDb, "appData", "masterState");
-            await window.fbSetDoc(stateRef, {
-                _remoteSignal: 'UPLOAD_REQUEST',
-                _signalSource: DEVICE_ID,
-                _signalTime: Date.now()
-            }, { merge: true });
+            await window.fbSetDoc(signalRef, {
+                type: 'UPLOAD_REQUEST',
+                signalId: reqId,
+                fromDevice: DEVICE_ID,
+                createdAt: Date.now()
+            });
 
             if (signalTimeout) clearTimeout(signalTimeout);
             signalTimeout = setTimeout(() => {
                 if (isWaitingForRemote) {
                     isWaitingForRemote = false;
-                    showToast("Remote timed out (is the other device open?).", 3500);
+                    activeRequestId = null;
+                    updateSyncStatus("Connected");
+                    showToast("Remote timed out. Make sure the app is open on the other device.", 4000);
                     addSyncLog("Remote signal timed out.");
                 }
             }, 45000);
         } catch (e) {
             isWaitingForRemote = false;
+            activeRequestId = null;
+            updateSyncStatus("Error");
             addSyncLog("Signal error: " + e.message);
             showToast("Signal Error: " + e.message);
         }
@@ -1226,7 +1280,6 @@
         if (e.key === 'Escape') {
             closeEditFc();
             closeModal('syncModal');
-            closeModal('newDataModal');
         }
     });
 
