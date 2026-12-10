@@ -174,7 +174,7 @@
         .today-section { text-align: center; margin-top: 10px; }
         
         .quote-wrapper { position: relative; display: inline-block; max-width: 600px; min-height: 3em; margin-bottom: 20px; }
-        .quote-text { font-size: 1.1rem; color: #a1a1aa; font-style: italic; cursor: help; transition: color 0.3s; }
+        .quote-text { font-size: 1.1rem; color: #a1a1aa; font-style: italic; cursor: pointer; user-select: none; transition: color 0.3s, opacity 0.18s; }
         .quote-text:hover { color: #fff; }
         .quote-text:hover::after { 
             content: attr(data-author); position: absolute; top: 100%; left: 50%; transform: translateX(-50%); 
@@ -468,7 +468,7 @@
 
 <div class="container">
     <div class="nav-bar"><button class="nav-btn" onclick="changeDate(-1)">← Yesterday</button><div class="current-date-display" id="dateDisplay" onclick="jumpToToday()">Date</div><button class="nav-btn" onclick="changeDate(1)">Tomorrow →</button></div>
-    <div class="today-section"><div class="quote-wrapper"><span class="quote-text" id="quoteText" data-author=""></span></div><div class="label" id="frogLabel">Today's Frog</div><div class="main-percent" id="mainPercent">0%</div></div>
+    <div class="today-section"><div class="quote-wrapper"><span class="quote-text" id="quoteText" data-author="" onclick="cycleQuote()" title="Click for next quote"></span></div><div class="label" id="frogLabel">Today's Frog</div><div class="main-percent" id="mainPercent">0%</div></div>
     <div class="input-group"><input type="text" id="frogInput" placeholder="Set today's BIG FROG (one per day)..." enterkeyhint="done"><input type="text" id="habitInput" placeholder="Add another task..." enterkeyhint="done"></div>
     <div class="board"><div class="column" id="col-0" data-col="0"></div><div class="column" id="col-1" data-col="1"></div><div class="column" id="col-2" data-col="2"></div></div>
     <div class="trophy-section">
@@ -523,11 +523,79 @@
 </div>
 
 <script>
-    const markTwainQuote = { text: "If it's your job to eat a frog, it's best to do it first thing in the morning. And If it's your job to eat two frogs, it's best to eat the biggest one first.", author: "Mark Twain" };
-    const quotesList = [ { text: "You do not rise to the level of your goals. You fall to the level of your systems.", author: "James Clear" }, { text: "A year from now you may wish you had started today.", author: "Karen Lamb" }, { text: "Start before you are ready.", author: "Steven Pressfield" }, { text: "Long-term consistency trumps short-term intensity.", author: "Bruce Lee" }, { text: "It is not that we have a short time to live, but that we waste a lot of it.", author: "Seneca" }, { text: "Action is the foundational key to all success.", author: "Pablo Picasso" }, { text: "Do what you can, with what you have, where you are.", author: "Theodore Roosevelt" }, { text: "You have power over your mind - not outside events. Realize this, and you will find strength.", author: "Marcus Aurelius" }, { text: "The man who moves a mountain begins by carrying away small stones.", author: "Confucius" }, { text: "I have been impressed with the urgency of doing. Knowing is not enough; we must apply.", author: "Leonardo da Vinci" }, { text: "Give me six hours to chop down a tree and I will spend the first four sharpening the axe.", author: "Abraham Lincoln" }, { text: "The journey of a thousand miles begins with one step.", author: "Lao Tzu" }, { text: "You don't have to be great to start, but you have to start to be great.", author: "Zig Ziglar" }, { text: "First say to yourself what you would be; and then do what you have to do.", author: "Epictetus" }, { text: "I’m a greater believer in luck, and I find the harder I work the more I have of it.", author: "Thomas Jefferson" }, { text: "The beginning is the most important part of the work.", author: "Plato" }, { text: "Opportunities multiply as they are seized.", author: "Sun Tzu" }, { text: "The secret of change is to focus all of your energy, not on fighting the old, but on building the new.", author: "Socrates" }, { text: "Don't wait. The time will never be just right.", author: "Napoleon Hill" } ];
-    const restQuotes = [ { text: "Rest and self-care are so important. When you take time to replenish your spirit, it allows you to serve others from the overflow.", author: "Eleanor Brownn" }, { text: "Sometimes the most productive thing you can do is relax.", author: "Mark Black" }, { text: "Almost everything will work again if you unplug it for a few minutes, including you.", author: "Anne Lamott" }, { text: "Rest is not idleness, and to lie sometimes on the grass under trees on a summer's day... is by no means a waste of time.", author: "John Lubbock" }, { text: "Take rest; a field that has rested gives a bountiful crop.", author: "Ovid" } ];
+    const markTwainQuote = { text: "If it's your job to eat a frog, it's best to do it first thing in the morning. And if it's your job to eat two frogs, it's best to eat the biggest one first.", author: "Mark Twain" };
+    const quotesList = [
+        { text: "You do not rise to the level of your goals. You fall to the level of your systems.", author: "James Clear" },
+        { text: "A year from now you may wish you had started today.", author: "Karen Lamb" },
+        { text: "Start before you are ready.", author: "Steven Pressfield" },
+        { text: "Long-term consistency trumps short-term intensity.", author: "Bruce Lee" },
+        { text: "It is not that we have a short time to live, but that we waste a lot of it.", author: "Seneca" },
+        { text: "Action is the foundational key to all success.", author: "Pablo Picasso" },
+        { text: "Do what you can, with what you have, where you are.", author: "Theodore Roosevelt" },
+        { text: "You have power over your mind - not outside events. Realize this, and you will find strength.", author: "Marcus Aurelius" },
+        { text: "The man who moves a mountain begins by carrying away small stones.", author: "Confucius" },
+        { text: "I have been impressed with the urgency of doing. Knowing is not enough; we must apply.", author: "Leonardo da Vinci" },
+        { text: "Give me six hours to chop down a tree and I will spend the first four sharpening the axe.", author: "Abraham Lincoln" },
+        { text: "The journey of a thousand miles begins with one step.", author: "Lao Tzu" },
+        { text: "You don't have to be great to start, but you have to start to be great.", author: "Zig Ziglar" },
+        { text: "First say to yourself what you would be; and then do what you have to do.", author: "Epictetus" },
+        { text: "I'm a greater believer in luck, and I find the harder I work the more I have of it.", author: "Thomas Jefferson" },
+        { text: "The beginning is the most important part of the work.", author: "Plato" },
+        { text: "Opportunities multiply as they are seized.", author: "Sun Tzu" },
+        { text: "The secret of change is to focus all of your energy, not on fighting the old, but on building the new.", author: "Socrates" },
+        { text: "Don't wait. The time will never be just right.", author: "Napoleon Hill" },
+        { text: "Waste no more time arguing about what a good man should be. Be one.", author: "Marcus Aurelius" },
+        { text: "The impediment to action advances action. What stands in the way becomes the way.", author: "Marcus Aurelius" },
+        { text: "We suffer more often in imagination than in reality.", author: "Seneca" },
+        { text: "Luck is what happens when preparation meets opportunity.", author: "Seneca" },
+        { text: "No man is free who is not master of himself.", author: "Epictetus" },
+        { text: "How long are you going to wait before you demand the best for yourself?", author: "Epictetus" },
+        { text: "Discipline equals freedom.", author: "Jocko Willink" },
+        { text: "You must understand that there is more than one path to the top of the mountain.", author: "Miyamoto Musashi" },
+        { text: "Do nothing which is of no use.", author: "Miyamoto Musashi" },
+        { text: "Excellence is not an act, but a habit.", author: "Will Durant" },
+        { text: "Amateurs sit and wait for inspiration, the rest of us just get up and go to work.", author: "Stephen King" },
+        { text: "Well done is better than well said.", author: "Benjamin Franklin" },
+        { text: "Energy and persistence conquer all things.", author: "Benjamin Franklin" },
+        { text: "He who has a why to live can bear almost any how.", author: "Friedrich Nietzsche" },
+        { text: "Small deeds done are better than great deeds planned.", author: "Peter Marshall" },
+        { text: "What we fear doing most is usually what we most need to do.", author: "Tim Ferriss" },
+        { text: "Absorb what is useful, discard what is not, add what is uniquely your own.", author: "Bruce Lee" },
+        { text: "Knowing is not enough, we must apply. Willing is not enough, we must do.", author: "Johann Wolfgang von Goethe" },
+        { text: "Between stimulus and response there is a space. In that space is our power to choose.", author: "Viktor Frankl" },
+        { text: "Never give up on a dream just because of the time it will take to accomplish it. The time will pass anyway.", author: "Earl Nightingale" },
+        { text: "Success is the sum of small efforts, repeated day in and day out.", author: "Robert Collier" },
+        { text: "If you are going through hell, keep going.", author: "Winston Churchill" },
+        { text: "It always seems impossible until it's done.", author: "Nelson Mandela" },
+        { text: "Either you run the day, or the day runs you.", author: "Jim Rohn" },
+        { text: "We must all suffer from one of two pains: the pain of discipline or the pain of regret.", author: "Jim Rohn" },
+        { text: "Focus on being productive instead of busy.", author: "Tim Ferriss" },
+        { text: "The best time to plant a tree was 20 years ago. The second best time is now.", author: "Chinese Proverb" },
+        { text: "Hard choices, easy life. Easy choices, hard life.", author: "Jerzy Gregorek" },
+        { text: "Show up, do the work, trust the process.", author: "Daily Frog" }
+    ];
+    const restQuotes = [
+        { text: "Rest and self-care are so important. When you take time to replenish your spirit, it allows you to serve others from the overflow.", author: "Eleanor Brownn" },
+        { text: "Sometimes the most productive thing you can do is relax.", author: "Mark Black" },
+        { text: "Almost everything will work again if you unplug it for a few minutes, including you.", author: "Anne Lamott" },
+        { text: "Rest is not idleness, and to lie sometimes on the grass under trees on a summer's day... is by no means a waste of time.", author: "John Lubbock" },
+        { text: "Take rest; a field that has rested gives a bountiful crop.", author: "Ovid" },
+        { text: "Recovery is where the growth actually happens.", author: "Daily Frog" },
+        { text: "Tension is who you think you should be. Relaxation is who you are.", author: "Chinese Proverb" },
+        { text: "Nature does not hurry, yet everything is accomplished.", author: "Lao Tzu" },
+        { text: "Within you, there is a stillness and a sanctuary to which you can retreat at any time.", author: "Hermann Hesse" },
+        { text: "Calm mind brings inner strength and self-confidence.", author: "Dalai Lama" }
+    ];
     const firstVictoryQuote = "The frog is eaten. The day is won.";
-    const randomVictoryQuotes = [ "Rest easy. You have earned it.", "A day well spent brings happy sleep.", "The standard has been set.", "Chaos conquered.", "Consistency is the only magic.", "No regrets today.", "Momentum is built one day at a time.", "The Pain of growth is far less than the pain of regret.", "Tomorrow starts with the victory of today.", "You are what you repeatedly do.", "Sleep the sleep of the just.", "Another brick laid. Another step taken.", "The mind commands, the body obeys.", "Respect yourself. You kept your word.", "Sharpen the axe. Rest now.", "This is what progress feels like." ];
+    const randomVictoryQuotes = [
+        "Rest easy. You have earned it.", "A day well spent brings happy sleep.", "The standard has been set.",
+        "Chaos conquered.", "Consistency is the only magic.", "No regrets today.", "Momentum is built one day at a time.",
+        "The pain of growth is far less than the pain of regret.", "Tomorrow starts with the victory of today.",
+        "You are what you repeatedly do.", "Sleep the sleep of the just.", "Another brick laid. Another step taken.",
+        "The mind commands, the body obeys.", "Respect yourself. You kept your word.", "Sharpen the axe. Rest now.",
+        "This is what progress feels like.", "Clean sweep. Zero excuses.", "Promises kept build unshakable confidence.",
+        "Quiet work. Loud results.", "Another deposit into your future self.", "Won the morning, won the day.", "Stack enough days like this and anything is possible."
+    ];
 
     const BACKUPS_KEY = 'dailyfrog_full_backups';
     const MAX_BACKUPS = 6;
@@ -1593,9 +1661,62 @@
         cols.forEach(c => { if(c) { c.ondragover = handleDragOver; c.ondrop = handleDrop; } });
     }
 
+    let quoteOffsets = { normal: 0, rest: 0, victory: 0 };
+    let lastQuoteState = { isComplete: false, isDayOff: false };
+
+    function getDayOfYear(d) {
+        const start = new Date(d.getFullYear(), 0, 0);
+        return Math.floor((d - start) / 86400000);
+    }
+
     function updateQuote(isComplete, isDayOff) {
-        const textEl = document.getElementById('quoteText'); if(!textEl) return;
-        if (isDayOff) { const idx = viewingDate.getDate() % restQuotes.length; const selectedQuote = restQuotes[idx]; textEl.innerText = `"${selectedQuote.text}"`; textEl.dataset.author = selectedQuote.author; } else if (isComplete) { const hasWonBefore = localStorage.getItem('victory_first_done'); if (!hasWonBefore) { textEl.innerText = `"${firstVictoryQuote}"`; localStorage.setItem('victory_first_done', 'true'); } else { textEl.innerText = `"${randomVictoryQuotes[Math.floor(Math.random() * randomVictoryQuotes.length)]}"`; } textEl.dataset.author = "You"; } else { const hasVisited = localStorage.getItem('frog_first_visit_done'); let selectedQuote; if (!hasVisited) { selectedQuote = markTwainQuote; localStorage.setItem('frog_first_visit_done', 'true'); } else { const idx = viewingDate.getDate() % quotesList.length; selectedQuote = quotesList[idx]; } textEl.innerText = `"${selectedQuote.text}"`; textEl.dataset.author = selectedQuote.author; }
+        const textEl = document.getElementById('quoteText');
+        if (!textEl) return;
+        lastQuoteState = { isComplete: Boolean(isComplete), isDayOff: Boolean(isDayOff) };
+        const daySeed = getDayOfYear(viewingDate);
+
+        if (isDayOff) {
+            const idx = (daySeed + quoteOffsets.rest) % restQuotes.length;
+            const selectedQuote = restQuotes[idx];
+            textEl.innerText = `"${selectedQuote.text}"`;
+            textEl.dataset.author = selectedQuote.author;
+        } else if (isComplete) {
+            const hasWonBefore = localStorage.getItem('victory_first_done');
+            if (!hasWonBefore && quoteOffsets.victory === 0) {
+                textEl.innerText = `"${firstVictoryQuote}"`;
+                localStorage.setItem('victory_first_done', 'true');
+            } else {
+                const idx = (daySeed + quoteOffsets.victory) % randomVictoryQuotes.length;
+                textEl.innerText = `"${randomVictoryQuotes[idx]}"`;
+            }
+            textEl.dataset.author = "You";
+        } else {
+            const hasVisited = localStorage.getItem('frog_first_visit_done');
+            let selectedQuote;
+            if (!hasVisited && quoteOffsets.normal === 0) {
+                selectedQuote = markTwainQuote;
+                localStorage.setItem('frog_first_visit_done', 'true');
+            } else {
+                const idx = (daySeed + quoteOffsets.normal) % quotesList.length;
+                selectedQuote = quotesList[idx];
+            }
+            textEl.innerText = `"${selectedQuote.text}"`;
+            textEl.dataset.author = selectedQuote.author;
+        }
+    }
+
+    function cycleQuote() {
+        const textEl = document.getElementById('quoteText');
+        if (!textEl) return;
+        if (lastQuoteState.isDayOff) quoteOffsets.rest += 1;
+        else if (lastQuoteState.isComplete) quoteOffsets.victory += 1;
+        else quoteOffsets.normal += 1;
+
+        textEl.style.opacity = '0.25';
+        setTimeout(() => {
+            updateQuote(lastQuoteState.isComplete, lastQuoteState.isDayOff);
+            textEl.style.opacity = '1';
+        }, 120);
     }
 
     document.addEventListener('keydown', (e) => { 

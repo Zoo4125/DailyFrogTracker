@@ -4,10 +4,10 @@
     const PAGES = [
         { file: 'index.html', short: '🐸 Daily', label: '🐸 Daily' },
         { file: 'habits.html', short: 'Habits', label: '🟩 Habits' },
-        { file: 'flashcards.html', short: 'Flashcards', label: '🗂️ Flashcards & Notes' },
         { file: 'workouts.html', short: 'Workouts', label: '🏋️ Workouts & Climb' },
         { file: 'breathing.html', short: 'Breathing', label: '🌬️ Breathing' },
         { file: 'mileage.html', short: 'Mileage', label: '🚗 Mileage' },
+        { file: 'flashcards.html', short: 'Flashcards', label: '🗂️ Flashcards & Notes' },
         { file: 'data.html', short: 'Data', label: '💾 Data & Backups' }
     ];
 
