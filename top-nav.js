@@ -65,11 +65,9 @@
                 display: none;
             }
             .fdn-inner {
-                width: 100%; max-width: 1060px; padding: 8px 16px;
-                display: grid; grid-template-columns: 34px minmax(0, 1fr) 34px;
-                align-items: center; gap: 10px;
+                width: 100%; padding: 8px 56px;
+                display: flex; align-items: center; justify-content: center;
             }
-            .fdn-spacer { width: 34px; height: 34px; }
             .fdn-links {
                 display: flex; align-items: center; justify-content: center; gap: 6px;
                 flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; width: 100%;
@@ -87,12 +85,13 @@
                 color: #fff; background: rgba(59, 130, 246, 0.18); border-color: #3b82f6;
             }
             .fdn-hide-btn {
-                width: 34px; height: 34px; border-radius: 999px; border: 1px solid #27272a;
-                background: #18181b; color: #a1a1aa; cursor: pointer; font-size: 0.72rem;
+                position: absolute; right: 16px; top: 50%; transform: translateY(-50%);
+                width: 34px; height: 34px; border: none; background: transparent;
+                color: #71717a; cursor: pointer; font-size: 0.8rem;
                 display: inline-flex; align-items: center; justify-content: center;
-                flex-shrink: 0; transition: 0.16s; padding: 0;
+                transition: color 0.16s, transform 0.16s; padding: 0;
             }
-            .fdn-hide-btn:hover { color: #fff; border-color: #52525b; background: #27272a; }
+            .fdn-hide-btn:hover { color: #fff; transform: translateY(calc(-50% - 1px)); }
 
             #frogDesktopPullTab {
                 position: fixed; top: 6px; left: 50%; transform: translateX(-50%);
@@ -159,12 +158,11 @@
         barWrap.setAttribute('aria-label', 'App navigation');
         barWrap.innerHTML = `
             <div class="fdn-inner">
-                <div class="fdn-spacer" aria-hidden="true"></div>
                 <div class="fdn-links">
                     ${PAGES.map(p => `<a href="${p.file}" class="fdn-link ${p.file === currentFile ? 'active' : ''}">${p.short}</a>`).join('')}
                 </div>
-                <button type="button" id="frogDesktopHideBtn" class="fdn-hide-btn" title="Hide Top Bar" aria-label="Hide Top Bar">▲</button>
             </div>
+            <button type="button" id="frogDesktopHideBtn" class="fdn-hide-btn" title="Hide Top Bar" aria-label="Hide Top Bar">▲</button>
         `;
 
         const pullTab = document.createElement('button');
