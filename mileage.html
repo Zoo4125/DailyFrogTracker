@@ -226,6 +226,7 @@
         window.dispatchEvent(new Event('firebase-ready'));
     </script>
     <script src="sync-merge.js"></script>
+    <script src="top-nav.js"></script>
 </head>
 <body>
     <div id="toast" class="toast"></div>
@@ -311,7 +312,13 @@
             <div class="fav-section"><label>Favorite Purposes</label><div id="purpFavs" class="fav-container"></div></div>
 
             <div class="input-group">
-                <div><label>Date</label><input type="date" id="date"></div>
+                <div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; gap:8px;">
+                        <label for="date" style="margin:0;">Date</label>
+                        <button type="button" onclick="setTodayDate(true)" style="background:rgba(59,130,246,0.14); border:1px solid var(--primary); color:var(--primary); padding:2px 9px; border-radius:999px; font-size:0.7rem; font-weight:700; cursor:pointer;">Set as Today</button>
+                    </div>
+                    <input type="date" id="date" onchange="saveStickyDate(this.value)" oninput="saveStickyDate(this.value)">
+                </div>
                 
                 <div>
                     <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
@@ -454,6 +461,7 @@
     <script>
         const RATE = 0.725;
         const ACTIVE_DRIVE_KEY = 'frog_active_drive';
+        const STICKY_DATE_KEY = 'frog_mileage_sticky_date';
         const BACKUPS_KEY = 'dailyfrog_full_backups';
         const MAX_BACKUPS = 6;
         const SYNC_META_KEYS = ['_source', '_timestamp', '_remoteSignal', '_signalSource', '_signalTime'];
@@ -1163,12 +1171,37 @@
             }
         }
 
-        function setTodayDate() {
+        function saveStickyDate(val) {
+            if (val && /^\d{4}-\d{2}-\d{2}$/.test(val)) {
+                localStorage.setItem(STICKY_DATE_KEY, val);
+            }
+        }
+
+        function getTodayIsoStr() {
             const d = new Date();
             const yyyy = d.getFullYear();
             const mm = String(d.getMonth() + 1).padStart(2, '0');
             const dd = String(d.getDate()).padStart(2, '0');
-            document.getElementById('date').value = `${yyyy}-${mm}-${dd}`;
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function setTodayDate(notify = false) {
+            const todayIso = getTodayIsoStr();
+            document.getElementById('date').value = todayIso;
+            saveStickyDate(todayIso);
+            if (notify) showToast('Date set to today!');
+        }
+
+        function applyStickyOrTodayDate() {
+            const saved = localStorage.getItem(STICKY_DATE_KEY);
+            const dateEl = document.getElementById('date');
+            if (saved && /^\d{4}-\d{2}-\d{2}$/.test(saved)) {
+                dateEl.value = saved;
+            } else {
+                const todayIso = getTodayIsoStr();
+                dateEl.value = todayIso;
+                saveStickyDate(todayIso);
+            }
         }
 
         // --- MILEAGE SNAPSHOTS ---
@@ -1250,7 +1283,7 @@
         }
 
         function setInputsToDefault() {
-            setTodayDate();
+            applyStickyOrTodayDate();
             document.getElementById('startLoc').value = state.mileageDefaults.start || '';
             document.getElementById('dest').value = state.mileageDefaults.dest || '';
             document.getElementById('purpose').value = state.mileageDefaults.purpose || '';
@@ -1294,6 +1327,7 @@
                 showToast("Enter Date, Destination, and Miles first.");
                 return;
             }
+            saveStickyDate(d);
             triggerCashEffect(m * RATE);
             
             state.mileage.push({ date: d, start: s, dest: dest, purpose: p, miles: m, odoStart: odoS });

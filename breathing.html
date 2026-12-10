@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#09090b">
+    <title>Breathing | Daily Frog</title>
+
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.85em' x='0.05em' font-size='75'>🌬️</text></svg>">
+
+    <style>
+        :root {
+            --bg: #09090b;
+            --card: #18181b;
+            --card-inner: #111113;
+            --text: #fafafa;
+            --muted: #a1a1aa;
+            --dim: #71717a;
+            --primary: #3b82f6;
+            --success: #22c55e;
+            --frog: #facc15;
+            --purple: #c084fc;
+            --border: #27272a;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            padding: 28px 18px 50px 18px;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 760px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 22px;
+            min-height: 90vh;
+        }
+
+        /* Nav Bar */
+        .nav-bar {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            width: 100%;
+            padding-bottom: 18px;
+            border-bottom: 1px solid var(--border);
+            gap: 12px;
+        }
+        .nav-bar > a { justify-self: start; }
+        .page-title { justify-self: center; font-weight: 800; color: var(--primary); font-size: 1.45rem; margin: 0; }
+        .nav-right { justify-self: end; display: flex; gap: 8px; align-items: center; }
+
+        .btn {
+            background: var(--primary); color: #fff; border: none; padding: 10px 18px;
+            min-height: 44px; border-radius: 10px; cursor: pointer; font-weight: 700;
+            transition: 0.18s; font-size: 0.88rem; display: inline-flex; align-items: center;
+            justify-content: center; text-decoration: none; gap: 8px;
+        }
+        .btn:hover { opacity: 0.92; transform: translateY(-1px); }
+        .btn-outline { background: transparent; border: 1px solid #3f3f46; color: #d4d4d8; }
+        .btn-outline:hover { background: #27272a; color: #fff; border-color: #fff; }
+        .btn-success { background: rgba(34, 197, 94, 0.16); border: 1px solid var(--success); color: var(--success); }
+        .btn-success:hover { background: var(--success); color: #000; }
+        .btn-purple { background: rgba(192, 132, 252, 0.16); border: 1px solid var(--purple); color: var(--purple); }
+        .btn-purple:hover { background: var(--purple); color: #000; }
+
+        .meta-pill {
+            font-size: 0.72rem; font-family: monospace; color: var(--muted);
+            background: var(--card-inner); border: 1px solid var(--border);
+            padding: 5px 11px; border-radius: 999px; font-variant-numeric: tabular-nums;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 24px 20px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .preset-row {
+            display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; width: 100%;
+        }
+        .preset-pill {
+            min-height: 38px; padding: 7px 14px; border-radius: 999px;
+            border: 1px solid var(--border); background: var(--card-inner);
+            color: var(--muted); font-size: 0.76rem; font-weight: 700;
+            cursor: pointer; transition: 0.16s;
+        }
+        .preset-pill:hover { color: #fff; border-color: #52525b; }
+        .preset-pill.active {
+            background: rgba(59, 130, 246, 0.18); border-color: var(--primary); color: #fff;
+        }
+
+        /* Box Breathing Visualizer */
+        .stage-wrap {
+            position: relative;
+            width: 280px;
+            height: 280px;
+            max-width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 6px 0;
+        }
+        .box-svg {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+        }
+        .aura-circle {
+            transition: fill 0.35s ease;
+            transform-origin: 140px 140px;
+        }
+        .center-readout {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            text-align: center;
+            gap: 4px;
+        }
+        .phase-label {
+            font-size: 1.05rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 2.2px;
+            color: var(--primary);
+            transition: color 0.3s ease;
+        }
+        .phase-count {
+            font-size: 3.6rem;
+            font-weight: 900;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+            color: #fff;
+        }
+        .phase-hint {
+            font-size: 0.72rem;
+            color: var(--muted);
+            font-family: monospace;
+        }
+
+        .side-labels {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            width: 100%;
+            max-width: 440px;
+        }
+        .side-chip {
+            background: var(--card-inner);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 8px 6px;
+            text-align: center;
+            font-size: 0.7rem;
+            color: var(--muted);
+            transition: 0.2s;
+        }
+        .side-chip strong { display: block; color: var(--text); font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+        .side-chip.active { border-color: var(--active-color, var(--primary)); background: rgba(255,255,255,0.04); color: #fff; }
+
+        .controls-row {
+            display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; width: 100%; max-width: 440px;
+        }
+        .controls-row .btn { flex: 1 1 120px; }
+
+        .stats-strip {
+            display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
+        }
+
+        /* Custom timing drawer */
+        details.custom-drawer { width: 100%; max-width: 440px; text-align: center; }
+        details.custom-drawer summary {
+            font-size: 0.72rem; color: var(--muted); text-transform: uppercase;
+            letter-spacing: 1px; cursor: pointer; font-weight: 700; padding: 6px; user-select: none;
+        }
+        details.custom-drawer summary:hover { color: #fff; }
+        .custom-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px;
+        }
+        .custom-field { display: flex; flex-direction: column; gap: 4px; text-align: center; }
+        .custom-field label { font-size: 0.66rem; text-transform: uppercase; color: var(--dim); font-weight: 700; }
+        .custom-num {
+            width: 100%; background: #09090b; border: 1px solid var(--border); color: #fff;
+            border-radius: 8px; padding: 9px 6px; min-height: 42px; text-align: center;
+            font-weight: 800; font-size: 0.92rem; outline: none; font-variant-numeric: tabular-nums;
+        }
+        .custom-num:focus { border-color: var(--primary); }
+
+        /* External DeepBreathe Jump Card */
+        .jump-card {
+            background: linear-gradient(145deg, #18181b, #141824);
+            border: 1px solid rgba(59, 130, 246, 0.35);
+            border-radius: 16px;
+            padding: 20px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .jump-info { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 220px; }
+        .jump-title { font-size: 1.02rem; font-weight: 800; color: #fff; margin: 0; }
+        .jump-sub { font-size: 0.82rem; color: var(--muted); line-height: 1.45; margin: 0; }
+
+        @media (max-width: 640px) {
+            body { padding: 16px 12px 40px 12px; }
+            .nav-bar { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+            .nav-bar > a { width: 100%; }
+            .page-title { text-align: center; }
+            .nav-right { justify-content: center; }
+            .card { padding: 18px 14px; }
+            .stage-wrap { width: 250px; height: 250px; }
+            .jump-card .btn { width: 100%; }
+            .custom-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+    <script src="top-nav.js"></script>
+</head>
+<body>
+
+<div class="container">
+    <div class="nav-bar">
+        <a href="index.html" class="btn btn-outline" style="padding: 8px 16px;">← Back to Dashboard</a>
+        <h1 class="page-title">Breathing</h1>
+        <div class="nav-right">
+            <span class="meta-pill" id="roundsPill">0 Rounds</span>
+        </div>
+    </div>
+
+    <!-- Built-In Box Breathing App -->
+    <div class="card">
+        <div class="preset-row" id="presetRow">
+            <button type="button" class="preset-pill active" data-preset="4-4-4-4" onclick="applyPreset(4,4,4,4, this)">Box 4-4-4-4</button>
+            <button type="button" class="preset-pill" data-preset="5-5-5-5" onclick="applyPreset(5,5,5,5, this)">Deep 5-5-5-5</button>
+            <button type="button" class="preset-pill" data-preset="6-6-6-6" onclick="applyPreset(6,6,6,6, this)">Slow 6-6-6-6</button>
+            <button type="button" class="preset-pill" data-preset="4-7-8-0" onclick="applyPreset(4,7,8,0, this)">Calm 4-7-8</button>
+        </div>
+
+        <div class="stage-wrap">
+            <svg class="box-svg" viewBox="0 0 280 280" aria-hidden="true">
+                <!-- Soft pulsing inner aura -->
+                <circle id="auraCircle" class="aura-circle" cx="140" cy="140" r="76" fill="rgba(59, 130, 246, 0.12)"></circle>
+                <!-- Base box track -->
+                <rect x="30" y="30" width="220" height="220" rx="22" fill="none" stroke="#27272a" stroke-width="5"></rect>
+                <!-- Active side highlight -->
+                <line id="side0" x1="30" y1="250" x2="30" y2="30" stroke="#3b82f6" stroke-width="5" stroke-linecap="round" opacity="0.2"></line>
+                <line id="side1" x1="30" y1="30" x2="250" y2="30" stroke="#facc15" stroke-width="5" stroke-linecap="round" opacity="0.2"></line>
+                <line id="side2" x1="250" y1="30" x2="250" y2="250" stroke="#22c55e" stroke-width="5" stroke-linecap="round" opacity="0.2"></line>
+                <line id="side3" x1="250" y1="250" x2="30" y2="250" stroke="#c084fc" stroke-width="5" stroke-linecap="round" opacity="0.2"></line>
+                <!-- Moving tracer dot -->
+                <circle id="tracerGlow" cx="30" cy="250" r="16" fill="rgba(59, 130, 246, 0.28)"></circle>
+                <circle id="tracerDot" cx="30" cy="250" r="8" fill="#3b82f6" stroke="#ffffff" stroke-width="2"></circle>
+            </svg>
+            <div class="center-readout">
+                <div id="phaseLabel" class="phase-label">Ready</div>
+                <div id="phaseCount" class="phase-count">4</div>
+                <div id="phaseHint" class="phase-hint">Press Start or Space</div>
+            </div>
+        </div>
+
+        <div class="side-labels">
+            <div class="side-chip" id="chip0" style="--active-color:#3b82f6;">Inhale<strong id="chipVal0">4s</strong></div>
+            <div class="side-chip" id="chip1" style="--active-color:#facc15;">Hold<strong id="chipVal1">4s</strong></div>
+            <div class="side-chip" id="chip2" style="--active-color:#22c55e;">Exhale<strong id="chipVal2">4s</strong></div>
+            <div class="side-chip" id="chip3" style="--active-color:#c084fc;">Hold<strong id="chipVal3">4s</strong></div>
+        </div>
+
+        <div class="controls-row">
+            <button type="button" id="startPauseBtn" class="btn btn-success" onclick="toggleBreathing()">▶ Start</button>
+            <button type="button" class="btn btn-outline" onclick="resetBreathing()">↺ Reset</button>
+            <button type="button" id="soundToggleBtn" class="btn btn-outline" onclick="toggleSound()">🔔 Chime: ON</button>
+        </div>
+
+        <div class="stats-strip">
+            <span class="meta-pill" id="sessionTimePill">Time: 0:00</span>
+            <span class="meta-pill" id="patternPill">Pattern: 4-4-4-4</span>
+        </div>
+
+        <details class="custom-drawer">
+            <summary>Customize Timing (seconds) ↓</summary>
+            <div class="custom-grid">
+                <div class="custom-field">
+                    <label for="inSec">Inhale</label>
+                    <input type="number" id="inSec" class="custom-num" min="1" max="20" value="4" oninput="applyCustomTiming()">
+                </div>
+                <div class="custom-field">
+                    <label for="hold1Sec">Hold</label>
+                    <input type="number" id="hold1Sec" class="custom-num" min="0" max="20" value="4" oninput="applyCustomTiming()">
+                </div>
+                <div class="custom-field">
+                    <label for="outSec">Exhale</label>
+                    <input type="number" id="outSec" class="custom-num" min="1" max="20" value="4" oninput="applyCustomTiming()">
+                </div>
+                <div class="custom-field">
+                    <label for="hold2Sec">Hold</label>
+                    <input type="number" id="hold2Sec" class="custom-num" min="0" max="20" value="4" oninput="applyCustomTiming()">
+                </div>
+            </div>
+        </details>
+    </div>
+
+    <!-- External DeepBreathe.app Jump -->
+    <div class="jump-card">
+        <div class="jump-info">
+            <h2 class="jump-title">🌊 DeepBreathe.app</h2>
+            <p class="jump-sub">Jump directly to DeepBreathe for guided breathing protocols and audio sessions.</p>
+        </div>
+        <a href="https://deepbreathe.app/" target="_blank" rel="noopener noreferrer" class="btn btn-purple">Open DeepBreathe.app ↗</a>
+    </div>
+</div>
+
+<script>
+    const PHASE_META = [
+        { name: 'Inhale', color: '#3b82f6', aura: 'rgba(59, 130, 246, 0.16)', freq: 396 },
+        { name: 'Hold', color: '#facc15', aura: 'rgba(250, 204, 21, 0.14)', freq: 440 },
+        { name: 'Exhale', color: '#22c55e', aura: 'rgba(34, 197, 94, 0.15)', freq: 330 },
+        { name: 'Hold', color: '#c084fc', aura: 'rgba(192, 132, 252, 0.14)', freq: 294 }
+    ];
+
+    let durations = [4, 4, 4, 4];
+    let isRunning = false;
+    let soundEnabled = true;
+    let phaseIndex = 0;
+    let phaseElapsed = 0;
+    let totalElapsed = 0;
+    let roundsCompleted = 0;
+    let rafId = null;
+    let lastFrameTs = 0;
+    let audioCtx = null;
+
+    function playPhaseTone(freq) {
+        if (!soundEnabled) return;
+        try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0, now);
+            gain.gain.linearRampToValueAtTime(0.06, now + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.75);
+        } catch (e) {}
+    }
+
+    function updatePatternLabels() {
+        for (let i = 0; i < 4; i++) {
+            document.getElementById('chipVal' + i).innerText = durations[i] + 's';
+        }
+        document.getElementById('patternPill').innerText = `Pattern: ${durations.join('-')}`;
+    }
+
+    function applyPreset(a, b, c, d, btn) {
+        durations = [a, b, c, d];
+        document.getElementById('inSec').value = a;
+        document.getElementById('hold1Sec').value = b;
+        document.getElementById('outSec').value = c;
+        document.getElementById('hold2Sec').value = d;
+        document.querySelectorAll('#presetRow .preset-pill').forEach(p => p.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        resetBreathing();
+    }
+
+    function applyCustomTiming() {
+        const a = Math.max(1, Math.min(20, parseInt(document.getElementById('inSec').value, 10) || 4));
+        const b = Math.max(0, Math.min(20, parseInt(document.getElementById('hold1Sec').value, 10) || 0));
+        const c = Math.max(1, Math.min(20, parseInt(document.getElementById('outSec').value, 10) || 4));
+        const d = Math.max(0, Math.min(20, parseInt(document.getElementById('hold2Sec').value, 10) || 0));
+        durations = [a, b, c, d];
+        document.querySelectorAll('#presetRow .preset-pill').forEach(p => p.classList.remove('active'));
+        resetBreathing();
+    }
+
+    function toggleSound() {
+        soundEnabled = !soundEnabled;
+        document.getElementById('soundToggleBtn').innerText = soundEnabled ? '🔔 Chime: ON' : '🔕 Chime: OFF';
+    }
+
+    function nextActivePhase(startIdx) {
+        let idx = startIdx;
+        for (let guard = 0; guard < 4; guard++) {
+            if (durations[idx] > 0) return idx;
+            idx = (idx + 1) % 4;
+        }
+        return 0;
+    }
+
+    function getDotCoords(phase, progress) {
+        const t = Math.max(0, Math.min(1, progress));
+        if (phase === 0) return { x: 30, y: 250 - 220 * t };       // Bottom-Left -> Top-Left (Inhale)
+        if (phase === 1) return { x: 30 + 220 * t, y: 30 };        // Top-Left -> Top-Right (Hold)
+        if (phase === 2) return { x: 250, y: 30 + 220 * t };       // Top-Right -> Bottom-Right (Exhale)
+        return { x: 250 - 220 * t, y: 250 };                       // Bottom-Right -> Bottom-Left (Hold)
+    }
+
+    function renderVisuals() {
+        const meta = PHASE_META[phaseIndex];
+        const dur = Math.max(durations[phaseIndex], 0.001);
+        const progress = isRunning || phaseElapsed > 0 ? Math.min(1, phaseElapsed / dur) : 0;
+        const remaining = Math.max(1, Math.ceil(dur - phaseElapsed));
+
+        const coords = getDotCoords(phaseIndex, progress);
+        const dot = document.getElementById('tracerDot');
+        const glow = document.getElementById('tracerGlow');
+        const aura = document.getElementById('auraCircle');
+
+        dot.setAttribute('cx', coords.x.toFixed(1));
+        dot.setAttribute('cy', coords.y.toFixed(1));
+        dot.setAttribute('fill', meta.color);
+
+        glow.setAttribute('cx', coords.x.toFixed(1));
+        glow.setAttribute('cy', coords.y.toFixed(1));
+        glow.setAttribute('fill', meta.aura);
+
+        // Smooth breathing aura scale
+        let scale = 0.88;
+        if (phaseIndex === 0) scale = 0.72 + 0.42 * progress;      // expanding on inhale
+        else if (phaseIndex === 1) scale = 1.14;                   // full on top hold
+        else if (phaseIndex === 2) scale = 1.14 - 0.42 * progress; // contracting on exhale
+        else scale = 0.72;                                         // calm empty hold
+        aura.style.transform = `scale(${scale.toFixed(3)})`;
+        aura.setAttribute('fill', meta.aura);
+
+        for (let i = 0; i < 4; i++) {
+            const sideEl = document.getElementById('side' + i);
+            const chipEl = document.getElementById('chip' + i);
+            const active = isRunning && i === phaseIndex;
+            sideEl.setAttribute('opacity', active ? '1' : '0.2');
+            chipEl.classList.toggle('active', active);
+        }
+
+        const phaseLbl = document.getElementById('phaseLabel');
+        phaseLbl.innerText = isRunning ? meta.name : (totalElapsed > 0 ? 'Paused' : 'Ready');
+        phaseLbl.style.color = meta.color;
+        document.getElementById('phaseCount').innerText = isRunning || totalElapsed > 0 ? remaining : durations[0];
+        document.getElementById('phaseHint').innerText = isRunning
+            ? (phaseIndex === 0 ? 'Breathe in slowly' : phaseIndex === 2 ? 'Breathe out gently' : 'Hold steady')
+            : 'Press Start or Space';
+
+        document.getElementById('roundsPill').innerText = `${roundsCompleted} Round${roundsCompleted === 1 ? '' : 's'}`;
+        const mins = Math.floor(totalElapsed / 60);
+        const secs = Math.floor(totalElapsed % 60);
+        document.getElementById('sessionTimePill').innerText = `Time: ${mins}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function tick(now) {
+        if (!isRunning) return;
+        const dt = lastFrameTs ? Math.min((now - lastFrameTs) / 1000, 0.25) : 0;
+        lastFrameTs = now;
+
+        phaseElapsed += dt;
+        totalElapsed += dt;
+
+        const currentDur = durations[phaseIndex];
+        if (phaseElapsed >= currentDur) {
+            phaseElapsed -= currentDur;
+            const prev = phaseIndex;
+            const next = nextActivePhase((phaseIndex + 1) % 4);
+            if (next <= prev) roundsCompleted += 1;
+            phaseIndex = next;
+            playPhaseTone(PHASE_META[phaseIndex].freq);
+        }
+
+        renderVisuals();
+        rafId = requestAnimationFrame(tick);
+    }
+
+    function toggleBreathing() {
+        const btn = document.getElementById('startPauseBtn');
+        if (isRunning) {
+            isRunning = false;
+            if (rafId) cancelAnimationFrame(rafId);
+            btn.innerText = '▶ Resume';
+            renderVisuals();
+        } else {
+            if (totalElapsed === 0) {
+                phaseIndex = nextActivePhase(0);
+                playPhaseTone(PHASE_META[phaseIndex].freq);
+            }
+            isRunning = true;
+            lastFrameTs = 0;
+            btn.innerText = '⏸ Pause';
+            rafId = requestAnimationFrame(tick);
+        }
+    }
+
+    function resetBreathing() {
+        isRunning = false;
+        if (rafId) cancelAnimationFrame(rafId);
+        phaseIndex = nextActivePhase(0);
+        phaseElapsed = 0;
+        totalElapsed = 0;
+        roundsCompleted = 0;
+        document.getElementById('startPauseBtn').innerText = '▶ Start';
+        updatePatternLabels();
+        renderVisuals();
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT') return;
+        if (e.code === 'Space') {
+            e.preventDefault();
+            toggleBreathing();
+        }
+    });
+
+    updatePatternLabels();
+    renderVisuals();
+</script>
+
+<script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+</script>
+</body>
+</html>

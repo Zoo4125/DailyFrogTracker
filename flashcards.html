@@ -119,11 +119,61 @@
 
         /* Tabs */
         .tab-row {
-            display: flex;
-            gap: 12px;
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
             width: 100%;
-            max-width: 500px;
+            max-width: 580px;
         }
+        .tab-row .tool-btn {
+            width: 100%;
+            min-height: 44px;
+            padding: 10px 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            white-space: nowrap;
+        }
+
+        /* Study Notes Editor (Master Electrician Prep) */
+        .study-nb-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            width: 100%;
+        }
+        .study-nb-btn {
+            min-height: 44px;
+            padding: 10px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: #111;
+            color: #a1a1aa;
+            font-weight: 700;
+            font-size: 0.82rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .study-nb-btn:hover { border-color: #52525b; color: #fff; }
+        .study-nb-btn.active-code { border-color: var(--primary); color: #fff; background: rgba(59, 130, 246, 0.16); }
+        .study-nb-btn.active-calc { border-color: var(--frog); color: #fff; background: rgba(250, 204, 21, 0.14); }
+        .editor-toolbar {
+            display: flex; gap: 6px; background: #27272a; padding: 8px; border-radius: 8px; flex-wrap: wrap; align-items: center;
+        }
+        .fmt-btn {
+            background: #3f3f46; border: none; color: #fff; padding: 6px 10px; min-height: 36px;
+            border-radius: 6px; cursor: pointer; font-size: 0.8rem; min-width: 34px; transition: 0.2s;
+            display: inline-flex; align-items: center; justify-content: center;
+        }
+        .fmt-btn:hover { background: var(--primary); }
+        .editor-content {
+            width: 100%; min-height: 320px; max-height: 55vh; background: #000; border: 1px solid var(--border);
+            border-radius: 10px; padding: 18px; overflow-y: auto; text-align: left; line-height: 1.65;
+            color: #d4d4d8; outline: none; font-size: 0.96rem;
+        }
+        .editor-content:focus { border-color: var(--primary); }
+        .editor-content ul { padding-left: 20px; }
+        .editor-content b { color: #fff; }
 
         /* Review Card */
         .fc-panel {
@@ -247,6 +297,8 @@
             .study-badge { justify-self: center; }
             .score-row { flex-wrap: wrap; }
             .fc-card-box { padding: 24px 16px; }
+            .tab-row .tool-btn { font-size: 0.65rem; letter-spacing: 0.8px; padding: 10px 6px; }
+            .study-nb-row { grid-template-columns: 1fr; }
         }
     </style>
 
@@ -278,6 +330,7 @@
         window.dispatchEvent(new Event('firebase-ready'));
     </script>
     <script src="sync-merge.js"></script>
+    <script src="top-nav.js"></script>
 </head>
 <body>
 
@@ -348,8 +401,9 @@
     </div>
 
     <div class="tab-row">
-        <button onclick="setFcTab('review')" id="fcTabReview" class="tool-btn active-tab" style="flex:1;">Review (<span id="fcDueCount">0</span>)</button>
-        <button onclick="setFcTab('manage')" id="fcTabManage" class="tool-btn" style="flex:1;">Manage (<span id="fcTotalCount">0</span>)</button>
+        <button onclick="setFcTab('review')" id="fcTabReview" class="tool-btn active-tab">Review (<span id="fcDueCount">0</span>)</button>
+        <button onclick="setFcTab('manage')" id="fcTabManage" class="tool-btn">Manage (<span id="fcTotalCount">0</span>)</button>
+        <button onclick="setFcTab('notes')" id="fcTabNotes" class="tool-btn">🔌 Prep Notes</button>
     </div>
 
     <!-- Review View -->
@@ -430,6 +484,37 @@
         </div>
     </div>
 
+    <!-- Master Electrician Prep Notes View -->
+    <div id="fcNotesArea" class="fc-panel" style="display:none;">
+        <div class="manage-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <div style="font-size:0.85rem; color:var(--primary); text-transform:uppercase; letter-spacing:1px; font-weight:800;">🔌 Master Electrician Prep Notebooks</div>
+                <span id="studySaveStatus" style="font-size:0.72rem; color:#71717a; font-family:monospace;">Saved</span>
+            </div>
+
+            <div class="study-nb-row">
+                <button type="button" id="nbBtnCode" class="study-nb-btn active-code" onclick="selectStudyNotebook('Code Definitions (NEC 2023 / 2026)')">⚡ Code Definitions (NEC 2023 / 2026)</button>
+                <button type="button" id="nbBtnCalc" class="study-nb-btn" onclick="selectStudyNotebook('Calculation Methodologies')">🧮 Calculation Methodologies</button>
+            </div>
+
+            <div class="editor-toolbar">
+                <button type="button" class="fmt-btn" onclick="studyFmt('bold')" title="Bold"><b>B</b></button>
+                <button type="button" class="fmt-btn" onclick="studyFmt('italic')" title="Italic"><i>I</i></button>
+                <button type="button" class="fmt-btn" onclick="studyFmt('insertUnorderedList')" title="Bullet List">• List</button>
+                <div style="width:1px; height:22px; background:#3f3f46; margin:0 4px;"></div>
+                <button type="button" class="fmt-btn" onclick="studyFmt('justifyLeft')" title="Align Left">⇐</button>
+                <button type="button" class="fmt-btn" onclick="studyFmt('justifyCenter')" title="Align Center">=</button>
+                <button type="button" class="fmt-btn" onclick="studyFmt('justifyRight')" title="Align Right">⇒</button>
+                <div style="width:1px; height:22px; background:#3f3f46; margin:0 4px;"></div>
+                <button type="button" class="fmt-btn" onclick="insertStudyTimestamp()" title="Insert Timestamp">⏱️ Time</button>
+            </div>
+
+            <div id="studyRichEditor" class="editor-content" contenteditable="true" oninput="markStudyDirty()"></div>
+
+            <button type="button" onclick="saveStudyNotes(true)" class="confirm-btn" style="width:100%;">Save Notes</button>
+        </div>
+    </div>
+
     <!-- Firebase Cloud Sync Footer -->
     <div class="sync-footer">
         <div style="display:flex; align-items:center; gap:5px;">
@@ -472,6 +557,7 @@
         if (!Array.isArray(raw.flashcards)) raw.flashcards = [];
         if (!Array.isArray(raw.fcStudyDays)) raw.fcStudyDays = [];
         if (!raw.fcNewTracker || typeof raw.fcNewTracker !== 'object') raw.fcNewTracker = {};
+        if (!raw.studyNotes || typeof raw.studyNotes !== 'object') raw.studyNotes = {};
         return raw;
     }
 
@@ -504,6 +590,8 @@
     let editFrontRemoved = false;
     let editBackRemoved = false;
     let currentTab = 'review';
+    let activeStudyNotebook = 'Code Definitions (NEC 2023 / 2026)';
+    let studyNotesDirty = false;
 
     let firebaseInitialized = false;
     let isWaitingForRemote = false;
@@ -536,6 +624,7 @@
         fresh.flashcards = state.flashcards;
         fresh.fcStudyDays = state.fcStudyDays;
         fresh.fcNewTracker = state.fcNewTracker;
+        fresh.studyNotes = state.studyNotes || {};
         fresh.lastUpdated = Date.now();
         state = fresh;
         localStorage.setItem('discipline_v12', JSON.stringify(state));
@@ -547,7 +636,8 @@
             state = loadMasterState();
             updateHeaderCounts();
             if (currentTab === 'review') renderNextFlashcard();
-            else renderFcManageList();
+            else if (currentTab === 'manage') renderFcManageList();
+            else if (currentTab === 'notes' && !studyNotesDirty) loadStudyNotebookIntoEditor();
         }
     });
 
@@ -738,12 +828,14 @@
                         if (!Array.isArray(clean.flashcards)) clean.flashcards = [];
                         if (!Array.isArray(clean.fcStudyDays)) clean.fcStudyDays = [];
                         if (!clean.fcNewTracker || typeof clean.fcNewTracker !== 'object') clean.fcNewTracker = {};
+                        if (!clean.studyNotes || typeof clean.studyNotes !== 'object') clean.studyNotes = {};
                         clean.lastUpdated = Date.now();
                         state = clean;
                         localStorage.setItem('discipline_v12', JSON.stringify(state));
                         updateHeaderCounts();
                         if (currentTab === 'review') renderNextFlashcard();
-                        else renderFcManageList();
+                        else if (currentTab === 'manage') renderFcManageList();
+                        else loadStudyNotebookIntoEditor();
 
                         if (action === 'merge-upload') {
                             updateSyncStatus("Uploading Merge...");
@@ -771,6 +863,7 @@
                     if (!Array.isArray(cloudData.flashcards)) cloudData.flashcards = localCopy.flashcards || [];
                     if (!Array.isArray(cloudData.fcStudyDays)) cloudData.fcStudyDays = localCopy.fcStudyDays || [];
                     if (!cloudData.fcNewTracker) cloudData.fcNewTracker = localCopy.fcNewTracker || {};
+                    if (!cloudData.studyNotes) cloudData.studyNotes = localCopy.studyNotes || {};
                     if (!cloudData.lifeHabits && localCopy.lifeHabits) cloudData.lifeHabits = localCopy.lifeHabits;
                     if (!cloudData.mileage && localCopy.mileage) cloudData.mileage = localCopy.mileage;
                     cloudData.lastUpdated = Date.now();
@@ -779,7 +872,8 @@
                     localStorage.setItem('discipline_v12', JSON.stringify(state));
                     updateHeaderCounts();
                     if (currentTab === 'review') renderNextFlashcard();
-                    else renderFcManageList();
+                    else if (currentTab === 'manage') renderFcManageList();
+                    else loadStudyNotebookIntoEditor();
 
                     updateSyncStatus("Synced");
                     addSyncLog(isAutoFromRemote ? "Remote Sync Download completed." : "Manual Download completed.");
@@ -924,20 +1018,79 @@
 
     // --- Tabs & Counts ---
     function setFcTab(tab) {
+        if (currentTab === 'notes' && tab !== 'notes' && studyNotesDirty) {
+            saveStudyNotes(false);
+        }
         currentTab = tab;
         document.getElementById('fcTabReview').classList.remove('active-tab');
         document.getElementById('fcTabManage').classList.remove('active-tab');
+        document.getElementById('fcTabNotes').classList.remove('active-tab');
         document.getElementById('fcReviewArea').style.display = 'none';
         document.getElementById('fcManageArea').style.display = 'none';
+        document.getElementById('fcNotesArea').style.display = 'none';
         if (tab === 'review') {
             document.getElementById('fcTabReview').classList.add('active-tab');
             document.getElementById('fcReviewArea').style.display = 'flex';
             renderNextFlashcard();
-        } else {
+        } else if (tab === 'manage') {
             document.getElementById('fcTabManage').classList.add('active-tab');
             document.getElementById('fcManageArea').style.display = 'flex';
             renderFcManageList();
+        } else {
+            document.getElementById('fcTabNotes').classList.add('active-tab');
+            document.getElementById('fcNotesArea').style.display = 'flex';
+            loadStudyNotebookIntoEditor();
         }
+    }
+
+    // --- Master Electrician Prep Notebooks ---
+    function selectStudyNotebook(nbKey) {
+        if (studyNotesDirty) saveStudyNotes(false);
+        activeStudyNotebook = nbKey;
+        document.getElementById('nbBtnCode').classList.toggle('active-code', nbKey === 'Code Definitions (NEC 2023 / 2026)');
+        document.getElementById('nbBtnCalc').classList.toggle('active-calc', nbKey === 'Calculation Methodologies');
+        loadStudyNotebookIntoEditor();
+    }
+
+    function loadStudyNotebookIntoEditor() {
+        const editor = document.getElementById('studyRichEditor');
+        if (!editor) return;
+        if (!state.studyNotes) state.studyNotes = {};
+        editor.innerHTML = state.studyNotes[activeStudyNotebook] || '';
+        studyNotesDirty = false;
+        const st = document.getElementById('studySaveStatus');
+        if (st) st.innerText = 'Saved';
+    }
+
+    function markStudyDirty() {
+        studyNotesDirty = true;
+        const st = document.getElementById('studySaveStatus');
+        if (st) st.innerText = 'Unsaved edits...';
+    }
+
+    function studyFmt(command, value = null) {
+        document.execCommand(command, false, value);
+        document.getElementById('studyRichEditor').focus();
+        markStudyDirty();
+    }
+
+    function insertStudyTimestamp() {
+        const ts = new Date().toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+        document.execCommand('insertHTML', false, `<br><br><span style="color:var(--primary); font-size:0.8rem; font-weight:bold;">[${ts}]</span><br>&nbsp;`);
+        document.getElementById('studyRichEditor').focus();
+        markStudyDirty();
+    }
+
+    function saveStudyNotes(showFeedback = true) {
+        const editor = document.getElementById('studyRichEditor');
+        if (!editor) return;
+        if (!state.studyNotes) state.studyNotes = {};
+        state.studyNotes[activeStudyNotebook] = editor.innerHTML;
+        saveFlashcardData();
+        studyNotesDirty = false;
+        const st = document.getElementById('studySaveStatus');
+        if (st) st.innerText = 'Saved';
+        if (showFeedback) showToast('Prep notes saved!');
     }
 
     function updateHeaderCounts() {

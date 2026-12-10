@@ -340,6 +340,7 @@
         window.dispatchEvent(new Event('firebase-ready'));
     </script>
     <script src="sync-merge.js"></script>
+    <script src="top-nav.js"></script>
 </head>
 <body>
 
@@ -543,6 +544,9 @@
         const flashcardsCount = Array.isArray(obj.flashcards) ? obj.flashcards.length : 0;
         const mileageCount = Array.isArray(obj.mileage) ? obj.mileage.length : 0;
         const backlogCount = Array.isArray(obj.backlog) ? obj.backlog.length : 0;
+        const workoutsObj = (obj.workouts && typeof obj.workouts === 'object') ? obj.workouts : {};
+        const workoutsCount = Object.values(workoutsObj).filter(w => w && Array.isArray(w.exercises) && w.exercises.length > 0).length;
+        const climbingCount = Array.isArray(obj.climbingMaxes) ? obj.climbingMaxes.length : 0;
 
         return {
             daysLogged,
@@ -552,7 +556,9 @@
             habitsCount,
             flashcardsCount,
             mileageCount,
-            backlogCount
+            backlogCount,
+            workoutsCount,
+            climbingCount
         };
     }
 
@@ -670,6 +676,8 @@
             { val: stats.frogsEaten, lbl: 'Frogs Eaten' },
             { val: stats.goalsCount, lbl: 'Goals' },
             { val: stats.habitsCount, lbl: 'Habits' },
+            { val: stats.workoutsCount, lbl: 'Workouts' },
+            { val: stats.climbingCount, lbl: 'Climb Maxes' },
             { val: stats.flashcardsCount, lbl: 'Flashcards' },
             { val: stats.mileageCount, lbl: 'Trips' }
         ];
@@ -783,7 +791,7 @@
                                 <span class="backup-badge ${badgeClass}">${badgeLabel}</span>
                                 <span class="backup-date">${escapeHtml(bk.reason || 'Snapshot')}</span>
                             </div>
-                            <div class="backup-sub">${escapeHtml(formatDateTime(bk.timestamp))} · ${stats.tasksCount} tasks · ${stats.habitsCount} habits · ${stats.flashcardsCount} cards · ${stats.mileageCount} trips</div>
+                            <div class="backup-sub">${escapeHtml(formatDateTime(bk.timestamp))} · ${stats.tasksCount} tasks · ${stats.workoutsCount} workouts · ${stats.climbingCount} climb · ${stats.habitsCount} habits · ${stats.flashcardsCount} cards · ${stats.mileageCount} trips</div>
                         </div>
                         <div class="backup-actions">
                             <button class="icon-btn restore-btn" id="restore-btn-${safeId}" onclick="handleRestoreBackup('${safeId}')">Restore</button>
@@ -965,7 +973,7 @@
             const cloudTs = raw._timestamp || raw.lastUpdated;
             strip.innerHTML = `
                 <div>Cloud Save: <strong>${escapeHtml(formatDateTime(cloudTs))}</strong></div>
-                <div>${stats.tasksCount} tasks · ${stats.habitsCount} habits · ${stats.flashcardsCount} cards · ${stats.mileageCount} trips</div>
+                <div>${stats.tasksCount} tasks · ${stats.workoutsCount} workouts · ${stats.climbingCount} climb · ${stats.habitsCount} habits · ${stats.flashcardsCount} cards · ${stats.mileageCount} trips</div>
             `;
         } catch (e) {
             strip.innerHTML = `<span>Could not check cloud save: ${escapeHtml(e.message)}</span>`;

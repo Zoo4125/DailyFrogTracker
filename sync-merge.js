@@ -124,6 +124,11 @@
             studyDaysAdded: 0,
             mileageAddedFromIncoming: 0,
             mileageKeptFromLocal: 0,
+            workoutsAddedFromIncoming: 0,
+            workoutsKeptFromLocal: 0,
+            templatesAddedFromIncoming: 0,
+            climbingAddedFromIncoming: 0,
+            climbingKeptFromLocal: 0,
             notesMerged: 0,
             totalIncomingChanges: 0,
             totalLocalPreserved: 0,
@@ -607,6 +612,160 @@
             };
         }
 
+        // 7b. Workouts, Templates, Saved Exercises & Climbing Maxes
+        const lWorkouts = (local.workouts && typeof local.workouts === 'object') ? local.workouts : {};
+        const iWorkouts = (inc.workouts && typeof inc.workouts === 'object') ? inc.workouts : {};
+        const allWorkoutDates = Array.from(new Set([...Object.keys(lWorkouts), ...Object.keys(iWorkouts)])).sort().reverse();
+        if (allWorkoutDates.length > 0 || local.workouts || inc.workouts) {
+            const mergedWorkouts = {};
+            allWorkoutDates.forEach(dateKey => {
+                const lw = lWorkouts[dateKey];
+                const iw = iWorkouts[dateKey];
+                const lHas = lw && typeof lw === 'object' && (toArray(lw.exercises).length > 0 || (lw.name && lw.name.trim()) || (lw.notes && lw.notes.trim()));
+                const iHas = iw && typeof iw === 'object' && (toArray(iw.exercises).length > 0 || (iw.name && iw.name.trim()) || (iw.notes && iw.notes.trim()));
+
+                if (!lHas && iHas) {
+                    mergedWorkouts[dateKey] = deepClone(iw);
+                    summary.workoutsAddedFromIncoming += 1;
+                } else if (lHas && !iHas) {
+                    mergedWorkouts[dateKey] = deepClone(lw);
+                    summary.workoutsKeptFromLocal += 1;
+                } else if (lHas && iHas) {
+                    const outDay = deepClone(lw);
+                    if (!outDay.name && iw.name) outDay.name = iw.name;
+                    outDay.notes = mergePlainNote(outDay.notes, iw.notes);
+                    const outEx = toArray(outDay.exercises).filter(e => typeof e === 'object').map(deepClone);
+                    const exIds = new Set(outEx.map(e => String(e.id)));
+                    const exById = new Map();
+                    const exByName = new Map();
+                    outEx.forEach((e, idx) => {
+                        if (e.id !== undefined && e.id !== null) exById.set(String(e.id), idx);
+                        const nm = normText(e.name);
+                        if (nm && !exByName.has(nm)) exByName.set(nm, idx);
+                    });
+
+                    let dayChanged = false;
+                    toArray(iw.exercises).filter(e => typeof e === 'object').forEach(ie => {
+                        let mIdx = -1;
+                        if (ie.id !== undefined && ie.id !== null && exById.has(String(ie.id))) {
+                            mIdx = exById.get(String(ie.id));
+                        } else if (normText(ie.name) && exByName.has(normText(ie.name))) {
+                            mIdx = exByName.get(normText(ie.name));
+                        }
+                        if (mIdx !== -1) {
+                            const target = outEx[mIdx];
+                            const tSets = toArray(target.sets).map(deepClone);
+                            const iSets = toArray(ie.sets).map(deepClone);
+                            const setIds = new Set(tSets.map(s => String(s.id)));
+                            const tSigs = new Set(tSets.map(s => `${Number(s.weight) || 0}|${Number(s.reps) || 0}`));
+                            iSets.forEach((is, sIdx) => {
+                                const bySetIdIdx = (is.id !== undefined && is.id !== null)
+                                    ? tSets.findIndex(ts => String(ts.id) === String(is.id))
+                                    : -1;
+                                if (bySetIdIdx !== -1) {
+                                    if (!tSets[bySetIdIdx].done && is.done) {
+                                        tSets[bySetIdIdx].done = true;
+                                        dayChanged = true;
+                                    }
+                                } else if (sIdx < tSets.length && Number(tSets[sIdx].weight) === Number(is.weight) && Number(tSets[sIdx].reps) === Number(is.reps)) {
+                                    if (!tSets[sIdx].done && is.done) {
+                                        tSets[sIdx].done = true;
+                                        dayChanged = true;
+                                    }
+                                } else {
+                                    const sig = `${Number(is.weight) || 0}|${Number(is.reps) || 0}`;
+                                    if (!tSigs.has(sig) || iSets.length > tSets.length) {
+                                        const clonedSet = deepClone(is);
+                                        clonedSet.id = nextUniqueId(setIds, clonedSet.id);
+                                        tSets.push(clonedSet);
+                                        tSigs.add(sig);
+                                        dayChanged = true;
+                                    }
+                                }
+                            });
+                            target.sets = tSets;
+                        } else {
+                            const clonedEx = deepClone(ie);
+                            clonedEx.id = nextUniqueId(exIds, clonedEx.id);
+                            clonedEx.sets = toArray(clonedEx.sets);
+                            outEx.push(clonedEx);
+                            dayChanged = true;
+                        }
+                    });
+                    if (dayChanged) summary.workoutsAddedFromIncoming += 1;
+                    outDay.exercises = outEx;
+                    mergedWorkouts[dateKey] = outDay;
+                }
+            });
+            merged.workouts = mergedWorkouts;
+        }
+
+        const lTemplates = toArray(local.workoutTemplates).filter(t => typeof t === 'object').map(deepClone);
+        const iTemplates = toArray(inc.workoutTemplates).filter(t => typeof t === 'object').map(deepClone);
+        if (lTemplates.length > 0 || iTemplates.length > 0 || local.workoutTemplates || inc.workoutTemplates) {
+            const outTpl = lTemplates.map(t => ({ ...t }));
+            const tplIds = new Set(outTpl.map(t => String(t.id)));
+            const tplNames = new Set(outTpl.map(t => normText(t.name)).filter(Boolean));
+            iTemplates.forEach(it => {
+                const nm = normText(it.name);
+                if (!tplIds.has(String(it.id)) && (!nm || !tplNames.has(nm))) {
+                    const cloned = deepClone(it);
+                    cloned.id = nextUniqueId(tplIds, cloned.id);
+                    outTpl.push(cloned);
+                    if (nm) tplNames.add(nm);
+                    summary.templatesAddedFromIncoming += 1;
+                }
+            });
+            merged.workoutTemplates = outTpl;
+        }
+
+        const lSavedEx = toArray(local.savedExercises).filter(e => typeof e === 'object').map(deepClone);
+        const iSavedEx = toArray(inc.savedExercises).filter(e => typeof e === 'object').map(deepClone);
+        if (lSavedEx.length > 0 || iSavedEx.length > 0 || local.savedExercises || inc.savedExercises) {
+            const outLib = lSavedEx.map(e => ({ ...e }));
+            const libIds = new Set(outLib.map(e => String(e.id)));
+            const libNames = new Set(outLib.map(e => normText(e.name)).filter(Boolean));
+            iSavedEx.forEach(ie => {
+                const nm = normText(ie.name);
+                if (!libIds.has(String(ie.id)) && (!nm || !libNames.has(nm))) {
+                    const cloned = deepClone(ie);
+                    cloned.id = nextUniqueId(libIds, cloned.id);
+                    outLib.push(cloned);
+                    if (nm) libNames.add(nm);
+                }
+            });
+            merged.savedExercises = outLib;
+        }
+
+        const lClimb = toArray(local.climbingMaxes).filter(c => typeof c === 'object').map(deepClone);
+        const iClimb = toArray(inc.climbingMaxes).filter(c => typeof c === 'object').map(deepClone);
+        if (lClimb.length > 0 || iClimb.length > 0 || local.climbingMaxes || inc.climbingMaxes) {
+            const climbSig = c => `${c.date || ''}|${normText(c.type)}|${normText(c.hand || 'both')}|${Number(c.weight) || 0}|${normText(c.holdSec)}|${normText(c.note)}`;
+            const outClimb = lClimb.map(c => ({ ...c }));
+            const cIds = new Set(outClimb.map(c => String(c.id)));
+            const lCSigs = new Set(outClimb.map(climbSig));
+            const iCSigs = new Set(iClimb.map(climbSig));
+            const iCIds = new Set(iClimb.map(c => String(c.id)));
+
+            lClimb.forEach(c => {
+                if (!iCIds.has(String(c.id)) && !iCSigs.has(climbSig(c))) {
+                    summary.climbingKeptFromLocal += 1;
+                }
+            });
+            iClimb.forEach(ic => {
+                const sig = climbSig(ic);
+                if (!cIds.has(String(ic.id)) && !lCSigs.has(sig)) {
+                    const cloned = deepClone(ic);
+                    cloned.id = nextUniqueId(cIds, cloned.id);
+                    outClimb.push(cloned);
+                    lCSigs.add(sig);
+                    summary.climbingAddedFromIncoming += 1;
+                }
+            });
+            outClimb.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+            merged.climbingMaxes = outClimb;
+        }
+
         // 8. Daily Routine, UI & Any Other Extra Keys
         const lRoutine = toArray(local.dailyRoutine);
         const iRoutine = toArray(inc.dailyRoutine);
@@ -644,6 +803,9 @@
             summary.flashcardsAddedFromIncoming +
             summary.studyDaysAdded +
             summary.mileageAddedFromIncoming +
+            summary.workoutsAddedFromIncoming +
+            summary.templatesAddedFromIncoming +
+            summary.climbingAddedFromIncoming +
             summary.notesMerged;
 
         summary.totalLocalPreserved =
@@ -652,7 +814,9 @@
             summary.goalsKeptFromLocal +
             summary.habitLogsKeptFromLocal +
             summary.flashcardsKeptFromLocal +
-            summary.mileageKeptFromLocal;
+            summary.mileageKeptFromLocal +
+            summary.workoutsKeptFromLocal +
+            summary.climbingKeptFromLocal;
 
         summary.hasAnyDifference = summary.totalIncomingChanges > 0 || summary.totalLocalPreserved > 0;
 
@@ -861,6 +1025,19 @@
             if (summary.mileageAddedFromIncoming) parts.push(`<span class="fm-green">+${summary.mileageAddedFromIncoming} trip${summary.mileageAddedFromIncoming === 1 ? '' : 's'}</span>`);
             if (summary.mileageKeptFromLocal) parts.push(`<span class="fm-blue">${summary.mileageKeptFromLocal} local kept</span>`);
             rows.push({ label: 'Mileage', html: parts.join(' · ') });
+        }
+        if (summary.workoutsAddedFromIncoming || summary.workoutsKeptFromLocal || summary.templatesAddedFromIncoming) {
+            const parts = [];
+            if (summary.workoutsAddedFromIncoming) parts.push(`<span class="fm-green">+${summary.workoutsAddedFromIncoming} workout${summary.workoutsAddedFromIncoming === 1 ? '' : 's'}</span>`);
+            if (summary.templatesAddedFromIncoming) parts.push(`<span class="fm-green">+${summary.templatesAddedFromIncoming} template${summary.templatesAddedFromIncoming === 1 ? '' : 's'}</span>`);
+            if (summary.workoutsKeptFromLocal) parts.push(`<span class="fm-blue">${summary.workoutsKeptFromLocal} local kept</span>`);
+            rows.push({ label: 'Workouts', html: parts.join(' · ') });
+        }
+        if (summary.climbingAddedFromIncoming || summary.climbingKeptFromLocal) {
+            const parts = [];
+            if (summary.climbingAddedFromIncoming) parts.push(`<span class="fm-green">+${summary.climbingAddedFromIncoming} max${summary.climbingAddedFromIncoming === 1 ? '' : 'es'}</span>`);
+            if (summary.climbingKeptFromLocal) parts.push(`<span class="fm-blue">${summary.climbingKeptFromLocal} local kept</span>`);
+            rows.push({ label: 'Climbing', html: parts.join(' · ') });
         }
         if (summary.notesMerged) {
             rows.push({ label: 'Notes', html: `<span class="fm-yellow">${summary.notesMerged} note${summary.notesMerged === 1 ? '' : 's'} combined</span>` });
