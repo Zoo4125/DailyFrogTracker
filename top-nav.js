@@ -2,7 +2,7 @@
     'use strict';
 
     const PAGES = [
-        { file: 'index.html', short: '🐸 Frog', label: '🐸 Dashboard' },
+        { file: 'index.html', short: '🐸 Daily', label: '🐸 Daily' },
         { file: 'habits.html', short: 'Habits', label: '🟩 Habits' },
         { file: 'flashcards.html', short: 'Flashcards', label: '🗂️ Flashcards & Notes' },
         { file: 'workouts.html', short: 'Workouts', label: '🏋️ Workouts & Climb' },
@@ -66,11 +66,13 @@
             }
             .fdn-inner {
                 width: 100%; max-width: 1060px; padding: 8px 16px;
-                display: flex; align-items: center; justify-content: space-between; gap: 10px;
+                display: grid; grid-template-columns: 34px minmax(0, 1fr) 34px;
+                align-items: center; gap: 10px;
             }
+            .fdn-spacer { width: 34px; height: 34px; }
             .fdn-links {
-                display: flex; align-items: center; gap: 6px; flex-wrap: nowrap;
-                overflow-x: auto; scrollbar-width: none;
+                display: flex; align-items: center; justify-content: center; gap: 6px;
+                flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; width: 100%;
             }
             .fdn-links::-webkit-scrollbar { display: none; }
             .fdn-link {
@@ -145,7 +147,7 @@
 
             @media (max-width: 768px) {
                 #frogDesktopBarWrap, #frogDesktopPullTab { display: none !important; }
-                body.frog-has-desktop-bar { padding-top: 20px !important; }
+                body, body.frog-has-desktop-bar { padding-top: 66px !important; }
                 #frogMobileMenuBtn { display: inline-flex; }
             }
         `;
@@ -157,6 +159,7 @@
         barWrap.setAttribute('aria-label', 'App navigation');
         barWrap.innerHTML = `
             <div class="fdn-inner">
+                <div class="fdn-spacer" aria-hidden="true"></div>
                 <div class="fdn-links">
                     ${PAGES.map(p => `<a href="${p.file}" class="fdn-link ${p.file === currentFile ? 'active' : ''}">${p.short}</a>`).join('')}
                 </div>

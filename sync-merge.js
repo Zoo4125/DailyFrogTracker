@@ -129,6 +129,7 @@
             templatesAddedFromIncoming: 0,
             climbingAddedFromIncoming: 0,
             climbingKeptFromLocal: 0,
+            breathingAddedFromIncoming: 0,
             notesMerged: 0,
             totalIncomingChanges: 0,
             totalLocalPreserved: 0,
@@ -300,7 +301,14 @@
             if (matchIdx !== -1) {
                 matchedGoalIndices.add(matchIdx);
                 const target = mergedGoals[matchIdx];
-                target.done = Boolean(target.done || ig.done);
+                const isAchieved = Boolean(target.done || ig.done || target.status === 'achieved' || ig.status === 'achieved');
+                target.done = isAchieved;
+                if (isAchieved) {
+                    target.status = 'achieved';
+                    target.achievedAt = target.achievedAt || ig.achievedAt || Date.now();
+                } else if (!target.status && ig.status) {
+                    target.status = ig.status;
+                }
 
                 // Milestones
                 const msIds = new Set(target.milestones.map(m => String(m.id)));
@@ -766,6 +774,27 @@
             merged.climbingMaxes = outClimb;
         }
 
+        const lBreath = toArray(local.breathingSessions).filter(b => typeof b === 'object').map(deepClone);
+        const iBreath = toArray(inc.breathingSessions).filter(b => typeof b === 'object').map(deepClone);
+        if (lBreath.length > 0 || iBreath.length > 0 || local.breathingSessions || inc.breathingSessions) {
+            const bSig = b => `${b.date || ''}|${b.timestamp || 0}|${Number(b.bestHoldSec) || 0}|${(b.holds || []).join(',')}`;
+            const outBreath = lBreath.map(b => ({ ...b }));
+            const bIds = new Set(outBreath.map(b => String(b.id)));
+            const bSigs = new Set(outBreath.map(bSig));
+            iBreath.forEach(ib => {
+                const sig = bSig(ib);
+                if (!bIds.has(String(ib.id)) && !bSigs.has(sig)) {
+                    const cloned = deepClone(ib);
+                    cloned.id = nextUniqueId(bIds, cloned.id);
+                    outBreath.push(cloned);
+                    bSigs.add(sig);
+                    summary.breathingAddedFromIncoming += 1;
+                }
+            });
+            outBreath.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+            merged.breathingSessions = outBreath;
+        }
+
         // 8. Daily Routine, UI & Any Other Extra Keys
         const lRoutine = toArray(local.dailyRoutine);
         const iRoutine = toArray(inc.dailyRoutine);
@@ -806,6 +835,7 @@
             summary.workoutsAddedFromIncoming +
             summary.templatesAddedFromIncoming +
             summary.climbingAddedFromIncoming +
+            summary.breathingAddedFromIncoming +
             summary.notesMerged;
 
         summary.totalLocalPreserved =
@@ -1038,6 +1068,9 @@
             if (summary.climbingAddedFromIncoming) parts.push(`<span class="fm-green">+${summary.climbingAddedFromIncoming} max${summary.climbingAddedFromIncoming === 1 ? '' : 'es'}</span>`);
             if (summary.climbingKeptFromLocal) parts.push(`<span class="fm-blue">${summary.climbingKeptFromLocal} local kept</span>`);
             rows.push({ label: 'Climbing', html: parts.join(' · ') });
+        }
+        if (summary.breathingAddedFromIncoming) {
+            rows.push({ label: 'Breathing', html: `<span class="fm-green">+${summary.breathingAddedFromIncoming} session${summary.breathingAddedFromIncoming === 1 ? '' : 's'}</span>` });
         }
         if (summary.notesMerged) {
             rows.push({ label: 'Notes', html: `<span class="fm-yellow">${summary.notesMerged} note${summary.notesMerged === 1 ? '' : 's'} combined</span>` });

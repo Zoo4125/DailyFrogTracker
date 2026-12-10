@@ -19,9 +19,11 @@
             --muted: #a1a1aa;
             --dim: #71717a;
             --primary: #3b82f6;
+            --cyan: #38bdf8;
             --success: #22c55e;
             --frog: #facc15;
             --purple: #c084fc;
+            --danger: #ef4444;
             --border: #27272a;
         }
 
@@ -41,13 +43,23 @@
 
         .container {
             width: 100%;
-            max-width: 760px;
+            max-width: 780px;
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 22px;
+            gap: 20px;
             min-height: 90vh;
         }
+
+        /* Toast */
+        .toast {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: rgba(24, 24, 27, 0.96); border: 1px solid var(--primary); color: #fff;
+            padding: 16px 28px; border-radius: 18px; font-size: 0.92rem; font-weight: 700;
+            pointer-events: none; opacity: 0; transition: opacity 0.35s ease; z-index: 6000;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.75); text-align: center; max-width: 88%;
+        }
+        .toast.show { opacity: 1; }
 
         /* Nav Bar */
         .nav-bar {
@@ -63,10 +75,50 @@
         .page-title { justify-self: center; font-weight: 800; color: var(--primary); font-size: 1.45rem; margin: 0; }
         .nav-right { justify-self: end; display: flex; gap: 8px; align-items: center; }
 
+        /* Mode Switcher Tabs */
+        .mode-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            width: 100%;
+            max-width: 520px;
+        }
+        .mode-tab {
+            min-height: 46px;
+            padding: 10px 16px;
+            border-radius: 30px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--muted);
+            font-weight: 800;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .mode-tab:hover { border-color: #52525b; color: #fff; }
+        .mode-tab.active-box {
+            background: rgba(59, 130, 246, 0.16);
+            border-color: var(--primary);
+            color: #fff;
+            box-shadow: 0 0 18px rgba(59, 130, 246, 0.2);
+        }
+        .mode-tab.active-deep {
+            background: rgba(56, 189, 248, 0.16);
+            border-color: var(--cyan);
+            color: #fff;
+            box-shadow: 0 0 18px rgba(56, 189, 248, 0.2);
+        }
+
         .btn {
             background: var(--primary); color: #fff; border: none; padding: 10px 18px;
             min-height: 44px; border-radius: 10px; cursor: pointer; font-weight: 700;
-            transition: 0.18s; font-size: 0.88rem; display: inline-flex; align-items: center;
+            transition: 0.18s; font-size: 0.86rem; display: inline-flex; align-items: center;
             justify-content: center; text-decoration: none; gap: 8px;
         }
         .btn:hover { opacity: 0.92; transform: translateY(-1px); }
@@ -74,8 +126,17 @@
         .btn-outline:hover { background: #27272a; color: #fff; border-color: #fff; }
         .btn-success { background: rgba(34, 197, 94, 0.16); border: 1px solid var(--success); color: var(--success); }
         .btn-success:hover { background: var(--success); color: #000; }
-        .btn-purple { background: rgba(192, 132, 252, 0.16); border: 1px solid var(--purple); color: var(--purple); }
-        .btn-purple:hover { background: var(--purple); color: #000; }
+        .btn-cyan { background: rgba(56, 189, 248, 0.16); border: 1px solid var(--cyan); color: var(--cyan); }
+        .btn-cyan:hover { background: var(--cyan); color: #000; }
+        .btn-frog { background: rgba(250, 204, 21, 0.14); border: 1px solid var(--frog); color: var(--frog); }
+        .btn-frog:hover { background: var(--frog); color: #000; }
+        .btn-danger-sm {
+            background: transparent; border: 1px solid #3f3f46; color: var(--muted);
+            min-height: 36px; padding: 5px 10px; font-size: 0.78rem; border-radius: 8px;
+            cursor: pointer; font-weight: 700;
+        }
+        .btn-danger-sm:hover { border-color: var(--danger); color: var(--danger); }
+        .btn-danger-sm.confirm { background: rgba(239, 68, 68, 0.16); border-color: var(--danger); color: var(--danger); }
 
         .meta-pill {
             font-size: 0.72rem; font-family: monospace; color: var(--muted);
@@ -94,6 +155,12 @@
             align-items: center;
             gap: 18px;
         }
+        .card-header {
+            display: flex; justify-content: space-between; align-items: center;
+            width: 100%; border-bottom: 1px solid var(--border); padding-bottom: 12px;
+            gap: 10px; flex-wrap: wrap;
+        }
+        .card-title { font-size: 1.05rem; font-weight: 800; margin: 0; }
 
         .preset-row {
             display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; width: 100%;
@@ -108,6 +175,9 @@
         .preset-pill.active {
             background: rgba(59, 130, 246, 0.18); border-color: var(--primary); color: #fff;
         }
+        .preset-pill.active-cyan {
+            background: rgba(56, 189, 248, 0.18); border-color: var(--cyan); color: #fff;
+        }
 
         /* Box Breathing Visualizer */
         .stage-wrap {
@@ -120,111 +190,148 @@
             justify-content: center;
             margin: 6px 0;
         }
-        .box-svg {
-            width: 100%;
-            height: 100%;
-            overflow: visible;
-        }
-        .aura-circle {
-            transition: fill 0.35s ease;
-            transform-origin: 140px 140px;
-        }
+        .box-svg { width: 100%; height: 100%; overflow: visible; }
+        .aura-circle { transition: fill 0.35s ease; transform-origin: 140px 140px; }
         .center-readout {
-            position: absolute;
-            inset: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            pointer-events: none;
-            text-align: center;
-            gap: 4px;
+            position: absolute; inset: 0; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; pointer-events: none;
+            text-align: center; gap: 4px; padding: 20px;
         }
         .phase-label {
-            font-size: 1.05rem;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 2.2px;
-            color: var(--primary);
-            transition: color 0.3s ease;
+            font-size: 1.02rem; font-weight: 800; text-transform: uppercase;
+            letter-spacing: 2px; color: var(--primary); transition: color 0.3s ease;
         }
         .phase-count {
-            font-size: 3.6rem;
-            font-weight: 900;
-            line-height: 1;
-            font-variant-numeric: tabular-nums;
-            color: #fff;
+            font-size: 3.5rem; font-weight: 900; line-height: 1;
+            font-variant-numeric: tabular-nums; color: #fff;
         }
-        .phase-hint {
-            font-size: 0.72rem;
-            color: var(--muted);
-            font-family: monospace;
+        .phase-hint { font-size: 0.74rem; color: var(--muted); font-family: monospace; line-height: 1.35; }
+
+        /* Deep Breathe Interactive Orb */
+        .deep-orb-btn {
+            position: relative;
+            width: 290px;
+            height: 290px;
+            max-width: 100%;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .deep-orb-ring {
+            position: absolute; inset: 14px; border-radius: 50%;
+            border: 2px solid rgba(56, 189, 248, 0.25);
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+        .deep-orb-core {
+            width: 210px; height: 210px; border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, rgba(56, 189, 248, 0.42), rgba(59, 130, 246, 0.12) 68%, rgba(9, 9, 11, 0.2));
+            border: 2px solid rgba(56, 189, 248, 0.55);
+            box-shadow: 0 0 36px rgba(56, 189, 248, 0.2);
+            transform: scale(0.76);
+            transition: background 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+        }
+        .deep-orb-btn.phase-hold .deep-orb-core {
+            background: radial-gradient(circle at 35% 30%, rgba(250, 204, 21, 0.35), rgba(192, 132, 252, 0.14) 70%, rgba(9, 9, 11, 0.2));
+            border-color: rgba(250, 204, 21, 0.65);
+            box-shadow: 0 0 42px rgba(250, 204, 21, 0.22);
+        }
+        .deep-orb-btn.phase-recovery .deep-orb-core {
+            background: radial-gradient(circle at 35% 30%, rgba(34, 197, 94, 0.42), rgba(34, 197, 94, 0.12) 70%, rgba(9, 9, 11, 0.2));
+            border-color: rgba(34, 197, 94, 0.7);
+            box-shadow: 0 0 42px rgba(34, 197, 94, 0.26);
         }
 
         .side-labels {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 8px;
-            width: 100%;
-            max-width: 440px;
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+            width: 100%; max-width: 460px;
         }
         .side-chip {
-            background: var(--card-inner);
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 8px 6px;
-            text-align: center;
-            font-size: 0.7rem;
-            color: var(--muted);
-            transition: 0.2s;
+            background: var(--card-inner); border: 1px solid var(--border);
+            border-radius: 10px; padding: 8px 6px; text-align: center;
+            font-size: 0.7rem; color: var(--muted); transition: 0.2s;
         }
         .side-chip strong { display: block; color: var(--text); font-size: 0.86rem; font-variant-numeric: tabular-nums; }
         .side-chip.active { border-color: var(--active-color, var(--primary)); background: rgba(255,255,255,0.04); color: #fff; }
 
+        .timed-config-box {
+            width: 100%; max-width: 520px; background: var(--card-inner);
+            border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+            display: none; flex-direction: column; gap: 12px;
+        }
+        .timed-config-box.show { display: flex; }
+        .timed-row { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+        .timed-lbl { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--dim); font-weight: 700; }
+        .inline-num {
+            width: 78px; background: #09090b; border: 1px solid #3f3f46; color: #fff;
+            border-radius: 999px; padding: 6px 10px; min-height: 36px; text-align: center;
+            font-weight: 800; font-size: 0.8rem; outline: none; font-variant-numeric: tabular-nums;
+        }
+        .inline-num:focus { border-color: var(--cyan); }
+        .round-chips {
+            display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; width: 100%;
+        }
+        .round-chip {
+            background: var(--card-inner); border: 1px solid var(--border); border-radius: 10px;
+            padding: 8px 12px; font-size: 0.76rem; font-family: monospace; color: var(--muted);
+            font-variant-numeric: tabular-nums;
+        }
+        .round-chip.current { border-color: var(--cyan); color: #fff; background: rgba(56, 189, 248, 0.12); }
+        .round-chip.done { border-color: rgba(34, 197, 94, 0.5); color: var(--success); background: rgba(34, 197, 94, 0.08); }
+
         .controls-row {
-            display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; width: 100%; max-width: 440px;
+            display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; width: 100%; max-width: 480px;
         }
         .controls-row .btn { flex: 1 1 120px; }
 
-        .stats-strip {
-            display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
-        }
+        .stats-strip { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 
-        /* Custom timing drawer */
-        details.custom-drawer { width: 100%; max-width: 440px; text-align: center; }
+        .settings-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+            gap: 10px; width: 100%; margin-top: 10px;
+        }
+        .custom-field { display: flex; flex-direction: column; gap: 4px; text-align: center; }
+        .custom-field label { font-size: 0.66rem; text-transform: uppercase; color: var(--dim); font-weight: 700; letter-spacing: 0.6px; }
+        .custom-num, .custom-select {
+            width: 100%; background: #09090b; border: 1px solid var(--border); color: #fff;
+            border-radius: 8px; padding: 9px 8px; min-height: 42px; text-align: center;
+            font-weight: 800; font-size: 0.88rem; outline: none; font-variant-numeric: tabular-nums;
+            font-family: inherit;
+        }
+        .custom-num:focus, .custom-select:focus { border-color: var(--cyan); }
+
+        details.custom-drawer { width: 100%; max-width: 520px; text-align: center; }
         details.custom-drawer summary {
             font-size: 0.72rem; color: var(--muted); text-transform: uppercase;
             letter-spacing: 1px; cursor: pointer; font-weight: 700; padding: 6px; user-select: none;
         }
         details.custom-drawer summary:hover { color: #fff; }
-        .custom-grid {
-            display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px;
-        }
-        .custom-field { display: flex; flex-direction: column; gap: 4px; text-align: center; }
-        .custom-field label { font-size: 0.66rem; text-transform: uppercase; color: var(--dim); font-weight: 700; }
-        .custom-num {
-            width: 100%; background: #09090b; border: 1px solid var(--border); color: #fff;
-            border-radius: 8px; padding: 9px 6px; min-height: 42px; text-align: center;
-            font-weight: 800; font-size: 0.92rem; outline: none; font-variant-numeric: tabular-nums;
-        }
-        .custom-num:focus { border-color: var(--primary); }
+        .custom-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
 
-        /* External DeepBreathe Jump Card */
-        .jump-card {
-            background: linear-gradient(145deg, #18181b, #141824);
-            border: 1px solid rgba(59, 130, 246, 0.35);
-            border-radius: 16px;
-            padding: 20px;
-            width: 100%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 16px;
-            flex-wrap: wrap;
+        .history-list { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+        .history-row {
+            background: var(--card-inner); border: 1px solid var(--border); border-radius: 10px;
+            padding: 12px 14px; display: flex; justify-content: space-between; align-items: center;
+            gap: 10px; flex-wrap: wrap;
         }
-        .jump-info { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 220px; }
-        .jump-title { font-size: 1.02rem; font-weight: 800; color: #fff; margin: 0; }
-        .jump-sub { font-size: 0.82rem; color: var(--muted); line-height: 1.45; margin: 0; }
+        .history-left { display: flex; flex-direction: column; gap: 4px; }
+        .history-title { font-weight: 800; font-size: 0.92rem; color: #fff; }
+        .history-sub { font-size: 0.74rem; color: var(--muted); font-family: monospace; }
+
+        .safety-note {
+            font-size: 0.74rem; color: var(--dim); text-align: center; line-height: 1.45;
+            max-width: 540px;
+        }
+        .ext-link {
+            font-size: 0.74rem; color: var(--dim); text-decoration: none;
+            border-bottom: 1px dashed #3f3f46; transition: 0.15s;
+        }
+        .ext-link:hover { color: var(--cyan); border-color: var(--cyan); }
 
         @media (max-width: 640px) {
             body { padding: 16px 12px 40px 12px; }
@@ -234,7 +341,8 @@
             .nav-right { justify-content: center; }
             .card { padding: 18px 14px; }
             .stage-wrap { width: 250px; height: 250px; }
-            .jump-card .btn { width: 100%; }
+            .deep-orb-btn { width: 256px; height: 256px; }
+            .deep-orb-core { width: 184px; height: 184px; }
             .custom-grid { grid-template-columns: repeat(2, 1fr); }
         }
     </style>
@@ -242,98 +350,298 @@
 </head>
 <body>
 
+<div id="toast" class="toast"></div>
+
 <div class="container">
     <div class="nav-bar">
         <a href="index.html" class="btn btn-outline" style="padding: 8px 16px;">← Back to Dashboard</a>
         <h1 class="page-title">Breathing</h1>
         <div class="nav-right">
-            <span class="meta-pill" id="roundsPill">0 Rounds</span>
+            <span class="meta-pill" id="headerStatPill">0 Rounds</span>
         </div>
     </div>
 
-    <!-- Built-In Box Breathing App -->
-    <div class="card">
-        <div class="preset-row" id="presetRow">
-            <button type="button" class="preset-pill active" data-preset="4-4-4-4" onclick="applyPreset(4,4,4,4, this)">Box 4-4-4-4</button>
-            <button type="button" class="preset-pill" data-preset="5-5-5-5" onclick="applyPreset(5,5,5,5, this)">Deep 5-5-5-5</button>
-            <button type="button" class="preset-pill" data-preset="6-6-6-6" onclick="applyPreset(6,6,6,6, this)">Slow 6-6-6-6</button>
-            <button type="button" class="preset-pill" data-preset="4-7-8-0" onclick="applyPreset(4,7,8,0, this)">Calm 4-7-8</button>
-        </div>
-
-        <div class="stage-wrap">
-            <svg class="box-svg" viewBox="0 0 280 280" aria-hidden="true">
-                <!-- Soft pulsing inner aura -->
-                <circle id="auraCircle" class="aura-circle" cx="140" cy="140" r="76" fill="rgba(59, 130, 246, 0.12)"></circle>
-                <!-- Base box track -->
-                <rect x="30" y="30" width="220" height="220" rx="22" fill="none" stroke="#27272a" stroke-width="5"></rect>
-                <!-- Active side highlight -->
-                <line id="side0" x1="30" y1="250" x2="30" y2="30" stroke="#3b82f6" stroke-width="5" stroke-linecap="round" opacity="0.2"></line>
-                <line id="side1" x1="30" y1="30" x2="250" y2="30" stroke="#facc15" stroke-width="5" stroke-linecap="round" opacity="0.2"></line>
-                <line id="side2" x1="250" y1="30" x2="250" y2="250" stroke="#22c55e" stroke-width="5" stroke-linecap="round" opacity="0.2"></line>
-                <line id="side3" x1="250" y1="250" x2="30" y2="250" stroke="#c084fc" stroke-width="5" stroke-linecap="round" opacity="0.2"></line>
-                <!-- Moving tracer dot -->
-                <circle id="tracerGlow" cx="30" cy="250" r="16" fill="rgba(59, 130, 246, 0.28)"></circle>
-                <circle id="tracerDot" cx="30" cy="250" r="8" fill="#3b82f6" stroke="#ffffff" stroke-width="2"></circle>
-            </svg>
-            <div class="center-readout">
-                <div id="phaseLabel" class="phase-label">Ready</div>
-                <div id="phaseCount" class="phase-count">4</div>
-                <div id="phaseHint" class="phase-hint">Press Start or Space</div>
-            </div>
-        </div>
-
-        <div class="side-labels">
-            <div class="side-chip" id="chip0" style="--active-color:#3b82f6;">Inhale<strong id="chipVal0">4s</strong></div>
-            <div class="side-chip" id="chip1" style="--active-color:#facc15;">Hold<strong id="chipVal1">4s</strong></div>
-            <div class="side-chip" id="chip2" style="--active-color:#22c55e;">Exhale<strong id="chipVal2">4s</strong></div>
-            <div class="side-chip" id="chip3" style="--active-color:#c084fc;">Hold<strong id="chipVal3">4s</strong></div>
-        </div>
-
-        <div class="controls-row">
-            <button type="button" id="startPauseBtn" class="btn btn-success" onclick="toggleBreathing()">▶ Start</button>
-            <button type="button" class="btn btn-outline" onclick="resetBreathing()">↺ Reset</button>
-            <button type="button" id="soundToggleBtn" class="btn btn-outline" onclick="toggleSound()">🔔 Chime: ON</button>
-        </div>
-
-        <div class="stats-strip">
-            <span class="meta-pill" id="sessionTimePill">Time: 0:00</span>
-            <span class="meta-pill" id="patternPill">Pattern: 4-4-4-4</span>
-        </div>
-
-        <details class="custom-drawer">
-            <summary>Customize Timing (seconds) ↓</summary>
-            <div class="custom-grid">
-                <div class="custom-field">
-                    <label for="inSec">Inhale</label>
-                    <input type="number" id="inSec" class="custom-num" min="1" max="20" value="4" oninput="applyCustomTiming()">
-                </div>
-                <div class="custom-field">
-                    <label for="hold1Sec">Hold</label>
-                    <input type="number" id="hold1Sec" class="custom-num" min="0" max="20" value="4" oninput="applyCustomTiming()">
-                </div>
-                <div class="custom-field">
-                    <label for="outSec">Exhale</label>
-                    <input type="number" id="outSec" class="custom-num" min="1" max="20" value="4" oninput="applyCustomTiming()">
-                </div>
-                <div class="custom-field">
-                    <label for="hold2Sec">Hold</label>
-                    <input type="number" id="hold2Sec" class="custom-num" min="0" max="20" value="4" oninput="applyCustomTiming()">
-                </div>
-            </div>
-        </details>
+    <!-- Mode Tabs: Box Breathing vs Deep Breathe -->
+    <div class="mode-tabs" role="tablist">
+        <button type="button" role="tab" id="tabBox" class="mode-tab active-box" onclick="setBreathTab('box')">📦 Box Breathing</button>
+        <button type="button" role="tab" id="tabDeep" class="mode-tab" onclick="setBreathTab('deep')">🌊 Deep Breathe</button>
     </div>
 
-    <!-- External DeepBreathe.app Jump -->
-    <div class="jump-card">
-        <div class="jump-info">
-            <h2 class="jump-title">🌊 DeepBreathe.app</h2>
-            <p class="jump-sub">Jump directly to DeepBreathe for guided breathing protocols and audio sessions.</p>
+    <!-- ================= TAB 1: BOX BREATHING ================= -->
+    <div id="boxPanel" style="width:100%; display:flex; flex-direction:column; align-items:center; gap:18px;">
+        <div class="card">
+            <div class="preset-row" id="presetRow">
+                <button type="button" class="preset-pill active" onclick="applyPreset(4,4,4,4, this)">Box 4-4-4-4</button>
+                <button type="button" class="preset-pill" onclick="applyPreset(5,5,5,5, this)">Deep 5-5-5-5</button>
+                <button type="button" class="preset-pill" onclick="applyPreset(6,6,6,6, this)">Slow 6-6-6-6</button>
+                <button type="button" class="preset-pill" onclick="applyPreset(4,7,8,0, this)">Calm 4-7-8</button>
+            </div>
+
+            <div class="stage-wrap">
+                <svg class="box-svg" viewBox="0 0 280 280" aria-hidden="true">
+                    <circle id="auraCircle" class="aura-circle" cx="140" cy="140" r="76" fill="rgba(59, 130, 246, 0.12)"></circle>
+                    <rect x="30" y="30" width="220" height="220" rx="22" fill="none" stroke="#27272a" stroke-width="5"></rect>
+                    <line id="side0" x1="30" y1="250" x2="30" y2="30" stroke="#3b82f6" stroke-width="5" stroke-linecap="round" opacity="0.2"></line>
+                    <line id="side1" x1="30" y1="30" x2="250" y2="30" stroke="#facc15" stroke-width="5" stroke-linecap="round" opacity="0.2"></line>
+                    <line id="side2" x1="250" y1="30" x2="250" y2="250" stroke="#22c55e" stroke-width="5" stroke-linecap="round" opacity="0.2"></line>
+                    <line id="side3" x1="250" y1="250" x2="30" y2="250" stroke="#c084fc" stroke-width="5" stroke-linecap="round" opacity="0.2"></line>
+                    <circle id="tracerGlow" cx="30" cy="250" r="16" fill="rgba(59, 130, 246, 0.28)"></circle>
+                    <circle id="tracerDot" cx="30" cy="250" r="8" fill="#3b82f6" stroke="#ffffff" stroke-width="2"></circle>
+                </svg>
+                <div class="center-readout">
+                    <div id="phaseLabel" class="phase-label">Ready</div>
+                    <div id="phaseCount" class="phase-count">4</div>
+                    <div id="phaseHint" class="phase-hint">Press Start or Space</div>
+                </div>
+            </div>
+
+            <div class="side-labels">
+                <div class="side-chip" id="chip0" style="--active-color:#3b82f6;">Inhale<strong id="chipVal0">4s</strong></div>
+                <div class="side-chip" id="chip1" style="--active-color:#facc15;">Hold<strong id="chipVal1">4s</strong></div>
+                <div class="side-chip" id="chip2" style="--active-color:#22c55e;">Exhale<strong id="chipVal2">4s</strong></div>
+                <div class="side-chip" id="chip3" style="--active-color:#c084fc;">Hold<strong id="chipVal3">4s</strong></div>
+            </div>
+
+            <div class="controls-row">
+                <button type="button" id="startPauseBtn" class="btn btn-success" onclick="toggleBreathing()">▶ Start</button>
+                <button type="button" class="btn btn-outline" onclick="resetBreathing()">↺ Reset</button>
+                <button type="button" id="soundToggleBtn" class="btn btn-outline" onclick="toggleSound()">🔔 Chime: ON</button>
+            </div>
+
+            <div class="stats-strip">
+                <span class="meta-pill" id="sessionTimePill">Time: 0:00</span>
+                <span class="meta-pill" id="patternPill">Pattern: 4-4-4-4</span>
+            </div>
+
+            <details class="custom-drawer">
+                <summary>Customize Timing (seconds) ↓</summary>
+                <div class="custom-grid">
+                    <div class="custom-field">
+                        <label for="inSec">Inhale</label>
+                        <input type="number" id="inSec" class="custom-num" min="1" max="20" value="4" oninput="applyCustomTiming()">
+                    </div>
+                    <div class="custom-field">
+                        <label for="hold1Sec">Hold</label>
+                        <input type="number" id="hold1Sec" class="custom-num" min="0" max="20" value="4" oninput="applyCustomTiming()">
+                    </div>
+                    <div class="custom-field">
+                        <label for="outSec">Exhale</label>
+                        <input type="number" id="outSec" class="custom-num" min="1" max="20" value="4" oninput="applyCustomTiming()">
+                    </div>
+                    <div class="custom-field">
+                        <label for="hold2Sec">Hold</label>
+                        <input type="number" id="hold2Sec" class="custom-num" min="0" max="20" value="4" oninput="applyCustomTiming()">
+                    </div>
+                </div>
+            </details>
         </div>
-        <a href="https://deepbreathe.app/" target="_blank" rel="noopener noreferrer" class="btn btn-purple">Open DeepBreathe.app ↗</a>
+    </div>
+
+    <!-- ================= TAB 2: DEEP BREATHE (WIM HOF STYLE) ================= -->
+    <div id="deepPanel" style="width:100%; display:none; flex-direction:column; align-items:center; gap:18px;">
+        <div class="card">
+            <div class="stats-strip">
+                <span class="meta-pill" id="deepRoundStatusPill">Round 1 / 3</span>
+                <span class="meta-pill" id="deepBestHoldPill">Best Hold PR: --</span>
+                <span class="meta-pill" id="deepTotalSessionsPill">0 Sessions</span>
+            </div>
+
+            <!-- Hold Mode & Rounds Quick Selector -->
+            <div class="preset-row">
+                <button type="button" id="holdModeEndlessBtn" class="preset-pill active-cyan" onclick="setDeepHoldMode('endless')">∞ Endless (Tap / Space)</button>
+                <button type="button" id="holdModeTimedBtn" class="preset-pill" onclick="setDeepHoldMode('timed')">⏱️ Timed Hold</button>
+            </div>
+
+            <div class="preset-row" id="deepRoundsPillRow">
+                <span style="font-size:0.72rem; color:var(--dim); font-weight:700; text-transform:uppercase; letter-spacing:0.8px; align-self:center;">Rounds:</span>
+                <button type="button" class="preset-pill" data-rounds="1" onclick="setDeepRounds(1)">1</button>
+                <button type="button" class="preset-pill" data-rounds="2" onclick="setDeepRounds(2)">2</button>
+                <button type="button" class="preset-pill active-cyan" data-rounds="3" onclick="setDeepRounds(3)">3</button>
+                <button type="button" class="preset-pill" data-rounds="4" onclick="setDeepRounds(4)">4</button>
+                <button type="button" class="preset-pill" data-rounds="5" onclick="setDeepRounds(5)">5</button>
+            </div>
+
+            <!-- Timed Hold Config (shown in Timed Hold mode) -->
+            <div id="timedConfigBox" class="timed-config-box">
+                <div class="timed-row">
+                    <span class="timed-lbl">Round 1 Base Hold (seconds)</span>
+                    <div class="preset-row" id="baseHoldPills">
+                        <button type="button" class="preset-pill" data-base="30" onclick="setBaseHold(30)">30s</button>
+                        <button type="button" class="preset-pill" data-base="45" onclick="setBaseHold(45)">45s</button>
+                        <button type="button" class="preset-pill active-cyan" data-base="60" onclick="setBaseHold(60)">60s</button>
+                        <button type="button" class="preset-pill" data-base="90" onclick="setBaseHold(90)">90s</button>
+                        <button type="button" class="preset-pill" data-base="120" onclick="setBaseHold(120)">2m</button>
+                        <input type="number" id="deepBaseHoldInput" class="inline-num" min="10" max="600" step="5" value="60" aria-label="Custom base hold seconds" onchange="setBaseHold(this.value)">
+                    </div>
+                </div>
+                <div class="timed-row">
+                    <span class="timed-lbl">Increase Each Round By</span>
+                    <div class="preset-row" id="incHoldPills">
+                        <button type="button" class="preset-pill" data-inc="0" onclick="setHoldIncrement(0)">+0s</button>
+                        <button type="button" class="preset-pill" data-inc="5" onclick="setHoldIncrement(5)">+5s</button>
+                        <button type="button" class="preset-pill active-cyan" data-inc="10" onclick="setHoldIncrement(10)">+10s</button>
+                        <button type="button" class="preset-pill" data-inc="15" onclick="setHoldIncrement(15)">+15s</button>
+                        <button type="button" class="preset-pill" data-inc="30" onclick="setHoldIncrement(30)">+30s</button>
+                        <input type="number" id="deepIncHoldInput" class="inline-num" min="0" max="120" step="5" value="10" aria-label="Custom round increment seconds" onchange="setHoldIncrement(this.value)">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Breathing & Retention Orb -->
+            <button type="button" id="deepOrbBtn" class="deep-orb-btn" onclick="handleDeepOrbAction()" aria-label="Deep Breathe control orb">
+                <div class="deep-orb-ring"></div>
+                <div id="deepOrbCore" class="deep-orb-core"></div>
+                <div class="center-readout">
+                    <div id="deepPhaseLabel" class="phase-label" style="color:var(--cyan);">Ready</div>
+                    <div id="deepMainCounter" class="phase-count">30</div>
+                    <div id="deepPhaseHint" class="phase-hint">Tap orb or Start to begin</div>
+                </div>
+            </button>
+
+            <div class="round-chips" id="deepRoundChips"></div>
+
+            <div class="controls-row">
+                <button type="button" id="deepStartBtn" class="btn btn-cyan" onclick="toggleDeepSession()">▶ Start Session</button>
+                <button type="button" id="deepNextPhaseBtn" class="btn btn-frog" style="display:none;" onclick="advanceDeepPhase()">⏭ End Hold / Next</button>
+                <button type="button" class="btn btn-outline" onclick="resetDeepSession()">↺ Reset</button>
+            </div>
+
+            <!-- Offline Audio & Voice Controls -->
+            <div class="preset-row">
+                <button type="button" id="deepVoiceBtn" class="preset-pill active-cyan" onclick="toggleDeepVoice()">🗣️ Voice Cues: ON</button>
+                <button type="button" id="deepChimeBtn" class="preset-pill active-cyan" onclick="toggleDeepChime()">🔔 Chimes: ON</button>
+                <button type="button" id="ambOffBtn" class="preset-pill active-cyan" onclick="setAmbientMode('off')">🔇 Ambient: Off</button>
+                <button type="button" id="ambRainBtn" class="preset-pill" onclick="setAmbientMode('rain')">🌧️ Rain</button>
+                <button type="button" id="ambBinBtn" class="preset-pill" onclick="setAmbientMode('binaural')">🎧 Binaural</button>
+            </div>
+
+            <!-- Session Configuration -->
+            <details class="custom-drawer">
+                <summary>Breaths, Pace &amp; Recovery Settings ↓</summary>
+                <div class="settings-grid">
+                    <div class="custom-field">
+                        <label for="deepBreathsInput">Breaths / Rd</label>
+                        <input type="number" id="deepBreathsInput" class="custom-num" min="10" max="60" value="30" onchange="updateDeepSettings()">
+                    </div>
+                    <div class="custom-field">
+                        <label for="deepPaceSelect">Pace</label>
+                        <select id="deepPaceSelect" class="custom-select" onchange="updateDeepSettings()">
+                            <option value="slow">Slow (3.6s)</option>
+                            <option value="normal" selected>Normal (2.8s)</option>
+                            <option value="fast">Fast (2.2s)</option>
+                        </select>
+                    </div>
+                    <div class="custom-field">
+                        <label for="deepRecoveryInput">Recovery (s)</label>
+                        <input type="number" id="deepRecoveryInput" class="custom-num" min="5" max="30" value="15" onchange="updateDeepSettings()">
+                    </div>
+                </div>
+            </details>
+
+            <div class="safety-note">
+                Tip: During a <strong>Retention Hold</strong>, tap anywhere on the screen or press <strong>Space</strong> to end the hold (or let <strong>Timed Hold</strong> count down automatically). Always practice seated or lying down — never in water or while driving.
+            </div>
+        </div>
+
+        <!-- Deep Breathe History -->
+        <div class="card" style="align-items:stretch;">
+            <div class="card-header">
+                <h2 class="card-title">📜 Breath-Hold History</h2>
+                <span class="meta-pill" id="deepAvgHoldPill">Avg Best: --</span>
+            </div>
+            <div id="deepHistoryList" class="history-list"></div>
+        </div>
+
+        <a href="https://deepbreathe.app/" target="_blank" rel="noopener noreferrer" class="ext-link">Open external deepbreathe.app ↗</a>
     </div>
 </div>
 
 <script>
+    const SYNC_META_KEYS = ['_source', '_timestamp', '_remoteSignal', '_signalSource', '_signalTime'];
+    const DEEP_SETTINGS_KEY = 'frog_deepbreathe_settings';
+
+    let activeBreathTab = 'box';
+    let audioCtx = null;
+    let toastTimer = null;
+    let deleteTimers = {};
+
+    function showToast(msg, duration = 2400) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.innerText = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), duration);
+    }
+
+    function escapeHtml(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function formatMinSec(totalSec) {
+        const s = Math.max(0, Math.floor(Number(totalSec) || 0));
+        const m = Math.floor(s / 60);
+        const rem = s % 60;
+        return `${m}:${String(rem).padStart(2, '0')}`;
+    }
+
+    function getTodayIso() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function ensureAudioCtx() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+    }
+
+    function loadMasterState() {
+        let raw = {};
+        try { raw = JSON.parse(localStorage.getItem('discipline_v12')) || {}; } catch (e) { raw = {}; }
+        SYNC_META_KEYS.forEach(k => delete raw[k]);
+        if (!Array.isArray(raw.breathingSessions)) raw.breathingSessions = [];
+        return raw;
+    }
+
+    function saveBreathingSessions(sessions) {
+        const fresh = loadMasterState();
+        fresh.breathingSessions = sessions;
+        fresh.lastUpdated = Date.now();
+        localStorage.setItem('discipline_v12', JSON.stringify(fresh));
+    }
+
+    // --- Tab Switching ---
+    function setBreathTab(tab) {
+        activeBreathTab = tab;
+        const boxBtn = document.getElementById('tabBox');
+        const deepBtn = document.getElementById('tabDeep');
+        const boxPanel = document.getElementById('boxPanel');
+        const deepPanel = document.getElementById('deepPanel');
+
+        boxBtn.classList.remove('active-box');
+        deepBtn.classList.remove('active-deep');
+
+        if (tab === 'box') {
+            stopDeepAmbient();
+            if (deepRunning) pauseDeepSession();
+            boxBtn.classList.add('active-box');
+            boxPanel.style.display = 'flex';
+            deepPanel.style.display = 'none';
+            document.getElementById('headerStatPill').innerText = `${roundsCompleted} Round${roundsCompleted === 1 ? '' : 's'}`;
+        } else {
+            if (isRunning) toggleBreathing();
+            deepBtn.classList.add('active-deep');
+            boxPanel.style.display = 'none';
+            deepPanel.style.display = 'flex';
+            renderDeepHistory();
+            renderDeepUI();
+        }
+    }
+
+    // =========================================================================
+    // TAB 1: BOX BREATHING ENGINE
+    // =========================================================================
     const PHASE_META = [
         { name: 'Inhale', color: '#3b82f6', aura: 'rgba(59, 130, 246, 0.16)', freq: 396 },
         { name: 'Hold', color: '#facc15', aura: 'rgba(250, 204, 21, 0.14)', freq: 440 },
@@ -350,32 +658,27 @@
     let roundsCompleted = 0;
     let rafId = null;
     let lastFrameTs = 0;
-    let audioCtx = null;
 
-    function playPhaseTone(freq) {
-        if (!soundEnabled) return;
+    function playPhaseTone(freq, vol = 0.06, dur = 0.7) {
         try {
-            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            if (audioCtx.state === 'suspended') audioCtx.resume();
-            const now = audioCtx.currentTime;
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
+            const ctx = ensureAudioCtx();
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
             osc.type = 'sine';
             osc.frequency.setValueAtTime(freq, now);
             gain.gain.setValueAtTime(0, now);
-            gain.gain.linearRampToValueAtTime(0.06, now + 0.04);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+            gain.gain.linearRampToValueAtTime(vol, now + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
             osc.connect(gain);
-            gain.connect(audioCtx.destination);
+            gain.connect(ctx.destination);
             osc.start(now);
-            osc.stop(now + 0.75);
+            osc.stop(now + dur + 0.05);
         } catch (e) {}
     }
 
     function updatePatternLabels() {
-        for (let i = 0; i < 4; i++) {
-            document.getElementById('chipVal' + i).innerText = durations[i] + 's';
-        }
+        for (let i = 0; i < 4; i++) document.getElementById('chipVal' + i).innerText = durations[i] + 's';
         document.getElementById('patternPill').innerText = `Pattern: ${durations.join('-')}`;
     }
 
@@ -416,10 +719,10 @@
 
     function getDotCoords(phase, progress) {
         const t = Math.max(0, Math.min(1, progress));
-        if (phase === 0) return { x: 30, y: 250 - 220 * t };       // Bottom-Left -> Top-Left (Inhale)
-        if (phase === 1) return { x: 30 + 220 * t, y: 30 };        // Top-Left -> Top-Right (Hold)
-        if (phase === 2) return { x: 250, y: 30 + 220 * t };       // Top-Right -> Bottom-Right (Exhale)
-        return { x: 250 - 220 * t, y: 250 };                       // Bottom-Right -> Bottom-Left (Hold)
+        if (phase === 0) return { x: 30, y: 250 - 220 * t };
+        if (phase === 1) return { x: 30 + 220 * t, y: 30 };
+        if (phase === 2) return { x: 250, y: 30 + 220 * t };
+        return { x: 250 - 220 * t, y: 250 };
     }
 
     function renderVisuals() {
@@ -436,26 +739,22 @@
         dot.setAttribute('cx', coords.x.toFixed(1));
         dot.setAttribute('cy', coords.y.toFixed(1));
         dot.setAttribute('fill', meta.color);
-
         glow.setAttribute('cx', coords.x.toFixed(1));
         glow.setAttribute('cy', coords.y.toFixed(1));
         glow.setAttribute('fill', meta.aura);
 
-        // Smooth breathing aura scale
         let scale = 0.88;
-        if (phaseIndex === 0) scale = 0.72 + 0.42 * progress;      // expanding on inhale
-        else if (phaseIndex === 1) scale = 1.14;                   // full on top hold
-        else if (phaseIndex === 2) scale = 1.14 - 0.42 * progress; // contracting on exhale
-        else scale = 0.72;                                         // calm empty hold
+        if (phaseIndex === 0) scale = 0.72 + 0.42 * progress;
+        else if (phaseIndex === 1) scale = 1.14;
+        else if (phaseIndex === 2) scale = 1.14 - 0.42 * progress;
+        else scale = 0.72;
         aura.style.transform = `scale(${scale.toFixed(3)})`;
         aura.setAttribute('fill', meta.aura);
 
         for (let i = 0; i < 4; i++) {
-            const sideEl = document.getElementById('side' + i);
-            const chipEl = document.getElementById('chip' + i);
             const active = isRunning && i === phaseIndex;
-            sideEl.setAttribute('opacity', active ? '1' : '0.2');
-            chipEl.classList.toggle('active', active);
+            document.getElementById('side' + i).setAttribute('opacity', active ? '1' : '0.2');
+            document.getElementById('chip' + i).classList.toggle('active', active);
         }
 
         const phaseLbl = document.getElementById('phaseLabel');
@@ -466,17 +765,16 @@
             ? (phaseIndex === 0 ? 'Breathe in slowly' : phaseIndex === 2 ? 'Breathe out gently' : 'Hold steady')
             : 'Press Start or Space';
 
-        document.getElementById('roundsPill').innerText = `${roundsCompleted} Round${roundsCompleted === 1 ? '' : 's'}`;
-        const mins = Math.floor(totalElapsed / 60);
-        const secs = Math.floor(totalElapsed % 60);
-        document.getElementById('sessionTimePill').innerText = `Time: ${mins}:${String(secs).padStart(2, '0')}`;
+        if (activeBreathTab === 'box') {
+            document.getElementById('headerStatPill').innerText = `${roundsCompleted} Round${roundsCompleted === 1 ? '' : 's'}`;
+        }
+        document.getElementById('sessionTimePill').innerText = `Time: ${formatMinSec(totalElapsed)}`;
     }
 
-    function tick(now) {
+    function tickBox(now) {
         if (!isRunning) return;
         const dt = lastFrameTs ? Math.min((now - lastFrameTs) / 1000, 0.25) : 0;
         lastFrameTs = now;
-
         phaseElapsed += dt;
         totalElapsed += dt;
 
@@ -487,11 +785,10 @@
             const next = nextActivePhase((phaseIndex + 1) % 4);
             if (next <= prev) roundsCompleted += 1;
             phaseIndex = next;
-            playPhaseTone(PHASE_META[phaseIndex].freq);
+            if (soundEnabled) playPhaseTone(PHASE_META[phaseIndex].freq);
         }
-
         renderVisuals();
-        rafId = requestAnimationFrame(tick);
+        rafId = requestAnimationFrame(tickBox);
     }
 
     function toggleBreathing() {
@@ -504,12 +801,12 @@
         } else {
             if (totalElapsed === 0) {
                 phaseIndex = nextActivePhase(0);
-                playPhaseTone(PHASE_META[phaseIndex].freq);
+                if (soundEnabled) playPhaseTone(PHASE_META[phaseIndex].freq);
             }
             isRunning = true;
             lastFrameTs = 0;
             btn.innerText = '⏸ Pause';
-            rafId = requestAnimationFrame(tick);
+            rafId = requestAnimationFrame(tickBox);
         }
     }
 
@@ -525,16 +822,594 @@
         renderVisuals();
     }
 
+    // =========================================================================
+    // TAB 2: DEEP BREATHE ENGINE (CYCLIC BREATHS -> RETENTION HOLD -> RECOVERY)
+    // =========================================================================
+    const PACE_SECONDS = { slow: 3.6, normal: 2.8, fast: 2.2 };
+
+    let deepSettings = (function () {
+        try {
+            const s = JSON.parse(localStorage.getItem(DEEP_SETTINGS_KEY));
+            if (s && typeof s === 'object') {
+                return {
+                    rounds: Math.max(1, Math.min(5, Number(s.rounds) || 3)),
+                    breaths: Math.max(10, Math.min(60, Number(s.breaths) || 30)),
+                    pace: PACE_SECONDS[s.pace] ? s.pace : 'normal',
+                    recoverySec: Math.max(5, Math.min(30, Number(s.recoverySec) || 15)),
+                    holdMode: s.holdMode === 'timed' ? 'timed' : 'endless',
+                    baseHoldSec: Math.max(10, Math.min(600, Number(s.baseHoldSec) || 60)),
+                    holdIncrementSec: Math.max(0, Math.min(120, Number(s.holdIncrementSec) >= 0 ? Number(s.holdIncrementSec) : 10)),
+                    voice: s.voice !== false,
+                    chime: s.chime !== false,
+                    ambient: s.ambient || 'off'
+                };
+            }
+        } catch (e) {}
+        return { rounds: 3, breaths: 30, pace: 'normal', recoverySec: 15, holdMode: 'endless', baseHoldSec: 60, holdIncrementSec: 10, voice: true, chime: true, ambient: 'off' };
+    })();
+
+    function getTargetHoldSec(roundNum) {
+        return Math.max(10, deepSettings.baseHoldSec + (Math.max(1, roundNum) - 1) * deepSettings.holdIncrementSec);
+    }
+
+    // State machine: 'idle' | 'breathing' | 'hold' | 'recovery' | 'rest' | 'complete'
+    let deepPhase = 'idle';
+    let deepRunning = false;
+    let deepRound = 1;
+    let deepBreathNum = 1;
+    let deepSubPhase = 'in'; // 'in' | 'out' during breathing
+    let deepPhaseElapsed = 0;
+    let deepHoldSeconds = 0;
+    let deepLastMinuteMarked = 0;
+    let deepRoundHolds = [];
+    let deepRafId = null;
+    let deepLastTs = 0;
+    let ambientNodes = null;
+
+    function saveDeepSettings() {
+        try { localStorage.setItem(DEEP_SETTINGS_KEY, JSON.stringify(deepSettings)); } catch (e) {}
+    }
+
+    function speakCue(text) {
+        if (!deepSettings.voice) return;
+        try {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.rate = 0.94;
+            u.pitch = 0.95;
+            u.volume = 0.85;
+            window.speechSynthesis.speak(u);
+        } catch (e) {}
+    }
+
+    function playDeepChime(freq, dur = 0.9) {
+        if (!deepSettings.chime) return;
+        playPhaseTone(freq, 0.075, dur);
+    }
+
+    // Built-in Offline Ambient Audio (Rain or Binaural Drone)
+    function stopDeepAmbient() {
+        if (!ambientNodes) return;
+        try {
+            ambientNodes.forEach(n => {
+                if (typeof n.stop === 'function') n.stop();
+                if (typeof n.disconnect === 'function') n.disconnect();
+            });
+        } catch (e) {}
+        ambientNodes = null;
+    }
+
+    function startDeepAmbient() {
+        stopDeepAmbient();
+        if (deepSettings.ambient === 'off') return;
+        try {
+            const ctx = ensureAudioCtx();
+            if (deepSettings.ambient === 'rain') {
+                const bufSize = ctx.sampleRate * 2;
+                const buffer = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                let lastOut = 0;
+                for (let i = 0; i < bufSize; i++) {
+                    const white = Math.random() * 2 - 1;
+                    data[i] = (lastOut + 0.02 * white) / 1.02;
+                    lastOut = data[i];
+                    data[i] *= 2.5;
+                }
+                const src = ctx.createBufferSource();
+                src.buffer = buffer;
+                src.loop = true;
+                const filter = ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 900;
+                const gain = ctx.createGain();
+                gain.gain.value = 0.045;
+                src.connect(filter);
+                filter.connect(gain);
+                gain.connect(ctx.destination);
+                src.start();
+                ambientNodes = [src, filter, gain];
+            } else if (deepSettings.ambient === 'binaural') {
+                const oscL = ctx.createOscillator();
+                const oscR = ctx.createOscillator();
+                const gain = ctx.createGain();
+                oscL.type = 'sine';
+                oscR.type = 'sine';
+                oscL.frequency.value = 174;
+                oscR.frequency.value = 180; // 6 Hz calm theta beat
+                gain.gain.value = 0.028;
+                oscL.connect(gain);
+                oscR.connect(gain);
+                gain.connect(ctx.destination);
+                oscL.start();
+                oscR.start();
+                ambientNodes = [oscL, oscR, gain];
+            }
+        } catch (e) {}
+    }
+
+    function syncDeepControlsUI() {
+        document.getElementById('deepBreathsInput').value = deepSettings.breaths;
+        document.getElementById('deepPaceSelect').value = deepSettings.pace;
+        document.getElementById('deepRecoveryInput').value = deepSettings.recoverySec;
+        document.getElementById('deepBaseHoldInput').value = deepSettings.baseHoldSec;
+        document.getElementById('deepIncHoldInput').value = deepSettings.holdIncrementSec;
+
+        document.getElementById('holdModeEndlessBtn').classList.toggle('active-cyan', deepSettings.holdMode === 'endless');
+        document.getElementById('holdModeTimedBtn').classList.toggle('active-cyan', deepSettings.holdMode === 'timed');
+        document.getElementById('timedConfigBox').classList.toggle('show', deepSettings.holdMode === 'timed');
+
+        document.querySelectorAll('#deepRoundsPillRow [data-rounds]').forEach(btn => {
+            btn.classList.toggle('active-cyan', Number(btn.dataset.rounds) === deepSettings.rounds);
+        });
+        document.querySelectorAll('#baseHoldPills [data-base]').forEach(btn => {
+            btn.classList.toggle('active-cyan', Number(btn.dataset.base) === deepSettings.baseHoldSec);
+        });
+        document.querySelectorAll('#incHoldPills [data-inc]').forEach(btn => {
+            btn.classList.toggle('active-cyan', Number(btn.dataset.inc) === deepSettings.holdIncrementSec);
+        });
+
+        const vBtn = document.getElementById('deepVoiceBtn');
+        vBtn.innerText = deepSettings.voice ? '🗣️ Voice Cues: ON' : '🗣️ Voice Cues: OFF';
+        vBtn.classList.toggle('active-cyan', deepSettings.voice);
+
+        const cBtn = document.getElementById('deepChimeBtn');
+        cBtn.innerText = deepSettings.chime ? '🔔 Chimes: ON' : '🔕 Chimes: OFF';
+        cBtn.classList.toggle('active-cyan', deepSettings.chime);
+
+        document.getElementById('ambOffBtn').classList.toggle('active-cyan', deepSettings.ambient === 'off');
+        document.getElementById('ambRainBtn').classList.toggle('active-cyan', deepSettings.ambient === 'rain');
+        document.getElementById('ambBinBtn').classList.toggle('active-cyan', deepSettings.ambient === 'binaural');
+    }
+
+    function setDeepHoldMode(mode) {
+        deepSettings.holdMode = mode === 'timed' ? 'timed' : 'endless';
+        saveDeepSettings();
+        syncDeepControlsUI();
+        renderDeepUI();
+    }
+
+    function setDeepRounds(n) {
+        deepSettings.rounds = Math.max(1, Math.min(5, parseInt(n, 10) || 3));
+        saveDeepSettings();
+        syncDeepControlsUI();
+        if (deepPhase === 'idle' || deepPhase === 'complete') resetDeepSession();
+        else renderDeepUI();
+    }
+
+    function setBaseHold(sec) {
+        deepSettings.baseHoldSec = Math.max(10, Math.min(600, parseInt(sec, 10) || 60));
+        saveDeepSettings();
+        syncDeepControlsUI();
+        renderDeepUI();
+    }
+
+    function setHoldIncrement(sec) {
+        const parsed = parseInt(sec, 10);
+        deepSettings.holdIncrementSec = isNaN(parsed) ? 0 : Math.max(0, Math.min(120, parsed));
+        saveDeepSettings();
+        syncDeepControlsUI();
+        renderDeepUI();
+    }
+
+    function toggleDeepVoice() {
+        deepSettings.voice = !deepSettings.voice;
+        saveDeepSettings();
+        syncDeepControlsUI();
+    }
+
+    function toggleDeepChime() {
+        deepSettings.chime = !deepSettings.chime;
+        saveDeepSettings();
+        syncDeepControlsUI();
+    }
+
+    function setAmbientMode(mode) {
+        deepSettings.ambient = mode;
+        saveDeepSettings();
+        syncDeepControlsUI();
+        if (deepRunning) startDeepAmbient();
+        else stopDeepAmbient();
+    }
+
+    function updateDeepSettings() {
+        deepSettings.breaths = Math.max(10, Math.min(60, parseInt(document.getElementById('deepBreathsInput').value, 10) || 30));
+        deepSettings.pace = PACE_SECONDS[document.getElementById('deepPaceSelect').value] ? document.getElementById('deepPaceSelect').value : 'normal';
+        deepSettings.recoverySec = Math.max(5, Math.min(30, parseInt(document.getElementById('deepRecoveryInput').value, 10) || 15));
+        saveDeepSettings();
+        if (deepPhase === 'idle' || deepPhase === 'complete') resetDeepSession();
+    }
+
+    function renderDeepRoundChips() {
+        const container = document.getElementById('deepRoundChips');
+        if (!container) return;
+        const chips = [];
+        for (let r = 1; r <= deepSettings.rounds; r++) {
+            const held = deepRoundHolds[r - 1];
+            const isCurrent = r === deepRound && deepPhase !== 'idle' && deepPhase !== 'complete';
+            const cls = held !== undefined ? 'done' : (isCurrent ? 'current' : '');
+            const targetTxt = deepSettings.holdMode === 'timed' ? formatMinSec(getTargetHoldSec(r)) : '--';
+            const val = held !== undefined ? formatMinSec(held) : (isCurrent ? (deepSettings.holdMode === 'timed' ? `${targetTxt}` : 'Active') : targetTxt);
+            chips.push(`<div class="round-chip ${cls}">R${r}: <strong>${val}</strong></div>`);
+        }
+        container.innerHTML = chips.join('');
+    }
+
+    function renderDeepUI() {
+        const orbBtn = document.getElementById('deepOrbBtn');
+        const orbCore = document.getElementById('deepOrbCore');
+        const lbl = document.getElementById('deepPhaseLabel');
+        const cnt = document.getElementById('deepMainCounter');
+        const hint = document.getElementById('deepPhaseHint');
+        const startBtn = document.getElementById('deepStartBtn');
+        const nextBtn = document.getElementById('deepNextPhaseBtn');
+
+        orbBtn.classList.remove('phase-hold', 'phase-recovery');
+        document.getElementById('deepRoundStatusPill').innerText = `Round ${Math.min(deepRound, deepSettings.rounds)} / ${deepSettings.rounds}`;
+        if (activeBreathTab === 'deep') {
+            document.getElementById('headerStatPill').innerText = `Round ${Math.min(deepRound, deepSettings.rounds)} / ${deepSettings.rounds}`;
+        }
+
+        const paceSec = PACE_SECONDS[deepSettings.pace] || 2.8;
+        const halfPace = paceSec / 2;
+
+        if (deepPhase === 'idle') {
+            lbl.innerText = 'Ready';
+            lbl.style.color = '#38bdf8';
+            cnt.innerText = deepSettings.breaths;
+            hint.innerText = `${deepSettings.rounds} rounds · Tap orb or Start`;
+            orbCore.style.transform = 'scale(0.78)';
+            startBtn.innerText = '▶ Start Session';
+            nextBtn.style.display = 'none';
+        } else if (deepPhase === 'breathing') {
+            const prog = Math.min(1, deepPhaseElapsed / halfPace);
+            const scale = deepSubPhase === 'in' ? (0.68 + 0.44 * prog) : (1.12 - 0.44 * prog);
+            orbCore.style.transform = `scale(${scale.toFixed(3)})`;
+            lbl.innerText = deepSubPhase === 'in' ? 'Breathe In' : 'Let Go';
+            lbl.style.color = deepSubPhase === 'in' ? '#38bdf8' : '#60a5fa';
+            cnt.innerText = `${deepBreathNum}/${deepSettings.breaths}`;
+            hint.innerText = deepRunning ? 'Full belly & chest breath' : 'Paused';
+            startBtn.innerText = deepRunning ? '⏸ Pause' : '▶ Resume';
+            nextBtn.style.display = 'inline-flex';
+            nextBtn.innerText = '⏭ Skip to Hold';
+        } else if (deepPhase === 'hold') {
+            orbBtn.classList.add('phase-hold');
+            const pulse = 0.72 + 0.04 * Math.sin(deepHoldSeconds * 2.2);
+            orbCore.style.transform = `scale(${pulse.toFixed(3)})`;
+            lbl.style.color = '#facc15';
+            if (deepSettings.holdMode === 'timed') {
+                const target = getTargetHoldSec(deepRound);
+                const rem = Math.max(0, Math.ceil(target - deepHoldSeconds));
+                lbl.innerText = 'Timed Hold';
+                cnt.innerText = formatMinSec(rem);
+                hint.innerText = deepRunning ? `Target ${formatMinSec(target)} · Tap screen or Space to end early` : 'Paused';
+            } else {
+                lbl.innerText = 'Retention Hold';
+                cnt.innerText = formatMinSec(deepHoldSeconds);
+                hint.innerText = deepRunning ? 'Tap anywhere or press Space to breathe in' : 'Paused';
+            }
+            startBtn.innerText = deepRunning ? '⏸ Pause' : '▶ Resume';
+            nextBtn.style.display = 'inline-flex';
+            nextBtn.innerText = '✓ Breathe In (End Hold)';
+        } else if (deepPhase === 'recovery') {
+            orbBtn.classList.add('phase-recovery');
+            const rem = Math.max(1, Math.ceil(deepSettings.recoverySec - deepPhaseElapsed));
+            orbCore.style.transform = 'scale(1.12)';
+            lbl.innerText = 'Recovery Hold';
+            lbl.style.color = '#22c55e';
+            cnt.innerText = `${rem}s`;
+            hint.innerText = 'Deep breath in & squeeze gently';
+            startBtn.innerText = deepRunning ? '⏸ Pause' : '▶ Resume';
+            nextBtn.style.display = 'inline-flex';
+            nextBtn.innerText = '⏭ Next Round';
+        } else if (deepPhase === 'rest') {
+            const rem = Math.max(1, Math.ceil(3 - deepPhaseElapsed));
+            orbCore.style.transform = 'scale(0.8)';
+            lbl.innerText = 'Prepare';
+            lbl.style.color = '#c084fc';
+            cnt.innerText = `${rem}s`;
+            hint.innerText = `Next: Round ${deepRound}`;
+            startBtn.innerText = deepRunning ? '⏸ Pause' : '▶ Resume';
+            nextBtn.style.display = 'none';
+        } else if (deepPhase === 'complete') {
+            orbBtn.classList.add('phase-recovery');
+            orbCore.style.transform = 'scale(0.95)';
+            const best = deepRoundHolds.reduce((m, v) => Math.max(m, v), 0);
+            lbl.innerText = 'Session Complete';
+            lbl.style.color = '#22c55e';
+            cnt.innerText = formatMinSec(best);
+            hint.innerText = `Best hold · Saved to history!`;
+            startBtn.innerText = '▶ Start New Session';
+            nextBtn.style.display = 'none';
+        }
+
+        renderDeepRoundChips();
+    }
+
+    function enterDeepHoldPhase() {
+        deepPhase = 'hold';
+        deepHoldSeconds = 0;
+        deepLastMinuteMarked = 0;
+        deepPhaseElapsed = 0;
+        playDeepChime(294, 1.1);
+        speakCue('Let go and hold your breath.');
+        renderDeepUI();
+    }
+
+    function enterDeepRecoveryPhase() {
+        const recorded = Math.round(deepHoldSeconds);
+        deepRoundHolds[deepRound - 1] = recorded;
+        deepPhase = 'recovery';
+        deepPhaseElapsed = 0;
+        playDeepChime(528, 1.0);
+        speakCue(`Take a deep breath in and hold for ${deepSettings.recoverySec} seconds.`);
+        renderDeepUI();
+    }
+
+    function finishDeepSession() {
+        deepRunning = false;
+        deepPhase = 'complete';
+        if (deepRafId) cancelAnimationFrame(deepRafId);
+        stopDeepAmbient();
+        playDeepChime(528, 1.4);
+        speakCue('Session complete. Great work.');
+
+        const holds = deepRoundHolds.map(h => Math.max(0, Math.round(h || 0)));
+        const bestHoldSec = holds.reduce((m, v) => Math.max(m, v), 0);
+        const master = loadMasterState();
+        master.breathingSessions.unshift({
+            id: 'br_' + Date.now(),
+            date: getTodayIso(),
+            timestamp: Date.now(),
+            rounds: holds.length,
+            breathsPerRound: deepSettings.breaths,
+            holds,
+            bestHoldSec
+        });
+        saveBreathingSessions(master.breathingSessions);
+        renderDeepHistory();
+        renderDeepUI();
+        showToast(`🌊 Session saved! Best hold: ${formatMinSec(bestHoldSec)}`, 3000);
+    }
+
+    function advanceDeepPhase() {
+        if (deepPhase === 'breathing') {
+            enterDeepHoldPhase();
+        } else if (deepPhase === 'hold') {
+            enterDeepRecoveryPhase();
+        } else if (deepPhase === 'recovery') {
+            if (deepRound < deepSettings.rounds) {
+                deepRound += 1;
+                deepPhase = 'rest';
+                deepPhaseElapsed = 0;
+                playDeepChime(396, 0.8);
+                speakCue('Release. Prepare for the next round.');
+                renderDeepUI();
+            } else {
+                finishDeepSession();
+            }
+        }
+    }
+
+    function handleDeepOrbAction() {
+        if (deepPhase === 'idle' || deepPhase === 'complete') {
+            toggleDeepSession();
+        } else if (deepPhase === 'hold' && deepRunning) {
+            enterDeepRecoveryPhase();
+        } else {
+            toggleDeepSession();
+        }
+    }
+
+    function tickDeep(now) {
+        if (!deepRunning) return;
+        const dt = deepLastTs ? Math.min((now - deepLastTs) / 1000, 0.25) : 0;
+        deepLastTs = now;
+
+        if (deepPhase === 'breathing') {
+            const halfPace = (PACE_SECONDS[deepSettings.pace] || 2.8) / 2;
+            deepPhaseElapsed += dt;
+            if (deepPhaseElapsed >= halfPace) {
+                deepPhaseElapsed -= halfPace;
+                if (deepSubPhase === 'in') {
+                    deepSubPhase = 'out';
+                    if (deepSettings.chime) playPhaseTone(264, 0.035, 0.35);
+                } else {
+                    if (deepBreathNum >= deepSettings.breaths) {
+                        enterDeepHoldPhase();
+                    } else {
+                        deepBreathNum += 1;
+                        deepSubPhase = 'in';
+                        if (deepSettings.chime) playPhaseTone(352, 0.04, 0.35);
+                        if (deepBreathNum === deepSettings.breaths) {
+                            speakCue('Last breath. Fully in, and let go.');
+                        }
+                    }
+                }
+            }
+        } else if (deepPhase === 'hold') {
+            deepHoldSeconds += dt;
+            if (deepSettings.holdMode === 'timed') {
+                const target = getTargetHoldSec(deepRound);
+                if (deepHoldSeconds >= target) {
+                    deepHoldSeconds = target;
+                    enterDeepRecoveryPhase();
+                }
+            } else {
+                const mins = Math.floor(deepHoldSeconds / 60);
+                if (mins > deepLastMinuteMarked) {
+                    deepLastMinuteMarked = mins;
+                    playDeepChime(440, 0.8);
+                    speakCue(mins === 1 ? 'One minute.' : `${mins} minutes.`);
+                }
+            }
+        } else if (deepPhase === 'recovery') {
+            deepPhaseElapsed += dt;
+            if (deepPhaseElapsed >= deepSettings.recoverySec) {
+                advanceDeepPhase();
+            }
+        } else if (deepPhase === 'rest') {
+            deepPhaseElapsed += dt;
+            if (deepPhaseElapsed >= 3) {
+                deepPhase = 'breathing';
+                deepBreathNum = 1;
+                deepSubPhase = 'in';
+                deepPhaseElapsed = 0;
+                playDeepChime(352, 0.6);
+                speakCue(`Round ${deepRound}. Breathe in.`);
+            }
+        }
+
+        renderDeepUI();
+        if (deepRunning) deepRafId = requestAnimationFrame(tickDeep);
+    }
+
+    function pauseDeepSession() {
+        deepRunning = false;
+        if (deepRafId) cancelAnimationFrame(deepRafId);
+        stopDeepAmbient();
+        renderDeepUI();
+    }
+
+    function toggleDeepSession() {
+        if (deepRunning) {
+            pauseDeepSession();
+            return;
+        }
+        if (deepPhase === 'idle' || deepPhase === 'complete') {
+            deepRound = 1;
+            deepBreathNum = 1;
+            deepSubPhase = 'in';
+            deepPhase = 'breathing';
+            deepPhaseElapsed = 0;
+            deepHoldSeconds = 0;
+            deepRoundHolds = [];
+            playDeepChime(352, 0.7);
+            speakCue('Round 1. Breathe in deeply.');
+        }
+        deepRunning = true;
+        deepLastTs = 0;
+        startDeepAmbient();
+        deepRafId = requestAnimationFrame(tickDeep);
+        renderDeepUI();
+    }
+
+    function resetDeepSession() {
+        deepRunning = false;
+        if (deepRafId) cancelAnimationFrame(deepRafId);
+        stopDeepAmbient();
+        try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+        deepPhase = 'idle';
+        deepRound = 1;
+        deepBreathNum = 1;
+        deepSubPhase = 'in';
+        deepPhaseElapsed = 0;
+        deepHoldSeconds = 0;
+        deepLastMinuteMarked = 0;
+        deepRoundHolds = [];
+        renderDeepUI();
+    }
+
+    function deleteDeepSession(btn, id) {
+        if (btn.classList.contains('confirm')) {
+            clearTimeout(deleteTimers[id]);
+            const master = loadMasterState();
+            master.breathingSessions = master.breathingSessions.filter(s => s.id !== id);
+            saveBreathingSessions(master.breathingSessions);
+            renderDeepHistory();
+            showToast('Session deleted.');
+        } else {
+            btn.classList.add('confirm');
+            btn.innerText = 'Confirm?';
+            deleteTimers[id] = setTimeout(() => {
+                btn.classList.remove('confirm');
+                btn.innerText = '✕';
+            }, 3000);
+        }
+    }
+
+    function renderDeepHistory() {
+        const sessions = loadMasterState().breathingSessions || [];
+        const bestEver = sessions.reduce((m, s) => Math.max(m, Number(s.bestHoldSec) || 0), 0);
+        const avgBest = sessions.length > 0
+            ? Math.round(sessions.reduce((sum, s) => sum + (Number(s.bestHoldSec) || 0), 0) / sessions.length)
+            : 0;
+
+        document.getElementById('deepBestHoldPill').innerText = `Best Hold PR: ${bestEver > 0 ? formatMinSec(bestEver) : '--'}`;
+        document.getElementById('deepTotalSessionsPill').innerText = `${sessions.length} Session${sessions.length === 1 ? '' : 's'}`;
+        document.getElementById('deepAvgHoldPill').innerText = `Avg Best: ${avgBest > 0 ? formatMinSec(avgBest) : '--'}`;
+
+        const list = document.getElementById('deepHistoryList');
+        if (sessions.length === 0) {
+            list.innerHTML = `<div style="color:var(--dim); text-align:center; padding:18px; font-size:0.85rem;">No Deep Breathe sessions logged yet. Finish a session above to track your breath-hold PRs!</div>`;
+            return;
+        }
+        list.innerHTML = sessions.slice(0, 20).map(s => {
+            const holdsTxt = (s.holds || []).map((h, i) => `R${i + 1}: ${formatMinSec(h)}`).join(' · ');
+            return `
+                <div class="history-row">
+                    <div class="history-left">
+                        <div class="history-title">🌊 Best Hold: <span style="color:var(--cyan);">${formatMinSec(s.bestHoldSec)}</span> <span style="font-size:0.76rem; color:var(--muted); font-weight:600;">(${s.rounds || (s.holds || []).length} rds × ${s.breathsPerRound || 30})</span></div>
+                        <div class="history-sub">${escapeHtml(s.date || '')}${holdsTxt ? ' · ' + escapeHtml(holdsTxt) : ''}</div>
+                    </div>
+                    <button type="button" class="btn-danger-sm" onclick="deleteDeepSession(this, '${escapeHtml(s.id)}')">✕</button>
+                </div>
+            `;
+        }).join('');
+    }
+
+    document.addEventListener('click', (e) => {
+        if (activeBreathTab !== 'deep' || deepPhase !== 'hold' || !deepRunning) return;
+        const target = e.target;
+        if (!target || typeof target.closest !== 'function') return;
+        if (target.closest('button, input, select, summary, a, #frogDesktopBarWrap, #frogDesktopPullTab, #frogMobileMenuBtn, #frogMobileMenuPanel')) {
+            return;
+        }
+        enterDeepRecoveryPhase();
+    });
+
     document.addEventListener('keydown', (e) => {
-        if (e.target.tagName === 'INPUT') return;
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
         if (e.code === 'Space') {
             e.preventDefault();
-            toggleBreathing();
+            if (activeBreathTab === 'box') {
+                toggleBreathing();
+            } else {
+                handleDeepOrbAction();
+            }
         }
     });
 
+    window.addEventListener('storage', (e) => {
+        if (e.key === 'discipline_v12') renderDeepHistory();
+    });
+
+    // Init
     updatePatternLabels();
     renderVisuals();
+    syncDeepControlsUI();
+    renderDeepHistory();
+    renderDeepUI();
 </script>
 
 <script>
