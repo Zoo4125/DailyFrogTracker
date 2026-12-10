@@ -1,0 +1,947 @@
+(function (root, factory) {
+    const api = factory();
+    if (typeof module !== 'undefined' && module.exports) {
+        module.exports = api;
+    }
+    if (root) {
+        root.FrogSyncMerge = api;
+    }
+})(typeof window !== 'undefined' ? window : globalThis, function () {
+    'use strict';
+
+    const SYNC_META_KEYS = ['_source', '_timestamp', '_remoteSignal', '_signalSource', '_signalTime'];
+
+    function deepClone(obj) {
+        if (obj === undefined || obj === null) return obj;
+        return JSON.parse(JSON.stringify(obj));
+    }
+
+    function sanitizeState(obj) {
+        const clean = deepClone(obj && typeof obj === 'object' ? obj : {});
+        SYNC_META_KEYS.forEach(k => delete clean[k]);
+        return clean;
+    }
+
+    function toArray(val) {
+        if (Array.isArray(val)) return val.filter(item => item !== null && item !== undefined);
+        if (val && typeof val === 'object') {
+            return Object.values(val).filter(item => item !== null && item !== undefined);
+        }
+        return [];
+    }
+
+    function normText(str) {
+        return String(str || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    }
+
+    function stripHtml(html) {
+        return String(html || '')
+            .replace(/<[^>]*>/g, ' ')
+            .replace(/&nbsp;/gi, ' ')
+            .trim()
+            .replace(/\s+/g, ' ');
+    }
+
+    function escapeHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function nextUniqueId(existingIds, preferredId) {
+        if (preferredId !== undefined && preferredId !== null && !existingIds.has(String(preferredId))) {
+            existingIds.add(String(preferredId));
+            return preferredId;
+        }
+        let candidate = Date.now() + Math.floor(Math.random() * 100000);
+        while (existingIds.has(String(candidate))) {
+            candidate += 1;
+        }
+        existingIds.add(String(candidate));
+        return candidate;
+    }
+
+    function mergeHtmlNote(localHtml, incHtml) {
+        const aRaw = String(localHtml || '');
+        const bRaw = String(incHtml || '');
+        const aPlain = stripHtml(aRaw);
+        const bPlain = stripHtml(bRaw);
+        if (!aPlain && !bPlain) return { value: '', merged: false };
+        if (!aPlain) return { value: bRaw, merged: true };
+        if (!bPlain) return { value: aRaw, merged: false };
+        if (aPlain === bPlain) {
+            return { value: aRaw.length >= bRaw.length ? aRaw : bRaw, merged: false };
+        }
+        if (aPlain.includes(bPlain)) return { value: aRaw, merged: false };
+        if (bPlain.includes(aPlain)) return { value: bRaw, merged: true };
+        return {
+            value: `${aRaw}<br><hr style="border:0;border-top:1px dashed #3f3f46;margin:10px 0;"><div style="color:#a1a1aa;font-size:0.75rem;">[Merged Note]</div>${bRaw}`,
+            merged: true
+        };
+    }
+
+    function mergePlainNote(localNote, incNote) {
+        const a = String(localNote || '').trim();
+        const b = String(incNote || '').trim();
+        if (!a && !b) return '';
+        if (!a) return b;
+        if (!b) return a;
+        if (a.toLowerCase() === b.toLowerCase()) return a;
+        if (a.toLowerCase().includes(b.toLowerCase())) return a;
+        if (b.toLowerCase().includes(a.toLowerCase())) return b;
+        return `${a} | ${b}`;
+    }
+
+    function getMileageSig(t) {
+        return `${t.date || ''}|${normText(t.start)}|${normText(t.dest)}|${Math.round(Number(t.miles) || 0)}|${Math.round(Number(t.odoStart) || 0)}`;
+    }
+
+    function mergeStates(localRaw, incomingRaw) {
+        const local = sanitizeState(localRaw);
+        const inc = sanitizeState(incomingRaw);
+        const merged = deepClone(local);
+
+        const summary = {
+            tasksAddedFromIncoming: 0,
+            tasksKeptFromLocal: 0,
+            tasksCompletedSynced: 0,
+            taskDaysAffected: [],
+            incomingTaskSamples: [],
+            localOnlyTaskSamples: [],
+            backlogAddedFromIncoming: 0,
+            backlogKeptFromLocal: 0,
+            goalsAddedFromIncoming: 0,
+            goalsKeptFromLocal: 0,
+            milestonesAddedFromIncoming: 0,
+            habitsAddedFromIncoming: 0,
+            habitLogsAddedFromIncoming: 0,
+            habitLogsKeptFromLocal: 0,
+            flashcardsAddedFromIncoming: 0,
+            flashcardsKeptFromLocal: 0,
+            studyDaysAdded: 0,
+            mileageAddedFromIncoming: 0,
+            mileageKeptFromLocal: 0,
+            notesMerged: 0,
+            totalIncomingChanges: 0,
+            totalLocalPreserved: 0,
+            hasAnyDifference: false
+        };
+
+        // 1. Daily Tasks (dailyData)
+        const localDaily = (local.dailyData && typeof local.dailyData === 'object') ? local.dailyData : {};
+        const incDaily = (inc.dailyData && typeof inc.dailyData === 'object') ? inc.dailyData : {};
+        const allDates = Array.from(new Set([...Object.keys(localDaily), ...Object.keys(incDaily)])).sort().reverse();
+        merged.dailyData = {};
+
+        allDates.forEach(dateKey => {
+            const lDay = localDaily[dateKey] || {};
+            const iDay = incDaily[dateKey] || {};
+            const lHabits = toArray(lDay.habits).filter(h => typeof h === 'object').map(deepClone);
+            const iHabits = toArray(iDay.habits).filter(h => typeof h === 'object').map(deepClone);
+
+            const mergedHabits = lHabits.map(h => ({ ...h }));
+            const existingIds = new Set();
+            const byId = new Map();
+            const byTextQueues = new Map();
+            const matchedLocalIndices = new Set();
+
+            mergedHabits.forEach((h, idx) => {
+                if (h.id !== undefined && h.id !== null) {
+                    existingIds.add(String(h.id));
+                    byId.set(String(h.id), idx);
+                }
+                const nt = normText(h.text);
+                if (nt) {
+                    if (!byTextQueues.has(nt)) byTextQueues.set(nt, []);
+                    byTextQueues.get(nt).push(idx);
+                }
+            });
+
+            let dayAdded = 0;
+
+            iHabits.forEach(ih => {
+                let matchIdx = -1;
+                if (ih.id !== undefined && ih.id !== null && byId.has(String(ih.id))) {
+                    matchIdx = byId.get(String(ih.id));
+                } else {
+                    const nt = normText(ih.text);
+                    if (nt && byTextQueues.has(nt)) {
+                        const queue = byTextQueues.get(nt);
+                        const avail = queue.find(idx => !matchedLocalIndices.has(idx));
+                        if (avail !== undefined) matchIdx = avail;
+                    }
+                }
+
+                if (matchIdx !== -1) {
+                    matchedLocalIndices.add(matchIdx);
+                    const target = mergedHabits[matchIdx];
+                    if (!target.done && ih.done) {
+                        target.done = true;
+                        summary.tasksCompletedSynced += 1;
+                    }
+                    if (!target.isFrog && ih.isFrog) {
+                        target.isFrog = true;
+                    }
+                    if (target.col === undefined || target.col === null) {
+                        target.col = ih.col !== undefined ? ih.col : 1;
+                    }
+                } else {
+                    const cloned = deepClone(ih);
+                    cloned.id = nextUniqueId(existingIds, cloned.id);
+                    if (cloned.col === undefined || cloned.col === null) cloned.col = 1;
+                    cloned.done = Boolean(cloned.done);
+                    cloned.isFrog = Boolean(cloned.isFrog);
+                    mergedHabits.push(cloned);
+                    dayAdded += 1;
+                    summary.tasksAddedFromIncoming += 1;
+                    summary.incomingTaskSamples.push({
+                        date: dateKey,
+                        text: String(cloned.text || '(Untitled task)'),
+                        isFrog: Boolean(cloned.isFrog)
+                    });
+                }
+            });
+
+            mergedHabits.forEach((h, idx) => {
+                if (idx < lHabits.length && !matchedLocalIndices.has(idx)) {
+                    summary.tasksKeptFromLocal += 1;
+                    summary.localOnlyTaskSamples.push({
+                        date: dateKey,
+                        text: String(h.text || '(Untitled task)'),
+                        isFrog: Boolean(h.isFrog)
+                    });
+                }
+            });
+
+            if (dayAdded > 0) summary.taskDaysAffected.push(dateKey);
+
+            const total = mergedHabits.length;
+            const doneCount = mergedHabits.filter(h => h.done).length;
+            const percent = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+            const isDayOff = Boolean(lDay.isDayOff || iDay.isDayOff);
+
+            const dayObj = { habits: mergedHabits, percent };
+            if (isDayOff) dayObj.isDayOff = true;
+            merged.dailyData[dateKey] = dayObj;
+        });
+
+        // 2. Backlog
+        const lBacklog = toArray(local.backlog).filter(b => typeof b === 'object').map(deepClone);
+        const iBacklog = toArray(inc.backlog).filter(b => typeof b === 'object').map(deepClone);
+        const mergedBacklog = lBacklog.map(b => ({ ...b }));
+        const blIds = new Set(mergedBacklog.map(b => String(b.id)));
+        const blTextSet = new Set(mergedBacklog.map(b => normText(b.text)).filter(Boolean));
+        const incBlIds = new Set(iBacklog.map(b => String(b.id)));
+        const incBlTexts = new Set(iBacklog.map(b => normText(b.text)).filter(Boolean));
+
+        lBacklog.forEach(b => {
+            const nt = normText(b.text);
+            if (!incBlIds.has(String(b.id)) && (!nt || !incBlTexts.has(nt))) {
+                summary.backlogKeptFromLocal += 1;
+            }
+        });
+
+        iBacklog.forEach(ib => {
+            const nt = normText(ib.text);
+            const hasId = ib.id !== undefined && ib.id !== null && blIds.has(String(ib.id));
+            const hasText = nt && blTextSet.has(nt);
+            if (!hasId && !hasText) {
+                const cloned = deepClone(ib);
+                cloned.id = nextUniqueId(blIds, cloned.id);
+                mergedBacklog.push(cloned);
+                if (nt) blTextSet.add(nt);
+                summary.backlogAddedFromIncoming += 1;
+            }
+        });
+        merged.backlog = mergedBacklog;
+
+        // 3. Long-Term Goals
+        const lGoals = toArray(local.longTermGoals).filter(g => typeof g === 'object').map(deepClone);
+        const iGoals = toArray(inc.longTermGoals).filter(g => typeof g === 'object').map(deepClone);
+        const mergedGoals = lGoals.map(g => ({
+            ...g,
+            milestones: toArray(g.milestones).map(deepClone),
+            routine: toArray(g.routine).map(String),
+            datasets: toArray(g.datasets).map(deepClone),
+            notes: g.notes || ''
+        }));
+
+        const goalIds = new Set();
+        const goalById = new Map();
+        const goalByText = new Map();
+        const matchedGoalIndices = new Set();
+
+        mergedGoals.forEach((g, idx) => {
+            if (g.id !== undefined && g.id !== null) {
+                goalIds.add(String(g.id));
+                goalById.set(String(g.id), idx);
+            }
+            const nt = normText(g.text);
+            if (nt && !goalByText.has(nt)) goalByText.set(nt, idx);
+        });
+
+        iGoals.forEach(ig => {
+            let matchIdx = -1;
+            if (ig.id !== undefined && ig.id !== null && goalById.has(String(ig.id))) {
+                matchIdx = goalById.get(String(ig.id));
+            } else {
+                const nt = normText(ig.text);
+                if (nt && goalByText.has(nt)) matchIdx = goalByText.get(nt);
+            }
+
+            if (matchIdx !== -1) {
+                matchedGoalIndices.add(matchIdx);
+                const target = mergedGoals[matchIdx];
+                target.done = Boolean(target.done || ig.done);
+
+                // Milestones
+                const msIds = new Set(target.milestones.map(m => String(m.id)));
+                const msById = new Map();
+                const msByText = new Map();
+                target.milestones.forEach((m, idx) => {
+                    msById.set(String(m.id), idx);
+                    const nt = normText(m.text);
+                    if (nt && !msByText.has(nt)) msByText.set(nt, idx);
+                });
+                toArray(ig.milestones).forEach(im => {
+                    let mIdx = -1;
+                    if (im.id !== undefined && msById.has(String(im.id))) mIdx = msById.get(String(im.id));
+                    else if (normText(im.text) && msByText.has(normText(im.text))) mIdx = msByText.get(normText(im.text));
+                    if (mIdx !== -1) {
+                        target.milestones[mIdx].done = Boolean(target.milestones[mIdx].done || im.done);
+                    } else {
+                        const clonedM = deepClone(im);
+                        clonedM.id = nextUniqueId(msIds, clonedM.id);
+                        target.milestones.push(clonedM);
+                        summary.milestonesAddedFromIncoming += 1;
+                    }
+                });
+
+                // Routine
+                const rSet = new Set(target.routine.map(normText));
+                toArray(ig.routine).forEach(rt => {
+                    const nt = normText(rt);
+                    if (nt && !rSet.has(nt)) {
+                        target.routine.push(String(rt));
+                        rSet.add(nt);
+                    }
+                });
+
+                // Notes
+                const noteRes = mergeHtmlNote(target.notes, ig.notes);
+                target.notes = noteRes.value;
+                if (noteRes.merged) summary.notesMerged += 1;
+
+                // Datasets
+                const dsByLabel = new Map();
+                target.datasets.forEach((ds, idx) => dsByLabel.set(normText(ds.label), idx));
+                toArray(ig.datasets).forEach(ids => {
+                    const key = normText(ids.label);
+                    if (dsByLabel.has(key)) {
+                        const tDs = target.datasets[dsByLabel.get(key)];
+                        if (!Array.isArray(tDs.data)) tDs.data = [];
+                        const pIds = new Set(tDs.data.map(p => String(p.id)));
+                        const pSigs = new Set(tDs.data.map(p => `${p.date}|${p.value}`));
+                        toArray(ids.data).forEach(pt => {
+                            const sig = `${pt.date}|${pt.value}`;
+                            if (!pIds.has(String(pt.id)) && !pSigs.has(sig)) {
+                                const clonedPt = deepClone(pt);
+                                clonedPt.id = nextUniqueId(pIds, clonedPt.id);
+                                tDs.data.push(clonedPt);
+                                pSigs.add(sig);
+                            }
+                        });
+                        tDs.data.sort((a, b) => new Date(a.date) - new Date(b.date));
+                    } else {
+                        target.datasets.push(deepClone(ids));
+                    }
+                });
+            } else {
+                const clonedG = deepClone(ig);
+                clonedG.id = nextUniqueId(goalIds, clonedG.id);
+                clonedG.milestones = toArray(clonedG.milestones);
+                clonedG.routine = toArray(clonedG.routine);
+                clonedG.datasets = toArray(clonedG.datasets);
+                clonedG.notes = clonedG.notes || '';
+                mergedGoals.push(clonedG);
+                summary.goalsAddedFromIncoming += 1;
+            }
+        });
+
+        lGoals.forEach((_, idx) => {
+            if (!matchedGoalIndices.has(idx)) summary.goalsKeptFromLocal += 1;
+        });
+        merged.longTermGoals = mergedGoals;
+
+        // 4. Month Notes & Study Notes
+        ['monthNotes', 'studyNotes'].forEach(field => {
+            const lMap = (local[field] && typeof local[field] === 'object') ? local[field] : {};
+            const iMap = (inc[field] && typeof inc[field] === 'object') ? inc[field] : {};
+            const out = {};
+            const keys = new Set([...Object.keys(lMap), ...Object.keys(iMap)]);
+            keys.forEach(k => {
+                const res = mergeHtmlNote(lMap[k], iMap[k]);
+                if (res.value) out[k] = res.value;
+                if (res.merged) summary.notesMerged += 1;
+            });
+            merged[field] = out;
+        });
+
+        // 5. Life Habits (habits.html)
+        const hasLocalHabits = Array.isArray(local.lifeHabits);
+        const hasIncHabits = Array.isArray(inc.lifeHabits);
+        if (hasLocalHabits || hasIncHabits) {
+            const lLife = toArray(local.lifeHabits).filter(h => typeof h === 'object').map(deepClone);
+            const iLife = toArray(inc.lifeHabits).filter(h => typeof h === 'object').map(deepClone);
+            const mergedLife = lLife.map(h => ({ ...h }));
+            const lhIds = new Set();
+            const lhById = new Map();
+            const lhByName = new Map();
+
+            mergedLife.forEach((h, idx) => {
+                if (h.id !== undefined && h.id !== null) {
+                    lhIds.add(String(h.id));
+                    lhById.set(String(h.id), idx);
+                }
+                const nm = normText(h.name);
+                if (nm && !lhByName.has(nm)) lhByName.set(nm, idx);
+            });
+
+            iLife.forEach(ih => {
+                let matchIdx = -1;
+                if (ih.id !== undefined && ih.id !== null && lhById.has(String(ih.id))) {
+                    matchIdx = lhById.get(String(ih.id));
+                } else {
+                    const nm = normText(ih.name);
+                    if (nm && lhByName.has(nm)) matchIdx = lhByName.get(nm);
+                }
+
+                if (matchIdx !== -1) {
+                    const target = mergedLife[matchIdx];
+                    if (ih.createdAt && (!target.createdAt || ih.createdAt < target.createdAt)) {
+                        target.createdAt = ih.createdAt;
+                    }
+                    // Merge variations
+                    const tVars = toArray(target.variations).map(deepClone);
+                    const vIds = new Set(tVars.map(v => String(v.id)));
+                    const vNames = new Set(tVars.map(v => normText(v.name)));
+                    toArray(ih.variations).forEach(iv => {
+                        if (!vIds.has(String(iv.id)) && !vNames.has(normText(iv.name))) {
+                            tVars.push(deepClone(iv));
+                            vIds.add(String(iv.id));
+                            vNames.add(normText(iv.name));
+                        }
+                    });
+                    target.variations = tVars;
+
+                    // Merge combos
+                    target.combos = { ...(ih.combos || {}), ...(target.combos || {}) };
+
+                    // Merge logs per date
+                    const tLogs = (target.logs && typeof target.logs === 'object') ? deepClone(target.logs) : {};
+                    const iLogs = (ih.logs && typeof ih.logs === 'object') ? ih.logs : {};
+                    const allLogDates = new Set([...Object.keys(tLogs), ...Object.keys(iLogs)]);
+                    allLogDates.forEach(dStr => {
+                        const a = tLogs[dStr];
+                        const b = iLogs[dStr];
+                        if (!a && b) {
+                            tLogs[dStr] = deepClone(b);
+                            if (b.stamped || b.rest || b.note) summary.habitLogsAddedFromIncoming += 1;
+                        } else if (a && !b) {
+                            if (a.stamped || a.rest || a.note) summary.habitLogsKeptFromLocal += 1;
+                        } else if (a && b) {
+                            const stamped = Boolean(a.stamped || b.stamped);
+                            const rest = stamped ? false : Boolean(a.rest || b.rest);
+                            const aVars = Array.isArray(a.variationIds) ? a.variationIds : (a.variationId ? [a.variationId] : []);
+                            const bVars = Array.isArray(b.variationIds) ? b.variationIds : (b.variationId ? [b.variationId] : []);
+                            const variationIds = Array.from(new Set([...aVars, ...bVars].filter(Boolean)));
+                            const note = mergePlainNote(a.note, b.note);
+                            const changed = (!a.stamped && stamped) || (!a.rest && rest) || variationIds.length > aVars.length || note !== (a.note || '').trim();
+                            if (changed) summary.habitLogsAddedFromIncoming += 1;
+                            tLogs[dStr] = { ...a, stamped, rest, variationIds, note };
+                        }
+                    });
+                    target.logs = tLogs;
+                } else {
+                    const clonedH = deepClone(ih);
+                    clonedH.id = nextUniqueId(lhIds, clonedH.id);
+                    mergedLife.push(clonedH);
+                    summary.habitsAddedFromIncoming += 1;
+                    const logCount = Object.values(clonedH.logs || {}).filter(l => l && (l.stamped || l.rest)).length;
+                    summary.habitLogsAddedFromIncoming += logCount;
+                }
+            });
+            merged.lifeHabits = mergedLife;
+        }
+
+        // 6. Flashcards, Study Days & New Tracker
+        const lCards = toArray(local.flashcards).filter(c => typeof c === 'object').map(deepClone);
+        const iCards = toArray(inc.flashcards).filter(c => typeof c === 'object').map(deepClone);
+        const mergedCards = lCards.map(c => ({ ...c }));
+        const fcIds = new Set();
+        const fcById = new Map();
+        const fcByKey = new Map();
+        const matchedCardIndices = new Set();
+
+        const cardSig = c => {
+            const f = normText(c.front);
+            const b = normText(c.back);
+            return (f || b) ? `${f}||${b}` : '';
+        };
+
+        mergedCards.forEach((c, idx) => {
+            if (c.id !== undefined && c.id !== null) {
+                fcIds.add(String(c.id));
+                fcById.set(String(c.id), idx);
+            }
+            const sig = cardSig(c);
+            if (sig && !fcByKey.has(sig)) fcByKey.set(sig, idx);
+        });
+
+        iCards.forEach(ic => {
+            let matchIdx = -1;
+            if (ic.id !== undefined && ic.id !== null && fcById.has(String(ic.id))) {
+                matchIdx = fcById.get(String(ic.id));
+            } else {
+                const sig = cardSig(ic);
+                if (sig && fcByKey.has(sig)) matchIdx = fcByKey.get(sig);
+            }
+
+            if (matchIdx !== -1) {
+                matchedCardIndices.add(matchIdx);
+                const lc = mergedCards[matchIdx];
+                const incWinsProgress =
+                    (ic.status === 'burned' && lc.status !== 'burned') ||
+                    ((ic.reviews || 0) > (lc.reviews || 0)) ||
+                    ((ic.reviews || 0) === (lc.reviews || 0) && (ic.nextReview || 0) > (lc.nextReview || 0));
+
+                const winner = incWinsProgress ? deepClone(ic) : deepClone(lc);
+                const other = incWinsProgress ? lc : ic;
+                if (!winner.frontImg && other.frontImg) winner.frontImg = other.frontImg;
+                if (!winner.backImg && other.backImg) winner.backImg = other.backImg;
+                if (!winner.hint && other.hint) winner.hint = other.hint;
+                if (!winner.articleRef && other.articleRef) winner.articleRef = other.articleRef;
+                const altUnion = Array.from(new Set([...toArray(winner.altQuestions), ...toArray(other.altQuestions)]));
+                if (altUnion.length > 0) winner.altQuestions = altUnion;
+                mergedCards[matchIdx] = winner;
+            } else {
+                const clonedC = deepClone(ic);
+                clonedC.id = nextUniqueId(fcIds, clonedC.id);
+                mergedCards.push(clonedC);
+                summary.flashcardsAddedFromIncoming += 1;
+            }
+        });
+
+        lCards.forEach((_, idx) => {
+            if (!matchedCardIndices.has(idx)) summary.flashcardsKeptFromLocal += 1;
+        });
+        merged.flashcards = mergedCards;
+
+        const lStudyDays = new Set(toArray(local.fcStudyDays).map(String));
+        const iStudyDays = toArray(inc.fcStudyDays).map(String);
+        iStudyDays.forEach(d => {
+            if (!lStudyDays.has(d)) {
+                lStudyDays.add(d);
+                summary.studyDaysAdded += 1;
+            }
+        });
+        merged.fcStudyDays = Array.from(lStudyDays).sort();
+
+        const lTracker = (local.fcNewTracker && typeof local.fcNewTracker === 'object') ? local.fcNewTracker : {};
+        const iTracker = (inc.fcNewTracker && typeof inc.fcNewTracker === 'object') ? inc.fcNewTracker : {};
+        const mergedTracker = { ...lTracker };
+        Object.keys(iTracker).forEach(k => {
+            mergedTracker[k] = Math.max(Number(mergedTracker[k]) || 0, Number(iTracker[k]) || 0);
+        });
+        merged.fcNewTracker = mergedTracker;
+
+        // 7. Mileage & Favorites
+        const lTrips = toArray(local.mileage).filter(t => typeof t === 'object').map(deepClone);
+        const iTrips = toArray(inc.mileage).filter(t => typeof t === 'object').map(deepClone);
+        const mergedTrips = lTrips.map(t => ({ ...t }));
+        const lTripSigs = new Set(mergedTrips.map(getMileageSig));
+        const iTripSigs = new Set(iTrips.map(getMileageSig));
+
+        lTrips.forEach(t => {
+            if (!iTripSigs.has(getMileageSig(t))) summary.mileageKeptFromLocal += 1;
+        });
+        iTrips.forEach(t => {
+            const sig = getMileageSig(t);
+            if (!lTripSigs.has(sig)) {
+                mergedTrips.push(deepClone(t));
+                lTripSigs.add(sig);
+                summary.mileageAddedFromIncoming += 1;
+            }
+        });
+        mergedTrips.sort((a, b) => {
+            const dateDiff = new Date(b.date || 0) - new Date(a.date || 0);
+            if (dateDiff !== 0) return dateDiff;
+            return (Number(b.odoStart) || 0) - (Number(a.odoStart) || 0);
+        });
+        merged.mileage = mergedTrips;
+
+        ['favStarts', 'favDests', 'favPurps'].forEach(field => {
+            const seen = new Set();
+            const combined = [];
+            [...toArray(local[field]), ...toArray(inc[field])].forEach(val => {
+                const s = String(val || '').trim();
+                const key = normText(s);
+                if (key && !seen.has(key)) {
+                    seen.add(key);
+                    combined.push(s);
+                }
+            });
+            if (combined.length > 0 || local[field] || inc[field]) merged[field] = combined;
+        });
+
+        if (local.mileageDefaults || inc.mileageDefaults) {
+            const ld = local.mileageDefaults || {};
+            const id = inc.mileageDefaults || {};
+            merged.mileageDefaults = {
+                start: ld.start || id.start || 'Dryden Electric LLC',
+                dest: ld.dest || id.dest || '',
+                purpose: ld.purpose || id.purpose || ''
+            };
+        }
+
+        // 8. Daily Routine, UI & Any Other Extra Keys
+        const lRoutine = toArray(local.dailyRoutine);
+        const iRoutine = toArray(inc.dailyRoutine);
+        if (lRoutine.length > 0 || iRoutine.length > 0) {
+            const rSeen = new Set();
+            const rOut = [];
+            [...lRoutine, ...iRoutine].forEach(item => {
+                const key = typeof item === 'object' ? normText(item.text || JSON.stringify(item)) : normText(item);
+                if (key && !rSeen.has(key)) {
+                    rSeen.add(key);
+                    rOut.push(deepClone(item));
+                }
+            });
+            merged.dailyRoutine = rOut;
+        }
+
+        merged.ui = local.ui || inc.ui || { goals: true, calendar: true };
+
+        Object.keys(inc).forEach(k => {
+            if (merged[k] === undefined && !SYNC_META_KEYS.includes(k)) {
+                merged[k] = deepClone(inc[k]);
+            }
+        });
+
+        merged.lastUpdated = Date.now();
+
+        summary.totalIncomingChanges =
+            summary.tasksAddedFromIncoming +
+            summary.tasksCompletedSynced +
+            summary.backlogAddedFromIncoming +
+            summary.goalsAddedFromIncoming +
+            summary.milestonesAddedFromIncoming +
+            summary.habitsAddedFromIncoming +
+            summary.habitLogsAddedFromIncoming +
+            summary.flashcardsAddedFromIncoming +
+            summary.studyDaysAdded +
+            summary.mileageAddedFromIncoming +
+            summary.notesMerged;
+
+        summary.totalLocalPreserved =
+            summary.tasksKeptFromLocal +
+            summary.backlogKeptFromLocal +
+            summary.goalsKeptFromLocal +
+            summary.habitLogsKeptFromLocal +
+            summary.flashcardsKeptFromLocal +
+            summary.mileageKeptFromLocal;
+
+        summary.hasAnyDifference = summary.totalIncomingChanges > 0 || summary.totalLocalPreserved > 0;
+
+        return { merged, summary };
+    }
+
+    // --- Shared Preview Modal UI (Browser Only) ---
+    let activeMergeContext = null;
+
+    function formatShortTime(ts) {
+        if (!ts) return 'Unknown';
+        try {
+            return new Date(ts).toLocaleString(undefined, {
+                month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'
+            });
+        } catch (e) {
+            return 'Unknown';
+        }
+    }
+
+    function ensureModalInjected() {
+        if (typeof document === 'undefined') return null;
+        if (!document.getElementById('frogMergeModalStyles')) {
+            const style = document.createElement('style');
+            style.id = 'frogMergeModalStyles';
+            style.textContent = `
+                #frogMergeModal {
+                    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+                    background: rgba(0, 0, 0, 0.86); display: none; align-items: center;
+                    justify-content: center; z-index: 5500; padding: 16px; box-sizing: border-box;
+                }
+                .fm-box {
+                    background: #18181b; border: 1px solid #27272a; border-radius: 18px;
+                    padding: 26px 22px; width: 100%; max-width: 520px; max-height: 88vh;
+                    overflow-y: auto; position: relative; color: #fafafa;
+                    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+                    display: flex; flex-direction: column; gap: 14px; text-align: left;
+                }
+                .fm-close {
+                    position: absolute; top: 14px; right: 14px; background: transparent; border: none;
+                    color: #a1a1aa; font-size: 1.25rem; font-weight: 700; cursor: pointer;
+                    width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
+                    border-radius: 10px; padding: 0;
+                }
+                .fm-close:hover { color: #ef4444; background: rgba(255,255,255,0.06); }
+                .fm-title { font-size: 1.25rem; font-weight: 800; color: #c084fc; margin: 0; padding-right: 40px; }
+                .fm-sub { font-size: 0.82rem; color: #a1a1aa; line-height: 1.45; margin: 0; }
+                .fm-meta-row { display: flex; flex-wrap: wrap; gap: 8px; }
+                .fm-pill {
+                    font-size: 0.72rem; font-family: monospace; color: #d4d4d8; background: #111;
+                    border: 1px solid #27272a; border-radius: 999px; padding: 4px 10px;
+                }
+                .fm-summary-card {
+                    background: #111; border: 1px solid #27272a; border-radius: 12px;
+                    padding: 14px; display: flex; flex-direction: column; gap: 8px; font-size: 0.85rem;
+                }
+                .fm-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+                .fm-row-lbl { color: #a1a1aa; font-weight: 600; }
+                .fm-row-val { color: #fafafa; font-weight: 700; text-align: right; }
+                .fm-green { color: #22c55e; }
+                .fm-blue { color: #60a5fa; }
+                .fm-yellow { color: #facc15; }
+                .fm-samples {
+                    background: #09090b; border: 1px solid #27272a; border-radius: 10px;
+                    padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;
+                    max-height: 170px; overflow-y: auto;
+                }
+                .fm-samples-hdr {
+                    font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.9px;
+                    color: #a1a1aa; font-weight: 800;
+                }
+                .fm-sample-item { font-size: 0.78rem; color: #e4e4e7; display: flex; gap: 6px; align-items: baseline; }
+                .fm-sample-date { font-family: monospace; font-size: 0.7rem; color: #71717a; flex-shrink: 0; }
+                .fm-safety {
+                    font-size: 0.76rem; color: #a1a1aa; background: rgba(250, 204, 21, 0.08);
+                    border: 1px solid rgba(250, 204, 21, 0.28); border-radius: 10px; padding: 10px 12px;
+                    line-height: 1.4;
+                }
+                .fm-actions { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 2px; }
+                .fm-btn {
+                    width: 100%; min-height: 46px; padding: 12px 16px; border-radius: 30px;
+                    font-size: 0.76rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1.4px;
+                    cursor: pointer; transition: 0.2s; background: transparent;
+                    border: 1px solid #3f3f46; color: #e4e4e7;
+                }
+                .fm-btn:hover:not(:disabled) { transform: translateY(-1px); }
+                .fm-btn:disabled { opacity: 0.55; cursor: wait; }
+                .fm-btn-primary {
+                    background: rgba(34, 197, 94, 0.14); border-color: #22c55e; color: #22c55e;
+                }
+                .fm-btn-primary:hover:not(:disabled) { background: #22c55e; color: #000; }
+                .fm-btn-secondary {
+                    background: rgba(59, 130, 246, 0.12); border-color: #3b82f6; color: #60a5fa;
+                }
+                .fm-btn-secondary:hover:not(:disabled) { background: #3b82f6; color: #fff; }
+                .fm-btn-warn {
+                    background: rgba(250, 204, 21, 0.1); border-color: #facc15; color: #facc15;
+                }
+                .fm-btn-warn:hover:not(:disabled) { background: #facc15; color: #000; }
+                .fm-btn-cancel:hover:not(:disabled) { background: #27272a; color: #fff; border-color: #71717a; }
+            `;
+            document.head.appendChild(style);
+        }
+
+        let modal = document.getElementById('frogMergeModal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'frogMergeModal';
+            modal.setAttribute('role', 'dialog');
+            modal.setAttribute('aria-modal', 'true');
+            modal.innerHTML = `<div class="fm-box" id="frogMergeModalBox"></div>`;
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) closeMergePreview();
+            });
+            document.body.appendChild(modal);
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && modal.style.display === 'flex') {
+                    closeMergePreview();
+                }
+            });
+        }
+        return modal;
+    }
+
+    function closeMergePreview() {
+        const modal = typeof document !== 'undefined' ? document.getElementById('frogMergeModal') : null;
+        if (modal) modal.style.display = 'none';
+        activeMergeContext = null;
+    }
+
+    function renderSamplesBlock(title, items, badgeClass) {
+        if (!items || items.length === 0) return '';
+        const shown = items.slice(0, 6);
+        const extra = items.length - shown.length;
+        return `
+            <div class="fm-samples">
+                <div class="fm-samples-hdr ${badgeClass}">${escapeHtml(title)}</div>
+                ${shown.map(item => `
+                    <div class="fm-sample-item">
+                        <span class="fm-sample-date">${escapeHtml(item.date)}</span>
+                        <span>${item.isFrog ? '🐸 ' : ''}${escapeHtml(item.text)}</span>
+                    </div>
+                `).join('')}
+                ${extra > 0 ? `<div style="font-size:0.72rem; color:#71717a;">+${extra} more task${extra === 1 ? '' : 's'}</div>` : ''}
+            </div>
+        `;
+    }
+
+    function openMergePreview(opts) {
+        const modal = ensureModalInjected();
+        if (!modal) return;
+
+        const {
+            localState,
+            incomingState,
+            incomingLabel = 'Cloud Save',
+            mode = 'cloud', // 'cloud' | 'json'
+            localTimestamp = localState && localState.lastUpdated,
+            incomingTimestamp = incomingState && (incomingState._timestamp || incomingState.lastUpdated),
+            onApply
+        } = opts;
+
+        const { merged, summary } = mergeStates(localState, incomingState);
+        const cleanIncoming = sanitizeState(incomingState);
+        activeMergeContext = { merged, cleanIncoming, summary, onApply };
+
+        const rows = [];
+        if (summary.tasksAddedFromIncoming || summary.tasksKeptFromLocal || summary.tasksCompletedSynced) {
+            const parts = [];
+            if (summary.tasksAddedFromIncoming) parts.push(`<span class="fm-green">+${summary.tasksAddedFromIncoming} from ${escapeHtml(incomingLabel)}</span>`);
+            if (summary.tasksKeptFromLocal) parts.push(`<span class="fm-blue">${summary.tasksKeptFromLocal} kept from This Device</span>`);
+            if (summary.tasksCompletedSynced) parts.push(`<span class="fm-yellow">${summary.tasksCompletedSynced} check-off${summary.tasksCompletedSynced === 1 ? '' : 's'} synced</span>`);
+            rows.push({ label: 'Daily Tasks', html: parts.join(' · ') });
+        }
+        if (summary.backlogAddedFromIncoming || summary.backlogKeptFromLocal) {
+            const parts = [];
+            if (summary.backlogAddedFromIncoming) parts.push(`<span class="fm-green">+${summary.backlogAddedFromIncoming} incoming</span>`);
+            if (summary.backlogKeptFromLocal) parts.push(`<span class="fm-blue">${summary.backlogKeptFromLocal} local kept</span>`);
+            rows.push({ label: 'Backlog', html: parts.join(' · ') });
+        }
+        if (summary.goalsAddedFromIncoming || summary.goalsKeptFromLocal || summary.milestonesAddedFromIncoming) {
+            const parts = [];
+            if (summary.goalsAddedFromIncoming) parts.push(`<span class="fm-green">+${summary.goalsAddedFromIncoming} goal${summary.goalsAddedFromIncoming === 1 ? '' : 's'}</span>`);
+            if (summary.milestonesAddedFromIncoming) parts.push(`<span class="fm-green">+${summary.milestonesAddedFromIncoming} milestone${summary.milestonesAddedFromIncoming === 1 ? '' : 's'}</span>`);
+            if (summary.goalsKeptFromLocal) parts.push(`<span class="fm-blue">${summary.goalsKeptFromLocal} local kept</span>`);
+            rows.push({ label: 'Goals', html: parts.join(' · ') });
+        }
+        if (summary.habitsAddedFromIncoming || summary.habitLogsAddedFromIncoming || summary.habitLogsKeptFromLocal) {
+            const parts = [];
+            if (summary.habitsAddedFromIncoming) parts.push(`<span class="fm-green">+${summary.habitsAddedFromIncoming} habit${summary.habitsAddedFromIncoming === 1 ? '' : 's'}</span>`);
+            if (summary.habitLogsAddedFromIncoming) parts.push(`<span class="fm-green">+${summary.habitLogsAddedFromIncoming} day log${summary.habitLogsAddedFromIncoming === 1 ? '' : 's'}</span>`);
+            if (summary.habitLogsKeptFromLocal) parts.push(`<span class="fm-blue">${summary.habitLogsKeptFromLocal} local log${summary.habitLogsKeptFromLocal === 1 ? '' : 's'} kept</span>`);
+            rows.push({ label: 'Habits', html: parts.join(' · ') });
+        }
+        if (summary.flashcardsAddedFromIncoming || summary.flashcardsKeptFromLocal || summary.studyDaysAdded) {
+            const parts = [];
+            if (summary.flashcardsAddedFromIncoming) parts.push(`<span class="fm-green">+${summary.flashcardsAddedFromIncoming} card${summary.flashcardsAddedFromIncoming === 1 ? '' : 's'}</span>`);
+            if (summary.studyDaysAdded) parts.push(`<span class="fm-green">+${summary.studyDaysAdded} study day${summary.studyDaysAdded === 1 ? '' : 's'}</span>`);
+            if (summary.flashcardsKeptFromLocal) parts.push(`<span class="fm-blue">${summary.flashcardsKeptFromLocal} local kept</span>`);
+            rows.push({ label: 'Flashcards', html: parts.join(' · ') });
+        }
+        if (summary.mileageAddedFromIncoming || summary.mileageKeptFromLocal) {
+            const parts = [];
+            if (summary.mileageAddedFromIncoming) parts.push(`<span class="fm-green">+${summary.mileageAddedFromIncoming} trip${summary.mileageAddedFromIncoming === 1 ? '' : 's'}</span>`);
+            if (summary.mileageKeptFromLocal) parts.push(`<span class="fm-blue">${summary.mileageKeptFromLocal} local kept</span>`);
+            rows.push({ label: 'Mileage', html: parts.join(' · ') });
+        }
+        if (summary.notesMerged) {
+            rows.push({ label: 'Notes', html: `<span class="fm-yellow">${summary.notesMerged} note${summary.notesMerged === 1 ? '' : 's'} combined</span>` });
+        }
+
+        const summaryHtml = rows.length > 0
+            ? rows.map(r => `<div class="fm-row"><span class="fm-row-lbl">${escapeHtml(r.label)}</span><span class="fm-row-val">${r.html}</span></div>`).join('')
+            : `<div style="color:#22c55e; font-weight:700; text-align:center; padding:6px 0;">✓ Already in sync — no new differences found!</div>`;
+
+        const titleText = mode === 'json'
+            ? `🔀 Import Save: ${incomingLabel}`
+            : `🔀 Merge Preview (Cloud ↔ This Device)`;
+
+        const subText = mode === 'json'
+            ? 'Choose Merge to combine this backup file with your current data without losing anything, or Replace to overwrite your local save.'
+            : 'Nothing is overwritten. Tasks and logs from both devices are kept and duplicates are skipped.';
+
+        const buttonsHtml = mode === 'json'
+            ? `
+                <button type="button" class="fm-btn fm-btn-primary" data-fm-action="merge-local">Merge into Current Save</button>
+                <button type="button" class="fm-btn fm-btn-warn" data-fm-action="replace-local">Replace Current Save</button>
+                <button type="button" class="fm-btn fm-btn-cancel" data-fm-action="cancel">Cancel</button>
+            `
+            : `
+                <button type="button" class="fm-btn fm-btn-primary" data-fm-action="merge-upload">Merge &amp; Upload to Cloud</button>
+                <button type="button" class="fm-btn fm-btn-secondary" data-fm-action="merge-local">Merge Locally Only</button>
+                <button type="button" class="fm-btn fm-btn-cancel" data-fm-action="cancel">Cancel</button>
+            `;
+
+        const box = document.getElementById('frogMergeModalBox');
+        box.innerHTML = `
+            <button type="button" class="fm-close" aria-label="Close merge preview" data-fm-action="cancel">✕</button>
+            <h3 class="fm-title">${escapeHtml(titleText)}</h3>
+            <p class="fm-sub">${escapeHtml(subText)}</p>
+            <div class="fm-meta-row">
+                <span class="fm-pill">This Device: ${escapeHtml(formatShortTime(localTimestamp))}</span>
+                <span class="fm-pill">${escapeHtml(incomingLabel)}: ${escapeHtml(formatShortTime(incomingTimestamp))}</span>
+            </div>
+            <div class="fm-summary-card">${summaryHtml}</div>
+            ${renderSamplesBlock(`Bringing in from ${incomingLabel}`, summary.incomingTaskSamples, 'fm-green')}
+            ${renderSamplesBlock('Keeping from This Device', summary.localOnlyTaskSamples, 'fm-blue')}
+            <div class="fm-safety">🛡️ A local safety snapshot is automatically saved in <strong>Data</strong> before applying changes.</div>
+            <div class="fm-actions">${buttonsHtml}</div>
+        `;
+
+        box.querySelectorAll('[data-fm-action]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const action = btn.getAttribute('data-fm-action');
+                if (action === 'cancel') {
+                    closeMergePreview();
+                    return;
+                }
+                if (!activeMergeContext || typeof activeMergeContext.onApply !== 'function') {
+                    closeMergePreview();
+                    return;
+                }
+                const allBtns = box.querySelectorAll('button');
+                allBtns.forEach(b => { b.disabled = true; });
+                const origLabel = btn.innerText;
+                btn.innerText = action === 'merge-upload' ? 'Merging & Uploading...' : 'Applying...';
+                try {
+                    const ctx = activeMergeContext;
+                    const chosenState = action === 'replace-local' ? ctx.cleanIncoming : ctx.merged;
+                    await ctx.onApply(action, chosenState, ctx.summary);
+                    closeMergePreview();
+                } catch (err) {
+                    allBtns.forEach(b => { b.disabled = false; });
+                    btn.innerText = origLabel;
+                }
+            });
+        });
+
+        modal.style.display = 'flex';
+    }
+
+    return {
+        SYNC_META_KEYS,
+        sanitizeState,
+        mergeStates,
+        openMergePreview,
+        closeMergePreview,
+        escapeHtml
+    };
+});

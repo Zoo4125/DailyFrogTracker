@@ -339,6 +339,7 @@
 
         window.dispatchEvent(new Event('firebase-ready'));
     </script>
+    <script src="sync-merge.js"></script>
 </head>
 <body>
 
@@ -413,9 +414,11 @@
         </div>
 
         <div class="action-row">
+            <button class="tool-btn" style="border-color: var(--purple); color: var(--purple);" onclick="cloudSync('merge')">🔀 Merge with Cloud</button>
             <button class="tool-btn" style="border-color: var(--primary); color: var(--primary);" onclick="cloudSync('download')">Manual Download</button>
             <button class="tool-btn" style="border-color: var(--success); color: var(--success);" onclick="cloudSync('upload')">Manual Upload</button>
-            <button class="tool-btn" style="border-color: var(--frog); color: var(--frog);" onclick="sendRemoteSignal()">Signal Remote Upload</button>
+            <button class="tool-btn" style="border-color: var(--purple); color: var(--purple);" onclick="sendRemoteSignal('merge')">📡 Signal Remote &amp; Merge</button>
+            <button class="tool-btn" style="border-color: var(--frog); color: var(--frog);" onclick="sendRemoteSignal('download')">Signal Remote Upload</button>
         </div>
 
         <details class="clean-details">
@@ -462,6 +465,7 @@
     let inspectedJsonString = '';
     let firebaseInitialized = false;
     let isWaitingForRemote = false;
+    let remoteSignalMode = 'download';
     let activeRequestId = null;
     let signalTimeout = null;
     let isFirstSignalSnapshot = true;
@@ -507,10 +511,708 @@
         return false;
     }
 
+    function escapeHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     function computeStats(dataObj) {
         const obj = dataObj || {};
         const daily = obj.dailyData || {};
         let daysLogged = 0;
         let frogsEaten = 0;
+        let tasksCount = 0;
         Object.values(daily).forEach(d => {
-            if (!d)
+            if (!d || typeof d !== 'object') return;
+            let habits = d.habits || [];
+            if (!Array.isArray(habits)) habits = Object.values(habits);
+            habits = habits.filter(h => h && typeof h === 'object');
+            if (habits.length > 0 || d.isDayOff) daysLogged += 1;
+            tasksCount += habits.length;
+            habits.forEach(h => {
+                if (h.isFrog && h.done) frogsEaten += 1;
+            });
+        });
+
+        const goalsCount = Array.isArray(obj.longTermGoals) ? obj.longTermGoals.length : 0;
+        const habitsCount = Array.isArray(obj.lifeHabits) ? obj.lifeHabits.length : 0;
+        const flashcardsCount = Array.isArray(obj.flashcards) ? obj.flashcards.length : 0;
+        const mileageCount = Array.isArray(obj.mileage) ? obj.mileage.length : 0;
+        const backlogCount = Array.isArray(obj.backlog) ? obj.backlog.length : 0;
+
+        return {
+            daysLogged,
+            frogsEaten,
+            tasksCount,
+            goalsCount,
+            habitsCount,
+            flashcardsCount,
+            mileageCount,
+            backlogCount
+        };
+    }
+
+    function formatSizeKB(str) {
+        const bytes = new Blob([str || '']).size;
+        return bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`;
+    }
+
+    function formatDateTime(ts) {
+        if (!ts) return '--';
+        try {
+            return new Date(ts).toLocaleString(undefined, {
+                month: 'short', day: 'numeric', year: 'numeric',
+                hour: 'numeric', minute: '2-digit'
+            });
+        } catch (e) {
+            return '--';
+        }
+    }
+
+    // --- Toast, Audio & Modal Helpers ---
+    let toastTimer = null;
+    function showToast(msg, duration = 2600) {
+        const toast = document.getElementById('toast');
+        if (!toast) return;
+        toast.innerText = msg;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), duration);
+    }
+
+    function playChime() {
+        try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+            [174, 348, 522].forEach((freq) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(0, now);
+                gain.gain.linearRampToValueAtTime(0.08, now + 0.05);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 2);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(now); osc.stop(now + 2.1);
+            });
+        } catch (e) {}
+    }
+
+    function addSyncLog(msg) {
+        const list = document.getElementById('syncHistoryList');
+        if (!list) return;
+        if (list.innerHTML.includes('No actions logged yet')) list.innerHTML = '';
+        const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const item = document.createElement('div');
+        item.innerHTML = `<span style="color:var(--primary)">[${time}]</span> ${escapeHtml(msg)}`;
+        item.style.marginBottom = '6px';
+        item.style.borderBottom = '1px solid rgba(255,255,255,0.08)';
+        item.style.paddingBottom = '4px';
+        list.prepend(item);
+        if (list.children.length > 25) list.removeChild(list.lastChild);
+    }
+
+    function updateSyncStatus(msg) {
+        const el = document.getElementById('syncStatus');
+        if (el) el.innerText = `Cloud: ${msg}`;
+    }
+
+    function closeModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+    }
+
+    // --- Local Save & Snapshots ---
+    function createFullBackup(reason = 'Manual Snapshot', type = 'manual') {
+        try {
+            const current = sanitizeForFirestore(loadLocalState());
+            const list = loadBackups();
+            list.unshift({
+                id: 'bk_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                timestamp: Date.now(),
+                dateStr: new Date().toDateString(),
+                reason,
+                type,
+                data: current
+            });
+            saveBackups(list);
+            renderBackups();
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function createManualSnapshot() {
+        createFullBackup('Manual Snapshot', 'manual');
+        showToast('Snapshot saved!');
+    }
+
+    function renderLocalSummary() {
+        const local = loadLocalState();
+        const rawStr = JSON.stringify(local);
+        const stats = computeStats(local);
+
+        const sizePill = document.getElementById('localSizePill');
+        const updPill = document.getElementById('localUpdatedPill');
+        if (sizePill) sizePill.innerText = formatSizeKB(rawStr);
+        if (updPill) updPill.innerText = `Updated: ${formatDateTime(local.lastUpdated)}`;
+
+        const grid = document.getElementById('localStatsGrid');
+        if (!grid) return;
+        const boxes = [
+            { val: stats.daysLogged, lbl: 'Days Logged' },
+            { val: stats.tasksCount, lbl: 'Daily Tasks' },
+            { val: stats.frogsEaten, lbl: 'Frogs Eaten' },
+            { val: stats.goalsCount, lbl: 'Goals' },
+            { val: stats.habitsCount, lbl: 'Habits' },
+            { val: stats.flashcardsCount, lbl: 'Flashcards' },
+            { val: stats.mileageCount, lbl: 'Trips' }
+        ];
+        grid.innerHTML = boxes.map(b => `
+            <div class="stat-box">
+                <div class="stat-val">${b.val}</div>
+                <div class="stat-lbl">${b.lbl}</div>
+            </div>
+        `).join('');
+    }
+
+    function exportCurrentSave() {
+        const local = loadLocalState();
+        const json = JSON.stringify(local, null, 2);
+        const d = new Date();
+        const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+        a.download = `dailyfrog_backup_${stamp}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        showToast('Exported save file!');
+    }
+
+    function handleImportFile(input) {
+        if (!input.files || !input.files[0]) return;
+        const file = input.files[0];
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const parsed = JSON.parse(String(e.target.result || ''));
+                if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+                    throw new Error('File is not a valid Daily Frog save object.');
+                }
+                const localSnapshot = loadLocalState();
+                window.FrogSyncMerge.openMergePreview({
+                    localState: localSnapshot,
+                    incomingState: parsed,
+                    incomingLabel: file.name,
+                    mode: 'json',
+                    localTimestamp: localSnapshot.lastUpdated,
+                    incomingTimestamp: parsed.lastUpdated || file.lastModified,
+                    onApply: async (action, chosenState) => {
+                        createFullBackup(
+                            action === 'replace-local' ? 'Pre-JSON-Replace Backup' : 'Pre-JSON-Merge Backup',
+                            'safety'
+                        );
+                        const clean = sanitizeForFirestore(chosenState);
+                        clean.lastUpdated = Date.now();
+                        localStorage.setItem('discipline_v12', JSON.stringify(clean));
+                        renderLocalSummary();
+                        renderBackups();
+                        addSyncLog(action === 'replace-local'
+                            ? `Replaced local save from ${file.name}.`
+                            : `Merged ${file.name} into local save.`);
+                        showToast(action === 'replace-local'
+                            ? 'Save replaced from file!'
+                            : 'Merged file into your save!');
+                    }
+                });
+            } catch (err) {
+                showToast('Import Error: ' + err.message, 4000);
+            }
+            input.value = '';
+        };
+        reader.readAsText(file);
+    }
+
+    function openJsonInspector(title, dataObj) {
+        inspectedJsonString = JSON.stringify(dataObj || {}, null, 2);
+        document.getElementById('inspectTitle').innerText = title;
+        document.getElementById('inspectJsonBox').innerText = inspectedJsonString;
+        document.getElementById('inspectModal').style.display = 'flex';
+    }
+
+    function inspectCurrentSave() {
+        openJsonInspector('Current Local Save JSON', loadLocalState());
+    }
+
+    function copyInspectedJson() {
+        if (!inspectedJsonString) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(inspectedJsonString)
+                .then(() => showToast('JSON copied to clipboard!'))
+                .catch(() => showToast('Could not copy automatically.'));
+        } else {
+            showToast('Select and copy JSON from the box.');
+        }
+    }
+
+    function renderBackups() {
+        const list = loadBackups();
+        const pill = document.getElementById('backupCountPill');
+        if (pill) pill.innerText = `${list.length} / ${MAX_BACKUPS} Saved`;
+
+        const container = document.getElementById('backupList');
+        if (!container) return;
+
+        if (list.length === 0) {
+            container.innerHTML = `<div style="color:#71717a; text-align:center; font-size:0.85rem; padding:14px 0;">No snapshots yet. Click "+ Create Snapshot" above to save one now.</div>`;
+        } else {
+            container.innerHTML = list.map(bk => {
+                const stats = computeStats(bk.data);
+                const badgeClass = bk.type === 'manual' ? 'manual' : (bk.type === 'safety' ? 'safety' : '');
+                const badgeLabel = bk.type === 'manual' ? 'Manual' : (bk.type === 'safety' ? 'Safety' : 'Daily');
+                const safeId = escapeHtml(bk.id);
+                return `
+                    <div class="backup-row">
+                        <div class="backup-info">
+                            <div class="backup-top">
+                                <span class="backup-badge ${badgeClass}">${badgeLabel}</span>
+                                <span class="backup-date">${escapeHtml(bk.reason || 'Snapshot')}</span>
+                            </div>
+                            <div class="backup-sub">${escapeHtml(formatDateTime(bk.timestamp))} · ${stats.tasksCount} tasks · ${stats.habitsCount} habits · ${stats.flashcardsCount} cards · ${stats.mileageCount} trips</div>
+                        </div>
+                        <div class="backup-actions">
+                            <button class="icon-btn restore-btn" id="restore-btn-${safeId}" onclick="handleRestoreBackup('${safeId}')">Restore</button>
+                            <button class="icon-btn" onclick="handleMergeBackup('${safeId}')" title="Merge this snapshot into current save">🔀 Merge</button>
+                            <button class="icon-btn" onclick="handleInspectBackup('${safeId}')" title="Inspect JSON">👁️</button>
+                            <button class="icon-btn" onclick="handleDownloadBackup('${safeId}')" title="Download JSON">⬇️</button>
+                            <button class="icon-btn del-btn" id="del-btn-${safeId}" onclick="handleDeleteBackup('${safeId}')" title="Delete Snapshot">✕</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        renderLegacyMileageBackups();
+    }
+
+    function handleRestoreBackup(id) {
+        const btn = document.getElementById(`restore-btn-${id}`);
+        if (!btn) return;
+        if (btn.classList.contains('restore-confirm')) {
+            clearTimeout(restoreConfirmTimers[id]);
+            const list = loadBackups();
+            const bk = list.find(b => b.id === id);
+            if (!bk || !bk.data) return;
+            createFullBackup('Pre-Restore Safety Backup', 'safety');
+            const clean = sanitizeForFirestore(bk.data);
+            clean.lastUpdated = Date.now();
+            localStorage.setItem('discipline_v12', JSON.stringify(clean));
+            renderLocalSummary();
+            renderBackups();
+            addSyncLog(`Restored snapshot: ${bk.reason || bk.dateStr}`);
+            showToast('Backup restored! (Safety copy saved first)');
+        } else {
+            btn.classList.add('restore-confirm');
+            btn.innerText = 'Confirm?';
+            restoreConfirmTimers[id] = setTimeout(() => {
+                btn.classList.remove('restore-confirm');
+                btn.innerText = 'Restore';
+            }, 3500);
+        }
+    }
+
+    function handleMergeBackup(id) {
+        const list = loadBackups();
+        const bk = list.find(b => b.id === id);
+        if (!bk || !bk.data) return;
+        const localSnapshot = loadLocalState();
+        window.FrogSyncMerge.openMergePreview({
+            localState: localSnapshot,
+            incomingState: bk.data,
+            incomingLabel: bk.reason || 'Snapshot',
+            mode: 'json',
+            localTimestamp: localSnapshot.lastUpdated,
+            incomingTimestamp: bk.timestamp,
+            onApply: async (action, chosenState) => {
+                createFullBackup('Pre-Snapshot-Merge Safety', 'safety');
+                const clean = sanitizeForFirestore(chosenState);
+                clean.lastUpdated = Date.now();
+                localStorage.setItem('discipline_v12', JSON.stringify(clean));
+                renderLocalSummary();
+                renderBackups();
+                addSyncLog(action === 'replace-local'
+                    ? `Replaced local save with snapshot (${bk.reason || bk.dateStr}).`
+                    : `Merged snapshot (${bk.reason || bk.dateStr}) into local save.`);
+                showToast(action === 'replace-local' ? 'Snapshot restored!' : 'Snapshot merged into local save!');
+            }
+        });
+    }
+
+    function handleInspectBackup(id) {
+        const bk = loadBackups().find(b => b.id === id);
+        if (!bk) return;
+        openJsonInspector(`Snapshot: ${bk.reason || bk.dateStr}`, bk.data);
+    }
+
+    function handleDownloadBackup(id) {
+        const bk = loadBackups().find(b => b.id === id);
+        if (!bk) return;
+        const json = JSON.stringify(bk.data || {}, null, 2);
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+        a.download = `dailyfrog_snapshot_${bk.id}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        showToast('Downloaded snapshot!');
+    }
+
+    function handleDeleteBackup(id) {
+        const btn = document.getElementById(`del-btn-${id}`);
+        if (!btn) return;
+        if (btn.classList.contains('confirm')) {
+            clearTimeout(deleteConfirmTimers[id]);
+            const remaining = loadBackups().filter(b => b.id !== id);
+            localStorage.setItem(BACKUPS_KEY, JSON.stringify(remaining));
+            renderBackups();
+            showToast('Snapshot deleted.');
+        } else {
+            btn.classList.add('confirm');
+            btn.innerText = '✓';
+            deleteConfirmTimers[id] = setTimeout(() => {
+                btn.classList.remove('confirm');
+                btn.innerText = '✕';
+            }, 3000);
+        }
+    }
+
+    function renderLegacyMileageBackups() {
+        const details = document.getElementById('legacyMileageDetails');
+        const container = document.getElementById('legacyMileageList');
+        if (!details || !container) return;
+        let legacy = [];
+        try {
+            legacy = JSON.parse(localStorage.getItem('mileage_backups_v2')) || [];
+        } catch (e) { legacy = []; }
+        if (!Array.isArray(legacy) || legacy.length === 0) {
+            details.style.display = 'none';
+            return;
+        }
+        details.style.display = 'block';
+        container.innerHTML = legacy.map((bk, idx) => {
+            let tripCount = 0;
+            try {
+                const parsed = typeof bk.data === 'string' ? JSON.parse(bk.data) : bk.data;
+                tripCount = Array.isArray(parsed && parsed.mileage) ? parsed.mileage.length : 0;
+            } catch (e) {}
+            return `
+                <div class="backup-row">
+                    <div class="backup-info">
+                        <div class="backup-top">
+                            <span class="backup-badge">Mileage</span>
+                            <span class="backup-date">${escapeHtml(bk.dateStr || 'Mileage Snapshot')}</span>
+                        </div>
+                        <div class="backup-sub">${escapeHtml(formatDateTime(bk.timestamp))} · ${tripCount} trips</div>
+                    </div>
+                    <div class="backup-actions">
+                        <button class="icon-btn restore-btn" onclick="restoreLegacyMileage(${idx})">Restore Mileage Only</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function restoreLegacyMileage(idx) {
+        try {
+            const legacy = JSON.parse(localStorage.getItem('mileage_backups_v2')) || [];
+            const bk = legacy[idx];
+            if (!bk) return;
+            const parsed = typeof bk.data === 'string' ? JSON.parse(bk.data) : bk.data;
+            createFullBackup('Pre-Legacy-Mileage Restore', 'safety');
+            const local = loadLocalState();
+            if (Array.isArray(parsed.mileage)) local.mileage = parsed.mileage;
+            if (Array.isArray(parsed.favStarts)) local.favStarts = parsed.favStarts;
+            if (Array.isArray(parsed.favDests)) local.favDests = parsed.favDests;
+            if (Array.isArray(parsed.favPurps)) local.favPurps = parsed.favPurps;
+            if (parsed.mileageDefaults) local.mileageDefaults = parsed.mileageDefaults;
+            local.lastUpdated = Date.now();
+            localStorage.setItem('discipline_v12', JSON.stringify(local));
+            renderLocalSummary();
+            renderBackups();
+            showToast('Legacy mileage snapshot restored!');
+        } catch (e) {
+            showToast('Failed to restore mileage snapshot.');
+        }
+    }
+
+    // --- Firebase Cloud Sync ---
+    async function refreshCloudSummary() {
+        const strip = document.getElementById('cloudSummaryStrip');
+        if (!strip || !window.fbDb) return;
+        try {
+            const stateRef = window.fbDoc(window.fbDb, 'appData', 'masterState');
+            const docSnap = await window.fbGetDoc(stateRef);
+            if (!docSnap.exists()) {
+                strip.innerHTML = '<span>No Firebase cloud save found yet. Tap <strong>Manual Upload</strong> to create one.</span>';
+                return;
+            }
+            const raw = docSnap.data();
+            const stats = computeStats(raw);
+            const cloudTs = raw._timestamp || raw.lastUpdated;
+            strip.innerHTML = `
+                <div>Cloud Save: <strong>${escapeHtml(formatDateTime(cloudTs))}</strong></div>
+                <div>${stats.tasksCount} tasks · ${stats.habitsCount} habits · ${stats.flashcardsCount} cards · ${stats.mileageCount} trips</div>
+            `;
+        } catch (e) {
+            strip.innerHTML = `<span>Could not check cloud save: ${escapeHtml(e.message)}</span>`;
+        }
+    }
+
+    function setupRealtimeSync() {
+        if (firebaseInitialized || !window.fbDb) return;
+        firebaseInitialized = true;
+        updateSyncStatus('Connected');
+        const pulse = document.getElementById('syncPulse');
+        if (pulse) pulse.classList.add('pulsing');
+        refreshCloudSummary();
+
+        const stateRef = window.fbDoc(window.fbDb, 'appData', 'masterState');
+        const signalRef = window.fbDoc(window.fbDb, 'appData', 'syncSignal');
+
+        window.fbOnSnapshot(signalRef, async (sigSnap) => {
+            if (!sigSnap.exists()) {
+                isFirstSignalSnapshot = false;
+                return;
+            }
+            const sig = sigSnap.data();
+            const sigId = sig.signalId || '';
+
+            if (isFirstSignalSnapshot) {
+                isFirstSignalSnapshot = false;
+                const isRecentColdReq = sig.type === 'UPLOAD_REQUEST'
+                    && sig.fromDevice !== DEVICE_ID
+                    && sigId !== seenSignalId
+                    && sig.createdAt
+                    && Math.abs(Date.now() - sig.createdAt) < 120000;
+                if (!isRecentColdReq) {
+                    if (sigId) seenSignalId = sigId;
+                    return;
+                }
+            }
+
+            if (!sigId || sigId === seenSignalId) return;
+
+            if (sig.type === 'UPLOAD_REQUEST' && sig.fromDevice !== DEVICE_ID && !isWaitingForRemote) {
+                seenSignalId = sigId;
+                localStorage.setItem('frog_last_handled_signal_id', sigId);
+                addSyncLog('Signal received: uploading fresh local data...');
+                playChime();
+                document.getElementById('uploadingModal').style.display = 'flex';
+                try {
+                    const freshLocal = loadLocalState();
+                    await window.fbSetDoc(stateRef, {
+                        ...sanitizeForFirestore(freshLocal),
+                        _source: DEVICE_ID,
+                        _timestamp: Date.now()
+                    });
+                    await window.fbSetDoc(signalRef, {
+                        type: 'UPLOAD_COMPLETE',
+                        signalId: sigId + '-done',
+                        replyTo: sigId,
+                        fromDevice: DEVICE_ID,
+                        createdAt: Date.now()
+                    });
+                    addSyncLog('Uploaded local data. Requester notified.');
+                    refreshCloudSummary();
+                    setTimeout(() => {
+                        document.getElementById('uploadingModal').style.display = 'none';
+                        showToast('Data uploaded. Remote notified!');
+                    }, 1000);
+                } catch (e) {
+                    document.getElementById('uploadingModal').style.display = 'none';
+                    addSyncLog('Signal upload failed: ' + e.message);
+                    showToast('Upload failed: ' + e.message, 3500);
+                }
+            }
+
+            if (sig.type === 'UPLOAD_COMPLETE' && sig.fromDevice !== DEVICE_ID && isWaitingForRemote && sig.replyTo === activeRequestId) {
+                seenSignalId = sigId;
+                localStorage.setItem('frog_last_handled_signal_id', sigId);
+                if (signalTimeout) clearTimeout(signalTimeout);
+                isWaitingForRemote = false;
+                activeRequestId = null;
+                const nextAction = remoteSignalMode === 'merge' ? 'merge' : 'download';
+                remoteSignalMode = 'download';
+                addSyncLog(nextAction === 'merge' ? 'Remote finished uploading. Opening merge preview...' : 'Remote finished uploading. Auto-downloading...');
+                playChime();
+                await cloudSync(nextAction, true);
+            }
+        }, (err) => {
+            updateSyncStatus('Error');
+            addSyncLog('Listener error: ' + err.message);
+        });
+    }
+
+    window.addEventListener('firebase-ready', setupRealtimeSync);
+    if (window.fbDb) setupRealtimeSync();
+
+    async function cloudSync(type, isAutoFromRemote = false) {
+        if (!window.fbDb) { showToast('Firebase not ready yet.'); return; }
+        updateSyncStatus('Syncing...');
+        const stateRef = window.fbDoc(window.fbDb, 'appData', 'masterState');
+
+        try {
+            if (type === 'upload') {
+                const local = loadLocalState();
+                local.lastUpdated = Date.now();
+                localStorage.setItem('discipline_v12', JSON.stringify(local));
+                await window.fbSetDoc(stateRef, {
+                    ...sanitizeForFirestore(local),
+                    _source: DEVICE_ID,
+                    _timestamp: Date.now()
+                });
+                updateSyncStatus('Synced');
+                renderLocalSummary();
+                refreshCloudSummary();
+                addSyncLog('Manual Upload completed.');
+                showToast('Uploaded to Firebase!');
+            } else if (type === 'merge') {
+                const docSnap = await window.fbGetDoc(stateRef);
+                if (!docSnap.exists()) {
+                    updateSyncStatus('Ready');
+                    addSyncLog('No cloud data found yet.');
+                    showToast('No cloud save found yet. Use Manual Upload first.');
+                    return;
+                }
+                const localSnapshot = loadLocalState();
+                const rawCloud = docSnap.data();
+                updateSyncStatus('Merge Ready');
+
+                window.FrogSyncMerge.openMergePreview({
+                    localState: localSnapshot,
+                    incomingState: rawCloud,
+                    incomingLabel: 'Cloud Save',
+                    mode: 'cloud',
+                    localTimestamp: localSnapshot.lastUpdated,
+                    incomingTimestamp: rawCloud._timestamp || rawCloud.lastUpdated,
+                    onApply: async (action, mergedState) => {
+                        createFullBackup(isAutoFromRemote ? 'Pre-Remote-Merge Backup' : 'Pre-Merge Backup', 'safety');
+                        const clean = sanitizeForFirestore(mergedState);
+                        clean.lastUpdated = Date.now();
+                        localStorage.setItem('discipline_v12', JSON.stringify(clean));
+                        renderLocalSummary();
+                        renderBackups();
+
+                        if (action === 'merge-upload') {
+                            updateSyncStatus('Uploading Merge...');
+                            await window.fbSetDoc(stateRef, {
+                                ...sanitizeForFirestore(clean),
+                                _source: DEVICE_ID,
+                                _timestamp: Date.now()
+                            });
+                            updateSyncStatus('Synced');
+                            refreshCloudSummary();
+                            addSyncLog(isAutoFromRemote ? 'Remote Merge & Upload completed.' : 'Merge & Upload completed.');
+                            showToast('Merged & uploaded to Firebase!');
+                        } else {
+                            updateSyncStatus('Merged Locally');
+                            addSyncLog(isAutoFromRemote ? 'Remote Merge (Local Only) completed.' : 'Merge (Local Only) completed.');
+                            showToast('Merged locally! (Cloud unchanged)');
+                        }
+                    }
+                });
+            } else {
+                const docSnap = await window.fbGetDoc(stateRef);
+                if (docSnap.exists()) {
+                    createFullBackup(isAutoFromRemote ? 'Pre-Remote-Sync Backup' : 'Pre-Download Backup', 'safety');
+                    const cloudData = sanitizeForFirestore(docSnap.data());
+                    cloudData.lastUpdated = Date.now();
+                    localStorage.setItem('discipline_v12', JSON.stringify(cloudData));
+                    renderLocalSummary();
+                    renderBackups();
+                    refreshCloudSummary();
+                    updateSyncStatus('Synced');
+                    addSyncLog(isAutoFromRemote ? 'Remote Sync Download completed.' : 'Manual Download completed.');
+                    showToast(isAutoFromRemote ? 'Remote Data Synced!' : 'Downloaded Firebase Data!');
+                } else {
+                    updateSyncStatus('Ready');
+                    addSyncLog('No cloud data found yet.');
+                    showToast('No cloud data found yet.');
+                }
+            }
+        } catch (e) {
+            updateSyncStatus('Error');
+            addSyncLog('Sync Error: ' + e.message);
+            showToast('Sync Error: ' + e.message, 4000);
+        }
+    }
+
+    async function sendRemoteSignal(mode = 'download') {
+        if (!window.fbDb) { showToast('Firebase not ready yet.'); return; }
+        const signalRef = window.fbDoc(window.fbDb, 'appData', 'syncSignal');
+        const reqId = 'sig-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+
+        activeRequestId = reqId;
+        seenSignalId = reqId;
+        remoteSignalMode = mode === 'merge' ? 'merge' : 'download';
+        isWaitingForRemote = true;
+        updateSyncStatus(remoteSignalMode === 'merge' ? 'Waiting to merge...' : 'Waiting on remote...');
+        showToast(remoteSignalMode === 'merge' ? 'Merge signal sent! Waiting for other device...' : 'Signal sent! Waiting for other device...', 3000);
+        addSyncLog(remoteSignalMode === 'merge' ? 'Sent remote merge request.' : 'Sent upload request to remote.');
+
+        try {
+            await window.fbSetDoc(signalRef, {
+                type: 'UPLOAD_REQUEST',
+                signalId: reqId,
+                fromDevice: DEVICE_ID,
+                createdAt: Date.now()
+            });
+
+            if (signalTimeout) clearTimeout(signalTimeout);
+            signalTimeout = setTimeout(() => {
+                if (isWaitingForRemote) {
+                    isWaitingForRemote = false;
+                    activeRequestId = null;
+                    updateSyncStatus('Connected');
+                    showToast('Remote timed out. Make sure the app is open on the other device.', 4000);
+                    addSyncLog('Remote signal timed out.');
+                }
+            }, 45000);
+        } catch (e) {
+            isWaitingForRemote = false;
+            activeRequestId = null;
+            updateSyncStatus('Error');
+            addSyncLog('Signal error: ' + e.message);
+            showToast('Signal Error: ' + e.message);
+        }
+    }
+
+    window.addEventListener('storage', (e) => {
+        if (e.key === 'discipline_v12' || e.key === BACKUPS_KEY) {
+            renderLocalSummary();
+            renderBackups();
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeModal('inspectModal');
+            if (window.FrogSyncMerge) window.FrogSyncMerge.closeMergePreview();
+        }
+    });
+
+    renderLocalSummary();
+    renderBackups();
+</script>
+
+<script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+</script>
+</body>
+</html>

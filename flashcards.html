@@ -277,6 +277,7 @@
 
         window.dispatchEvent(new Event('firebase-ready'));
     </script>
+    <script src="sync-merge.js"></script>
 </head>
 <body>
 
@@ -289,10 +290,12 @@
         <div class="modal-close" onclick="closeModal('syncModal')">✕</div>
         <div style="color:#a1a1aa; font-size:0.95rem; margin-bottom:10px;">Firebase Cloud Sync</div>
         <div class="modal-btns">
+            <button onclick="cloudSync('merge'); closeModal('syncModal')" class="tool-btn" style="border-color: var(--purple); color: var(--purple);">🔀 Merge with Cloud</button>
             <button onclick="cloudSync('download'); closeModal('syncModal')" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Manual Download</button>
             <button onclick="cloudSync('upload'); closeModal('syncModal')" class="tool-btn" style="border-color: var(--success); color: var(--success);">Manual Upload</button>
             <hr style="width:50%; border:0; border-top:1px solid #333; margin:6px auto;">
-            <button onclick="sendRemoteSignal(); closeModal('syncModal')" class="tool-btn" style="border-color: var(--frog); color: var(--frog);">Signal Remote Upload</button>
+            <button onclick="sendRemoteSignal('merge'); closeModal('syncModal')" class="tool-btn" style="border-color: var(--purple); color: var(--purple);">📡 Signal Remote &amp; Merge</button>
+            <button onclick="sendRemoteSignal('download'); closeModal('syncModal')" class="tool-btn" style="border-color: var(--frog); color: var(--frog);">Signal Remote Upload</button>
         </div>
     </div>
 </div>
@@ -504,6 +507,7 @@
 
     let firebaseInitialized = false;
     let isWaitingForRemote = false;
+    let remoteSignalMode = 'download';
     let activeRequestId = null;
     let signalTimeout = null;
     let isFirstSignalSnapshot = true;
@@ -675,9 +679,11 @@
                 if (signalTimeout) clearTimeout(signalTimeout);
                 isWaitingForRemote = false;
                 activeRequestId = null;
-                addSyncLog("Remote finished uploading. Auto-downloading...");
+                const nextAction = remoteSignalMode === 'merge' ? 'merge' : 'download';
+                remoteSignalMode = 'download';
+                addSyncLog(nextAction === 'merge' ? "Remote finished uploading. Opening merge preview..." : "Remote finished uploading. Auto-downloading...");
                 playChime();
-                await cloudSync('download', true);
+                await cloudSync(nextAction, true);
             }
         }, (err) => {
             updateSyncStatus("Error");
@@ -706,6 +712,56 @@
                 updateSyncStatus("Synced");
                 addSyncLog("Manual Upload completed.");
                 showToast("Uploaded to Firebase!");
+            } else if (type === 'merge') {
+                const docSnap = await window.fbGetDoc(stateRef);
+                if (!docSnap.exists()) {
+                    updateSyncStatus("Ready");
+                    addSyncLog("No cloud data found yet.");
+                    showToast("No cloud save found yet. Use Manual Upload first.");
+                    return;
+                }
+                saveFlashcardData();
+                const localSnapshot = loadMasterState();
+                const rawCloud = docSnap.data();
+                updateSyncStatus("Merge Ready");
+
+                window.FrogSyncMerge.openMergePreview({
+                    localState: localSnapshot,
+                    incomingState: rawCloud,
+                    incomingLabel: 'Cloud Save',
+                    mode: 'cloud',
+                    localTimestamp: localSnapshot.lastUpdated,
+                    incomingTimestamp: rawCloud._timestamp || rawCloud.lastUpdated,
+                    onApply: async (action, mergedState) => {
+                        createFullBackup(isAutoFromRemote ? 'Pre-Remote-Merge Backup' : 'Pre-Merge Backup', 'safety');
+                        const clean = sanitizeForFirestore(mergedState);
+                        if (!Array.isArray(clean.flashcards)) clean.flashcards = [];
+                        if (!Array.isArray(clean.fcStudyDays)) clean.fcStudyDays = [];
+                        if (!clean.fcNewTracker || typeof clean.fcNewTracker !== 'object') clean.fcNewTracker = {};
+                        clean.lastUpdated = Date.now();
+                        state = clean;
+                        localStorage.setItem('discipline_v12', JSON.stringify(state));
+                        updateHeaderCounts();
+                        if (currentTab === 'review') renderNextFlashcard();
+                        else renderFcManageList();
+
+                        if (action === 'merge-upload') {
+                            updateSyncStatus("Uploading Merge...");
+                            await window.fbSetDoc(stateRef, {
+                                ...sanitizeForFirestore(state),
+                                _source: DEVICE_ID,
+                                _timestamp: Date.now()
+                            });
+                            updateSyncStatus("Synced");
+                            addSyncLog(isAutoFromRemote ? "Remote Merge & Upload completed." : "Merge & Upload completed.");
+                            showToast("Merged & uploaded to Firebase!");
+                        } else {
+                            updateSyncStatus("Merged Locally");
+                            addSyncLog(isAutoFromRemote ? "Remote Merge (Local Only) completed." : "Merge (Local Only) completed.");
+                            showToast("Merged locally! (Cloud unchanged)");
+                        }
+                    }
+                });
             } else {
                 const docSnap = await window.fbGetDoc(stateRef);
                 if (docSnap.exists()) {
@@ -741,17 +797,18 @@
         }
     }
 
-    async function sendRemoteSignal() {
+    async function sendRemoteSignal(mode = 'download') {
         if (!window.fbDb) { showToast("Firebase not ready yet."); return; }
         const signalRef = window.fbDoc(window.fbDb, "appData", "syncSignal");
         const reqId = 'sig-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
 
         activeRequestId = reqId;
         seenSignalId = reqId;
+        remoteSignalMode = mode === 'merge' ? 'merge' : 'download';
         isWaitingForRemote = true;
-        updateSyncStatus("Waiting for remote...");
-        showToast("Signal sent! Waiting for other device...", 3000);
-        addSyncLog("Sent upload request to remote.");
+        updateSyncStatus(remoteSignalMode === 'merge' ? "Waiting to merge..." : "Waiting for remote...");
+        showToast(remoteSignalMode === 'merge' ? "Merge signal sent! Waiting for other device..." : "Signal sent! Waiting for other device...", 3000);
+        addSyncLog(remoteSignalMode === 'merge' ? "Sent remote merge request." : "Sent upload request to remote.");
 
         try {
             await window.fbSetDoc(signalRef, {
