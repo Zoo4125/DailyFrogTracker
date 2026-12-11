@@ -218,10 +218,26 @@
         .move-btn:hover { opacity: 1; transform: translateX(2px); }
         .pen-btn { color: #a1a1aa; cursor: pointer; font-size: 1rem; transition: 0.2s; } .pen-btn:hover { color: #fff; }
         .routine-btn { color: #facc15; cursor: pointer; font-size: 1rem; transition: 0.2s; } .routine-btn:hover { color: #fff; transform: scale(1.1); }
+        .task-habit-badge {
+            display: inline-flex; align-items: center; gap: 5px; height: 18px; line-height: 1;
+            margin-top: 0; padding: 0 7px; border-radius: 999px; background: #111; border: 1px solid #27272a;
+            font-size: 0.64rem; font-weight: 700; color: #d4d4d8; cursor: pointer; transition: 0.16s;
+            min-width: 0; max-width: calc(100% - 74px); overflow: hidden;
+        }
+        .task-habit-badge:hover { border-color: #52525b; color: #fff; background: #18181b; }
+        .task-habit-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+        .task-habit-add {
+            display: inline-flex; align-items: center; height: 18px; line-height: 1; padding: 0 6px;
+            border-radius: 999px; background: transparent; border: 1px dashed #3f3f46; font-size: 0.62rem;
+            font-weight: 700; color: #71717a; cursor: pointer; opacity: 0; transition: 0.16s; white-space: nowrap;
+        }
+        .habit-item:hover .task-habit-add { opacity: 0.55; }
+        .task-habit-add:hover { opacity: 1 !important; color: #fff; border-color: #71717a; }
         .delete-btn { color: var(--success); opacity: 0.8; cursor: pointer; font-size: 1.1rem; transition: 0.2s; min-width: 18px; text-align: center; } .delete-btn:hover { opacity: 1; }
         .delete-btn.confirm { color: var(--danger); font-weight: bold; opacity: 1; } 
 
-        .col-selector-wrap { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; pointer-events: auto; }
+        .col-selector-wrap { display: flex; gap: 8px; justify-content: space-between; align-items: center; margin-top: 4px; min-height: 18px; pointer-events: auto; }
+        .col-sq-group { display: flex; gap: 8px; align-items: center; flex-shrink: 0; margin-left: auto; }
         .sq-btn { width: 16px; height: 16px; border: 1px solid #3f3f46; border-radius: 4px; cursor: pointer; transition: 0.2s; background: transparent; }
         .sq-btn:hover { border-color: var(--text); transform: scale(1.1); }
         .sq-btn.sq-btn-0.active { background: var(--success) !important; border-color: var(--success) !important; }
@@ -296,62 +312,108 @@
         }
         .rollover-dismiss:hover { color: #fafafa; background: rgba(255,255,255,0.06); }
 
-        .routine-form-grid {
-            display: grid;
-            grid-template-columns: 1fr 115px 118px auto;
-            gap: 8px;
-            width: 100%;
-            margin-bottom: 12px;
+        #dailyRoutineModal .sync-modal {
+            max-width: 780px; width: 94vw; max-height: 88vh; display: flex; flex-direction: column;
+            padding: 28px 26px; text-align: left;
+        }
+        .routine-editor-box {
+            width: 100%; background: #111; border: 1px solid #27272a; border-radius: 14px;
+            padding: 14px; margin-bottom: 14px; display: flex; flex-direction: column;
+            gap: 10px; box-sizing: border-box;
+        }
+        .routine-row-top {
+            display: flex; gap: 8px; align-items: center; width: 100%;
+        }
+        .routine-row-top .custom-input {
+            flex: 1; min-width: 200px; margin-bottom: 0; padding: 11px 14px; font-size: 0.9rem;
+        }
+        .routine-row-options {
+            display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100%;
+        }
+        .routine-field-label {
+            font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.7px;
+            color: #71717a; font-weight: 700; white-space: nowrap;
         }
         .routine-select {
             background: #000;
             border: 1px solid #333;
             color: #fff;
             border-radius: 10px;
-            padding: 10px 8px;
+            padding: 9px 10px;
             font-size: 0.82rem;
             outline: none;
             min-width: 0;
         }
         .routine-select:focus { border-color: var(--primary); }
+        .routine-auto-pill {
+            padding: 7px 12px; border-radius: 999px; font-size: 0.72rem; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.6px; cursor: pointer;
+            border: 1px solid #3f3f46; background: #18181b; color: #a1a1aa;
+            transition: 0.16s; white-space: nowrap;
+        }
+        .routine-auto-pill.on {
+            background: rgba(34, 197, 94, 0.16); border-color: var(--success); color: var(--success);
+        }
+        .routine-auto-pill.inline-sm { padding: 4px 9px; font-size: 0.66rem; }
+        .routine-days-picker {
+            display: none; gap: 5px; align-items: center; flex-wrap: wrap;
+        }
+        .routine-days-picker.show { display: flex; }
+        .routine-day-btn {
+            min-width: 30px; height: 30px; border-radius: 8px; border: 1px solid #3f3f46;
+            background: #09090b; color: #a1a1aa; font-size: 0.72rem; font-weight: 800;
+            cursor: pointer; transition: 0.15s;
+        }
+        .routine-day-btn.active {
+            background: rgba(59, 130, 246, 0.22); border-color: var(--primary); color: #fff;
+        }
         .routine-daily-row {
             background: #111;
-            padding: 10px 12px;
-            border-radius: 10px;
+            padding: 12px 14px;
+            border-radius: 12px;
             border: 1px solid #27272a;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 10px;
+            gap: 12px;
         }
-        .routine-row-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+        .routine-daily-row.editing { border-color: var(--primary); background: rgba(59, 130, 246, 0.08); }
+        .routine-row-main { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
+        .routine-row-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+        .routine-badges-wrap { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-left: 18px; }
+        .routine-row-actions { display: flex; gap: 11px; align-items: center; flex-shrink: 0; }
         .routine-prio-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
         .routine-sched-badge {
             font-size: 0.68rem;
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.5px;
-            padding: 3px 7px;
+            padding: 3px 8px;
             border-radius: 6px;
             background: #18181b;
             border: 1px solid #3f3f46;
             color: #a1a1aa;
             white-space: nowrap;
         }
-        .routine-auto-toggle {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            width: 100%;
-            margin-top: 12px;
-            font-size: 0.8rem;
-            color: #a1a1aa;
-            cursor: pointer;
-            text-align: left;
+        .routine-habit-tag {
+            display: inline-flex; align-items: center; gap: 5px; font-size: 0.68rem;
+            font-weight: 700; padding: 3px 8px; border-radius: 999px;
+            background: rgba(255, 255, 255, 0.04); border: 1px solid #3f3f46; color: #e4e4e7;
+            white-space: nowrap; max-width: 240px; overflow: hidden; text-overflow: ellipsis;
         }
-        @media (max-width: 560px) {
-            .routine-form-grid { grid-template-columns: 1fr 1fr; }
-            #newDailyRoutineText { grid-column: 1 / -1; }
+        .routine-edit-btn { color: #a1a1aa; cursor: pointer; font-size: 0.95rem; transition: 0.16s; }
+        .routine-edit-btn:hover { color: #fff; transform: scale(1.1); }
+        .routine-footer-row {
+            display: flex; gap: 10px; align-items: center; justify-content: space-between;
+            margin-top: 12px; flex-wrap: wrap;
+        }
+        .routine-footer-note { font-size: 0.76rem; color: #71717a; }
+        @media (max-width: 640px) {
+            #dailyRoutineModal .sync-modal { padding: 20px 16px; width: 96vw; }
+            .routine-row-top { flex-wrap: wrap; }
+            #newDailyRoutineText { flex: 1 1 100%; min-width: 0; }
+            .routine-daily-row { flex-wrap: wrap; }
+            .routine-badges-wrap { padding-left: 0; }
             .rollover-actions { width: 100%; justify-content: flex-start; }
         }
 
@@ -583,30 +645,72 @@
 </div>
 
 <div id="dailyRoutineModal" class="modal-overlay" onclick="if(event.target===this) closeDailyRoutineModal()">
-    <div class="sync-modal" style="max-width: 480px; max-height: 84vh; display:flex; flex-direction:column;">
+    <div class="sync-modal">
         <div class="modal-close" onclick="closeDailyRoutineModal()">✕</div>
-        <div class="modal-title" style="font-size: 1.5rem;">🔁 Recurring Baseline Tasks</div>
-        <div class="modal-text" style="margin-bottom: 12px;">Baseline tasks you can load in 1 click (or auto-load on new days).</div>
-        <div class="routine-form-grid">
-            <input type="text" id="newDailyRoutineText" class="custom-input" placeholder="New recurring task..." style="margin-bottom:0;" onkeypress="if(event.key==='Enter') addDailyRoutineItem()">
-            <select id="newDailyRoutineCol" class="routine-select" aria-label="Priority">
-                <option value="0">P1 (Green)</option>
-                <option value="1" selected>P2 (Yellow)</option>
-                <option value="2">P3 (Red)</option>
-            </select>
-            <select id="newDailyRoutineDays" class="routine-select" aria-label="Schedule">
-                <option value="daily">Every Day</option>
-                <option value="weekdays">Weekdays</option>
-                <option value="weekends">Weekends</option>
-            </select>
-            <button type="button" onclick="addDailyRoutineItem()" class="confirm-btn" style="margin-top:0; padding: 10px 14px;">Add</button>
+        <div class="modal-title" style="font-size: 1.55rem; margin-bottom: 4px;">🔁 Recurring Baseline Tasks</div>
+        <div class="modal-text" style="margin-bottom: 14px; text-align: left;">Build baseline tasks, choose which ones auto-load for Today, and optionally link a Habit Chart to stamp automatically on completion.</div>
+
+        <div id="routineEditorBox" class="routine-editor-box">
+            <div class="routine-row-top">
+                <input type="text" id="newDailyRoutineText" class="custom-input" placeholder="e.g. Read 20 Pages, Stretch, Take Creatine..." onkeypress="if(event.key==='Enter') saveDailyRoutineItem()">
+                <select id="newDailyRoutineCol" class="routine-select" aria-label="Priority">
+                    <option value="0">P1 (Green)</option>
+                    <option value="1" selected>P2 (Yellow)</option>
+                    <option value="2">P3 (Red)</option>
+                </select>
+                <button type="button" id="saveDailyRoutineBtn" onclick="saveDailyRoutineItem()" class="confirm-btn" style="margin-top:0; padding: 10px 18px; white-space: nowrap;">+ Add</button>
+                <button type="button" id="cancelEditRoutineBtn" onclick="cancelEditDailyRoutine()" class="tool-btn" style="display:none; width:auto; margin:0; padding: 10px 12px;">Cancel</button>
+            </div>
+            <div class="routine-row-options">
+                <span class="routine-field-label">When:</span>
+                <select id="newDailyRoutineDays" class="routine-select" aria-label="Schedule" onchange="setEditorScheduleMode(this.value)">
+                    <option value="daily">Every Day</option>
+                    <option value="weekdays">Weekdays</option>
+                    <option value="weekends">Weekends</option>
+                    <option value="custom">Custom Days</option>
+                </select>
+                <div id="routineCustomDaysPicker" class="routine-days-picker">
+                    <button type="button" class="routine-day-btn" data-dow="0" onclick="toggleEditorCustomDay(0)">S</button>
+                    <button type="button" class="routine-day-btn active" data-dow="1" onclick="toggleEditorCustomDay(1)">M</button>
+                    <button type="button" class="routine-day-btn active" data-dow="2" onclick="toggleEditorCustomDay(2)">T</button>
+                    <button type="button" class="routine-day-btn active" data-dow="3" onclick="toggleEditorCustomDay(3)">W</button>
+                    <button type="button" class="routine-day-btn active" data-dow="4" onclick="toggleEditorCustomDay(4)">T</button>
+                    <button type="button" class="routine-day-btn active" data-dow="5" onclick="toggleEditorCustomDay(5)">F</button>
+                    <button type="button" class="routine-day-btn" data-dow="6" onclick="toggleEditorCustomDay(6)">S</button>
+                </div>
+                <button type="button" id="newRoutineAutoBtn" class="routine-auto-pill on" onclick="toggleEditorAutoLoad()">⚡ Auto-Load: ON</button>
+                <span class="routine-field-label">Habit Log:</span>
+                <select id="newDailyRoutineHabit" class="routine-select" style="flex:1; min-width: 150px;" aria-label="Auto-Log Habit Chart" onchange="onRoutineHabitChange()">
+                    <option value="">No Habit Chart</option>
+                </select>
+                <select id="newDailyRoutineVar" class="routine-select" style="display:none; min-width: 130px;" aria-label="Habit Variation"></select>
+            </div>
         </div>
-        <div id="dailyRoutineList" style="width:100%; display:flex; flex-direction:column; gap:8px; overflow-y:auto; flex:1; text-align:left;"></div>
-        <label class="routine-auto-toggle">
-            <input type="checkbox" id="autoLoadRoutineToggle" onchange="toggleAutoLoadRoutine(this.checked)">
-            <span>Auto-load matching tasks when starting an empty day</span>
-        </label>
-        <button type="button" class="confirm-btn" style="width:100%; margin-top:10px;" onclick="applyDailyRoutineToViewingDay()">⚡ Load Routine Into This Day</button>
+
+        <div id="dailyRoutineList" style="width:100%; display:flex; flex-direction:column; gap:8px; overflow-y:auto; flex:1; text-align:left; min-height: 120px;"></div>
+
+        <div class="routine-footer-row">
+            <span class="routine-footer-note">Tasks with <strong>⚡ Auto-Load: ON</strong> load once automatically when opening Today (unless Day Off).</span>
+            <button type="button" class="confirm-btn" style="margin-top:0; padding: 10px 18px; white-space: nowrap;" onclick="applyDailyRoutineToViewingDay()">⚡ Load Matching Tasks Into This Day</button>
+        </div>
+    </div>
+</div>
+
+<div id="taskHabitLinkModal" class="modal-overlay" onclick="if(event.target===this) closeTaskHabitLinkModal()">
+    <div class="sync-modal" style="max-width: 430px; text-align: left;">
+        <div class="modal-close" onclick="closeTaskHabitLinkModal()">✕</div>
+        <div class="modal-title" style="font-size: 1.35rem; margin-bottom: 4px;">🟩 Auto-Log Habit Chart</div>
+        <div id="taskLinkSubtitle" class="modal-text" style="text-align: left; margin-bottom: 14px;">Choose which Habit Chart to stamp when this task is checked off.</div>
+        <div style="display:flex; flex-direction:column; gap:10px; width:100%;">
+            <select id="taskLinkHabitSelect" class="routine-select" style="width:100%;" onchange="onTaskLinkHabitChange()">
+                <option value="">No Habit Chart</option>
+            </select>
+            <select id="taskLinkVarSelect" class="routine-select" style="width:100%; display:none;"></select>
+            <div style="display:flex; gap:10px; margin-top:6px;">
+                <button type="button" class="confirm-btn" style="flex:1; margin-top:0;" onclick="saveTaskHabitLink()">Save Link</button>
+                <button type="button" class="tool-btn" style="width:auto; margin:0; padding: 10px 16px;" onclick="clearTaskHabitLink()">Unlink</button>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -1284,20 +1388,106 @@
         if (banner) banner.style.display = 'none';
     }
 
-    // --- Recurring Baseline Tasks ---
+    // --- Recurring Baseline Tasks & Habit Chart Auto-Logging ---
+    const ROUTINE_DOW_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    let editingRoutineId = null;
+    let editorAutoLoad = true;
+    let editorCustomDays = [1, 2, 3, 4, 5];
+    let activeLinkTaskId = null;
+
+    function getFreshLifeHabits() {
+        try {
+            const raw = JSON.parse(localStorage.getItem('discipline_v12'));
+            if (raw && Array.isArray(raw.lifeHabits)) {
+                return raw.lifeHabits.filter(h => h && typeof h === 'object');
+            }
+        } catch (e) {}
+        return Array.isArray(state.lifeHabits) ? state.lifeHabits.filter(h => h && typeof h === 'object') : [];
+    }
+
+    function getHabitDisplayColor(habit, variationId) {
+        if (!habit) return '#22c55e';
+        if (variationId && Array.isArray(habit.variations)) {
+            const v = habit.variations.find(item => String(item.id) === String(variationId));
+            if (v && v.color) return v.color;
+        }
+        return (habit.colors && (habit.colors[0] || habit.colors[1])) || '#22c55e';
+    }
+
+    function getHabitOptionListHtml(selectedHabitId) {
+        const habits = getFreshLifeHabits();
+        const selStr = selectedHabitId !== undefined && selectedHabitId !== null ? String(selectedHabitId) : '';
+        let html = '<option value="">No Habit Chart</option>';
+        const activeList = habits.filter(h => h.category !== 'shelved');
+        const shelvedList = habits.filter(h => h.category === 'shelved');
+        activeList.forEach(h => {
+            const idStr = String(h.id);
+            html += `<option value="${escapeGoalHtml(idStr)}" ${idStr === selStr ? 'selected' : ''}>${escapeGoalHtml(h.name || 'Habit')}</option>`;
+        });
+        shelvedList.forEach(h => {
+            const idStr = String(h.id);
+            html += `<option value="${escapeGoalHtml(idStr)}" ${idStr === selStr ? 'selected' : ''}>${escapeGoalHtml(h.name || 'Habit')} (Shelved)</option>`;
+        });
+        return html;
+    }
+
+    function populateVariationSelect(selectEl, habitId, selectedVarId) {
+        if (!selectEl) return;
+        const habits = getFreshLifeHabits();
+        const habit = habitId ? habits.find(h => String(h.id) === String(habitId)) : null;
+        if (!habit || !Array.isArray(habit.variations) || habit.variations.length === 0) {
+            selectEl.style.display = 'none';
+            selectEl.innerHTML = '';
+            selectEl.value = '';
+            return;
+        }
+        const selVar = selectedVarId ? String(selectedVarId) : '';
+        let html = '<option value="">Default Variation</option>';
+        habit.variations.forEach(v => {
+            const vId = String(v.id);
+            html += `<option value="${escapeGoalHtml(vId)}" ${vId === selVar ? 'selected' : ''}>${escapeGoalHtml(v.name || 'Variation')}</option>`;
+        });
+        selectEl.innerHTML = html;
+        selectEl.value = selVar && habit.variations.some(v => String(v.id) === selVar) ? selVar : '';
+        selectEl.style.display = 'block';
+    }
+
     function normalizeDailyRoutineItems() {
         if (!Array.isArray(state.dailyRoutine)) state.dailyRoutine = [];
+        const legacyAutoDefault = Boolean(state.ui && state.ui.autoLoadRoutine);
         state.dailyRoutine = state.dailyRoutine
             .filter(item => item !== null && item !== undefined)
             .map((item, idx) => {
                 if (typeof item === 'string') {
-                    return { id: 'rt-legacy-' + idx, text: item.trim(), col: 1, days: 'daily' };
+                    return {
+                        id: 'rt-legacy-' + idx,
+                        text: item.trim(),
+                        col: 1,
+                        days: 'daily',
+                        customDays: [],
+                        autoLoad: legacyAutoDefault,
+                        linkedHabitId: null,
+                        linkedVariationId: null
+                    };
                 }
+                const days = ['daily', 'weekdays', 'weekends', 'custom'].includes(item.days) ? item.days : 'daily';
+                let customDays = Array.isArray(item.customDays)
+                    ? Array.from(new Set(item.customDays.map(n => Number(n)).filter(n => Number.isInteger(n) && n >= 0 && n <= 6))).sort((a, b) => a - b)
+                    : [];
+                if (days === 'custom' && customDays.length === 0) customDays = [1, 2, 3, 4, 5];
+                const linkedHabitId = item.linkedHabitId !== undefined && item.linkedHabitId !== null && String(item.linkedHabitId) !== ''
+                    ? item.linkedHabitId
+                    : null;
+                const linkedVariationId = linkedHabitId && item.linkedVariationId ? String(item.linkedVariationId) : null;
                 return {
-                    id: item.id || ('rt-' + Date.now() + '-' + idx),
+                    id: String(item.id || ('rt-' + Date.now() + '-' + idx)),
                     text: String(item.text || '').trim(),
                     col: [0, 1, 2].includes(Number(item.col)) ? Number(item.col) : 1,
-                    days: ['daily', 'weekdays', 'weekends'].includes(item.days) ? item.days : 'daily'
+                    days,
+                    customDays,
+                    autoLoad: item.autoLoad !== undefined ? Boolean(item.autoLoad) : legacyAutoDefault,
+                    linkedHabitId,
+                    linkedVariationId
                 };
             })
             .filter(item => item.text.length > 0);
@@ -1308,11 +1498,119 @@
         const dow = dateObj.getDay();
         if (item.days === 'weekdays') return dow >= 1 && dow <= 5;
         if (item.days === 'weekends') return dow === 0 || dow === 6;
+        if (item.days === 'custom') return Array.isArray(item.customDays) && item.customDays.includes(dow);
         return true;
+    }
+
+    function formatRoutineSchedule(item) {
+        if (item.days === 'weekdays') return 'Weekdays';
+        if (item.days === 'weekends') return 'Weekends';
+        if (item.days === 'custom') {
+            const list = Array.isArray(item.customDays) ? item.customDays : [];
+            return list.length > 0 ? list.map(d => ROUTINE_DOW_NAMES[d] || '').filter(Boolean).join(' · ') : 'Custom';
+        }
+        return 'Every Day';
+    }
+
+    function syncRoutineEditorControls() {
+        const autoBtn = document.getElementById('newRoutineAutoBtn');
+        if (autoBtn) {
+            autoBtn.classList.toggle('on', editorAutoLoad);
+            autoBtn.innerText = editorAutoLoad ? '⚡ Auto-Load: ON' : '✋ Manual Only';
+        }
+        const daysSel = document.getElementById('newDailyRoutineDays');
+        const picker = document.getElementById('routineCustomDaysPicker');
+        const isCustom = daysSel && daysSel.value === 'custom';
+        if (picker) picker.classList.toggle('show', Boolean(isCustom));
+        document.querySelectorAll('#routineCustomDaysPicker .routine-day-btn').forEach(btn => {
+            const dow = Number(btn.dataset.dow);
+            btn.classList.toggle('active', editorCustomDays.includes(dow));
+        });
+        const saveBtn = document.getElementById('saveDailyRoutineBtn');
+        const cancelBtn = document.getElementById('cancelEditRoutineBtn');
+        if (saveBtn) saveBtn.innerText = editingRoutineId ? 'Save Changes' : '+ Add';
+        if (cancelBtn) cancelBtn.style.display = editingRoutineId ? 'inline-flex' : 'none';
+    }
+
+    function resetRoutineEditorForm() {
+        editingRoutineId = null;
+        editorAutoLoad = true;
+        editorCustomDays = [1, 2, 3, 4, 5];
+        const inp = document.getElementById('newDailyRoutineText');
+        const colSel = document.getElementById('newDailyRoutineCol');
+        const daysSel = document.getElementById('newDailyRoutineDays');
+        const habitSel = document.getElementById('newDailyRoutineHabit');
+        const varSel = document.getElementById('newDailyRoutineVar');
+        if (inp) inp.value = '';
+        if (colSel) colSel.value = '1';
+        if (daysSel) daysSel.value = 'daily';
+        if (habitSel) habitSel.innerHTML = getHabitOptionListHtml('');
+        populateVariationSelect(varSel, '', '');
+        syncRoutineEditorControls();
+    }
+
+    function toggleEditorAutoLoad() {
+        editorAutoLoad = !editorAutoLoad;
+        syncRoutineEditorControls();
+    }
+
+    function setEditorScheduleMode(val) {
+        if (val === 'custom' && editorCustomDays.length === 0) editorCustomDays = [1, 2, 3, 4, 5];
+        syncRoutineEditorControls();
+    }
+
+    function toggleEditorCustomDay(dow) {
+        if (editorCustomDays.includes(dow)) {
+            if (editorCustomDays.length <= 1) {
+                showToast('Select at least 1 day.');
+                return;
+            }
+            editorCustomDays = editorCustomDays.filter(d => d !== dow);
+        } else {
+            editorCustomDays = [...editorCustomDays, dow].sort((a, b) => a - b);
+        }
+        syncRoutineEditorControls();
+    }
+
+    function onRoutineHabitChange() {
+        const habitSel = document.getElementById('newDailyRoutineHabit');
+        const varSel = document.getElementById('newDailyRoutineVar');
+        populateVariationSelect(varSel, habitSel ? habitSel.value : '', '');
+    }
+
+    function startEditDailyRoutine(id) {
+        normalizeDailyRoutineItems();
+        const item = state.dailyRoutine.find(r => String(r.id) === String(id));
+        if (!item) return;
+
+        editingRoutineId = String(item.id);
+        editorAutoLoad = Boolean(item.autoLoad);
+        editorCustomDays = Array.isArray(item.customDays) && item.customDays.length > 0 ? [...item.customDays] : [1, 2, 3, 4, 5];
+
+        const inp = document.getElementById('newDailyRoutineText');
+        const colSel = document.getElementById('newDailyRoutineCol');
+        const daysSel = document.getElementById('newDailyRoutineDays');
+        const habitSel = document.getElementById('newDailyRoutineHabit');
+        const varSel = document.getElementById('newDailyRoutineVar');
+
+        if (inp) { inp.value = item.text; inp.focus(); }
+        if (colSel) colSel.value = String(item.col);
+        if (daysSel) daysSel.value = item.days || 'daily';
+        if (habitSel) habitSel.innerHTML = getHabitOptionListHtml(item.linkedHabitId);
+        populateVariationSelect(varSel, item.linkedHabitId, item.linkedVariationId);
+
+        syncRoutineEditorControls();
+        renderDailyRoutineList();
+    }
+
+    function cancelEditDailyRoutine() {
+        resetRoutineEditorForm();
+        renderDailyRoutineList();
     }
 
     function openDailyRoutineModal() {
         normalizeDailyRoutineItems();
+        resetRoutineEditorForm();
         renderDailyRoutineList();
         const modal = document.getElementById('dailyRoutineModal');
         if (modal) modal.style.display = 'flex';
@@ -1323,59 +1621,124 @@
     function closeDailyRoutineModal() {
         const modal = document.getElementById('dailyRoutineModal');
         if (modal) modal.style.display = 'none';
+        editingRoutineId = null;
     }
 
     function renderDailyRoutineList() {
         const list = document.getElementById('dailyRoutineList');
-        const toggle = document.getElementById('autoLoadRoutineToggle');
-        if (toggle) toggle.checked = Boolean(state.ui && state.ui.autoLoadRoutine);
         if (!list) return;
 
         const items = normalizeDailyRoutineItems();
         if (items.length === 0) {
-            list.innerHTML = '<div style="color:#71717a; text-align:center; font-size:0.86rem; padding:18px 8px;">No recurring baseline tasks yet. Add one above (e.g. Morning Mobility, Walk Dog).</div>';
+            list.innerHTML = '<div style="color:#71717a; text-align:center; font-size:0.86rem; padding:22px 8px;">No recurring baseline tasks yet. Add one above (e.g. Read 20 Pages, Stretch) and link a Habit Chart if you want auto-logging.</div>';
             return;
         }
         const prioColors = { 0: 'var(--success)', 1: 'var(--frog)', 2: 'var(--danger)' };
-        const dayLabels = { daily: 'Every Day', weekdays: 'Weekdays', weekends: 'Weekends' };
+        const habits = getFreshLifeHabits();
 
-        list.innerHTML = items.map(item => `
-            <div class="routine-daily-row">
-                <div class="routine-row-left">
-                    <span class="routine-prio-dot" style="background:${prioColors[item.col] || prioColors[1]};"></span>
-                    <span style="font-size:0.9rem; word-break:break-word;">${escapeGoalHtml(item.text)}</span>
+        list.innerHTML = items.map(item => {
+            const safeId = escapeGoalHtml(item.id);
+            const linkedHabit = item.linkedHabitId ? habits.find(h => String(h.id) === String(item.linkedHabitId)) : null;
+            let habitTagHtml = '';
+            if (linkedHabit) {
+                const hColor = getHabitDisplayColor(linkedHabit, item.linkedVariationId);
+                let vLabel = '';
+                if (item.linkedVariationId && Array.isArray(linkedHabit.variations)) {
+                    const vObj = linkedHabit.variations.find(v => String(v.id) === String(item.linkedVariationId));
+                    if (vObj && vObj.name) vLabel = ` · ${vObj.name}`;
+                }
+                habitTagHtml = `<span class="routine-habit-tag" title="Auto-logs to ${escapeGoalHtml(linkedHabit.name || 'Habit')}${escapeGoalHtml(vLabel)} when checked off"><span class="task-habit-dot" style="background:${escapeGoalHtml(hColor)};"></span>${escapeGoalHtml((linkedHabit.name || 'Habit') + vLabel)}</span>`;
+            }
+            const isEditing = editingRoutineId && String(editingRoutineId) === String(item.id);
+            return `
+                <div class="routine-daily-row ${isEditing ? 'editing' : ''}">
+                    <div class="routine-row-main">
+                        <div class="routine-row-left">
+                            <span class="routine-prio-dot" style="background:${prioColors[item.col] || prioColors[1]};"></span>
+                            <span style="font-size:0.92rem; font-weight:600; word-break:break-word;">${escapeGoalHtml(item.text)}</span>
+                        </div>
+                        <div class="routine-badges-wrap">
+                            <span class="routine-sched-badge">${escapeGoalHtml(formatRoutineSchedule(item))}</span>
+                            <button type="button" class="routine-auto-pill inline-sm ${item.autoLoad ? 'on' : ''}" onclick="toggleRoutineRowAutoLoad('${safeId}')" title="Toggle auto-load on Today">${item.autoLoad ? '⚡ Auto' : 'Manual'}</button>
+                            ${habitTagHtml}
+                        </div>
+                    </div>
+                    <div class="routine-row-actions">
+                        <div class="routine-edit-btn" onclick="startEditDailyRoutine('${safeId}')" title="Edit task settings">✎</div>
+                        <div class="routine-action bolt" onclick="addSingleRoutineToViewingDay('${safeId}')" title="Add to this day">⚡</div>
+                        <div class="routine-action del" onclick="deleteDailyRoutineItem('${safeId}')" title="Delete">✕</div>
+                    </div>
                 </div>
-                <div style="display:flex; gap:10px; align-items:center; flex-shrink:0;">
-                    <span class="routine-sched-badge">${dayLabels[item.days] || 'Every Day'}</span>
-                    <div class="routine-action bolt" onclick="addSingleRoutineToViewingDay('${escapeGoalHtml(item.id)}')" title="Add to this day">⚡</div>
-                    <div class="routine-action del" onclick="deleteDailyRoutineItem('${escapeGoalHtml(item.id)}')" title="Delete">✕</div>
-                </div>
-            </div>
-        `).join('');
+            `;
+        }).join('');
     }
 
-    function addDailyRoutineItem() {
+    function saveDailyRoutineItem() {
         const inp = document.getElementById('newDailyRoutineText');
         const colSel = document.getElementById('newDailyRoutineCol');
         const daysSel = document.getElementById('newDailyRoutineDays');
+        const habitSel = document.getElementById('newDailyRoutineHabit');
+        const varSel = document.getElementById('newDailyRoutineVar');
+
         const text = inp ? inp.value.trim() : '';
         if (!text) return;
 
         normalizeDailyRoutineItems();
-        state.dailyRoutine.push({
-            id: 'rt-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        const days = daysSel ? daysSel.value : 'daily';
+        const linkedHabitRaw = habitSel ? habitSel.value : '';
+        const matchedHabit = linkedHabitRaw ? getFreshLifeHabits().find(h => String(h.id) === String(linkedHabitRaw)) : null;
+        const linkedHabitId = matchedHabit ? matchedHabit.id : (linkedHabitRaw || null);
+        const linkedVariationId = linkedHabitId && varSel && varSel.style.display !== 'none' && varSel.value ? varSel.value : null;
+
+        const nextData = {
             text,
             col: colSel ? Number(colSel.value) : 1,
-            days: daysSel ? daysSel.value : 'daily'
-        });
-        if (inp) inp.value = '';
-        saveAndRender(false);
+            days,
+            customDays: days === 'custom' ? [...editorCustomDays] : [],
+            autoLoad: Boolean(editorAutoLoad),
+            linkedHabitId,
+            linkedVariationId
+        };
+
+        if (editingRoutineId) {
+            const idx = state.dailyRoutine.findIndex(r => String(r.id) === String(editingRoutineId));
+            if (idx !== -1) {
+                state.dailyRoutine[idx] = { ...state.dailyRoutine[idx], ...nextData };
+            }
+            showToast(`Updated "${text}"!`);
+        } else {
+            state.dailyRoutine.push({
+                id: 'rt-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                ...nextData
+            });
+        }
+
+        resetRoutineEditorForm();
+        if (nextData.autoLoad) applyAutoRoutineIfEligible();
+        saveAndRender();
+        renderDailyRoutineList();
+    }
+
+    function addDailyRoutineItem() {
+        saveDailyRoutineItem();
+    }
+
+    function toggleRoutineRowAutoLoad(id) {
+        normalizeDailyRoutineItems();
+        const item = state.dailyRoutine.find(r => String(r.id) === String(id));
+        if (!item) return;
+        item.autoLoad = !item.autoLoad;
+        if (item.autoLoad) applyAutoRoutineIfEligible();
+        saveAndRender();
         renderDailyRoutineList();
     }
 
     function deleteDailyRoutineItem(id) {
         normalizeDailyRoutineItems();
         state.dailyRoutine = state.dailyRoutine.filter(item => String(item.id) !== String(id));
+        if (editingRoutineId && String(editingRoutineId) === String(id)) {
+            resetRoutineEditorForm();
+        }
         saveAndRender(false);
         renderDailyRoutineList();
     }
@@ -1398,7 +1761,10 @@
             text: item.text,
             done: false,
             col: item.col,
-            isFrog: false
+            isFrog: false,
+            linkedHabitId: item.linkedHabitId || null,
+            linkedVariationId: item.linkedVariationId || null,
+            routineId: item.id
         });
         state.dailyData[key].habits = habits;
         saveAndRender();
@@ -1428,7 +1794,10 @@
                     text: item.text,
                     done: false,
                     col: item.col,
-                    isFrog: false
+                    isFrog: false,
+                    linkedHabitId: item.linkedHabitId || null,
+                    linkedVariationId: item.linkedVariationId || null,
+                    routineId: item.id
                 });
                 added += 1;
             }
@@ -1443,30 +1812,185 @@
         return added;
     }
 
-    function toggleAutoLoadRoutine(checked) {
-        if (!state.ui) state.ui = { goals: true, calendar: true };
-        state.ui.autoLoadRoutine = Boolean(checked);
-        saveAndRender(false);
-        showToast(checked ? 'Auto-load enabled for empty new days!' : 'Auto-load turned off.');
+    function pruneAutoLoadedRoutineHistory(map) {
+        if (!map || typeof map !== 'object') return {};
+        const cutoff = new Date();
+        cutoff.setDate(cutoff.getDate() - 14);
+        const cutoffKey = getTodayKey(cutoff);
+        const out = {};
+        Object.keys(map).forEach(k => {
+            if (k >= cutoffKey && Array.isArray(map[k])) out[k] = map[k];
+        });
+        return out;
     }
 
     function applyAutoRoutineIfEligible() {
-        if (!state.ui || state.ui.autoLoadRoutine !== true) return;
         const today = new Date();
         const todayKey = getTodayKey(today);
-        if (getTodayKey(viewingDate) !== todayKey) return;
-        if (state.ui.lastAutoRoutineDate === todayKey) return;
+        if (getTodayKey(viewingDate) !== todayKey) return 0;
 
         normalizeDailyRoutineItems();
-        if (state.dailyRoutine.length === 0) return;
+        if (state.dailyRoutine.length === 0) return 0;
 
         const dayEntry = state.dailyData[todayKey];
-        if (dayEntry && dayEntry.isDayOff) return;
-        if (getNormalizedHabitsList(dayEntry).length > 0) return;
+        if (dayEntry && dayEntry.isDayOff) return 0;
 
-        const added = applyDailyRoutineToViewingDay(true);
-        state.ui.lastAutoRoutineDate = todayKey;
-        if (added > 0) showToast(`🔁 Loaded ${added} recurring task${added === 1 ? '' : 's'}!`);
+        if (!state.ui) state.ui = { goals: true, calendar: true };
+        state.ui.autoLoadedRoutineIds = pruneAutoLoadedRoutineHistory(state.ui.autoLoadedRoutineIds);
+        const alreadyLoaded = new Set((state.ui.autoLoadedRoutineIds[todayKey] || []).map(String));
+
+        const matchingAuto = state.dailyRoutine.filter(item =>
+            item.autoLoad === true &&
+            doesRoutineMatchDate(item, today) &&
+            !alreadyLoaded.has(String(item.id))
+        );
+        if (matchingAuto.length === 0) return 0;
+
+        if (!state.dailyData[todayKey]) state.dailyData[todayKey] = { habits: [], percent: 0 };
+        const habits = getNormalizedHabitsList(state.dailyData[todayKey]);
+        const existingNorms = new Set(habits.map(h => String(h.text || '').trim().toLowerCase()));
+
+        let added = 0;
+        matchingAuto.forEach((item, idx) => {
+            alreadyLoaded.add(String(item.id));
+            const norm = item.text.toLowerCase();
+            if (!existingNorms.has(norm)) {
+                existingNorms.add(norm);
+                habits.push({
+                    id: Date.now() + idx + Math.floor(Math.random() * 10000),
+                    text: item.text,
+                    done: false,
+                    col: item.col,
+                    isFrog: false,
+                    linkedHabitId: item.linkedHabitId || null,
+                    linkedVariationId: item.linkedVariationId || null,
+                    routineId: item.id
+                });
+                added += 1;
+            }
+        });
+        state.dailyData[todayKey].habits = habits;
+        state.ui.autoLoadedRoutineIds[todayKey] = Array.from(alreadyLoaded);
+        if (added > 0) showToast(`🔁 Auto-loaded ${added} recurring task${added === 1 ? '' : 's'}!`);
+        return added;
+    }
+
+    function syncTaskCompletionToHabitChart(task, dateKey, isDone) {
+        if (!task || !task.linkedHabitId) return null;
+        const freshHabits = JSON.parse(JSON.stringify(getFreshLifeHabits()));
+        const habit = freshHabits.find(h => String(h.id) === String(task.linkedHabitId));
+        if (!habit) return null;
+
+        if (!habit.logs || typeof habit.logs !== 'object') habit.logs = {};
+        if (!habit.logs[dateKey] || typeof habit.logs[dateKey] !== 'object') {
+            habit.logs[dateKey] = { stamped: false, rest: false, note: '', variationIds: [] };
+        }
+        const log = habit.logs[dateKey];
+        if (!Array.isArray(log.variationIds)) log.variationIds = [];
+        log.variationIds = log.variationIds.map(String);
+
+        let validVarId = null;
+        if (Array.isArray(habit.variations) && habit.variations.length > 0) {
+            if (task.linkedVariationId && habit.variations.some(v => String(v.id) === String(task.linkedVariationId))) {
+                validVarId = String(task.linkedVariationId);
+            } else {
+                validVarId = String(habit.variations[0].id);
+            }
+        }
+
+        if (isDone) {
+            log.stamped = true;
+            log.rest = false;
+            if (validVarId && !log.variationIds.includes(validVarId)) {
+                log.variationIds.push(validVarId);
+            }
+        } else if (log.stamped) {
+            if (task.linkedVariationId && log.variationIds.length > 1) {
+                log.variationIds = log.variationIds.filter(id => id !== String(task.linkedVariationId));
+                log.stamped = log.variationIds.length > 0;
+            } else {
+                log.stamped = false;
+                log.variationIds = [];
+            }
+        }
+
+        mergeSiblingPageData(state);
+        state.lifeHabits = freshHabits;
+        return { habitName: habit.name || 'Habit', stamped: Boolean(log.stamped) };
+    }
+
+    function openTaskHabitLinkModal(taskId) {
+        const key = getTodayKey(viewingDate);
+        const habits = getNormalizedHabitsList(state.dailyData[key]);
+        const task = habits.find(h => String(h.id) === String(taskId));
+        if (!task) return;
+
+        activeLinkTaskId = task.id;
+        const subtitle = document.getElementById('taskLinkSubtitle');
+        const habitSel = document.getElementById('taskLinkHabitSelect');
+        const varSel = document.getElementById('taskLinkVarSelect');
+        if (subtitle) subtitle.innerText = `Task: "${task.text}"`;
+        if (habitSel) habitSel.innerHTML = getHabitOptionListHtml(task.linkedHabitId);
+        populateVariationSelect(varSel, task.linkedHabitId, task.linkedVariationId);
+
+        const modal = document.getElementById('taskHabitLinkModal');
+        if (modal) modal.style.display = 'flex';
+    }
+
+    function closeTaskHabitLinkModal() {
+        const modal = document.getElementById('taskHabitLinkModal');
+        if (modal) modal.style.display = 'none';
+        activeLinkTaskId = null;
+    }
+
+    function onTaskLinkHabitChange() {
+        const habitSel = document.getElementById('taskLinkHabitSelect');
+        const varSel = document.getElementById('taskLinkVarSelect');
+        populateVariationSelect(varSel, habitSel ? habitSel.value : '', '');
+    }
+
+    function saveTaskHabitLink() {
+        if (activeLinkTaskId === null) return;
+        const key = getTodayKey(viewingDate);
+        const dayEntry = state.dailyData[key];
+        if (!dayEntry) return;
+        const habits = getNormalizedHabitsList(dayEntry);
+        const task = habits.find(h => String(h.id) === String(activeLinkTaskId));
+        if (!task) return;
+
+        const habitSel = document.getElementById('taskLinkHabitSelect');
+        const varSel = document.getElementById('taskLinkVarSelect');
+        const habitRaw = habitSel ? habitSel.value : '';
+        const matchedHabit = habitRaw ? getFreshLifeHabits().find(h => String(h.id) === String(habitRaw)) : null;
+
+        task.linkedHabitId = matchedHabit ? matchedHabit.id : (habitRaw || null);
+        task.linkedVariationId = task.linkedHabitId && varSel && varSel.style.display !== 'none' && varSel.value ? varSel.value : null;
+
+        let stampedNow = null;
+        if (task.done && task.linkedHabitId) {
+            stampedNow = syncTaskCompletionToHabitChart(task, key, true);
+        }
+        dayEntry.habits = habits;
+        saveAndRender(true, Boolean(stampedNow));
+        closeTaskHabitLinkModal();
+        showToast(stampedNow ? `Linked & stamped "${stampedNow.habitName}"!` : (task.linkedHabitId ? 'Habit Chart link saved!' : 'Habit Chart link removed.'));
+    }
+
+    function clearTaskHabitLink() {
+        if (activeLinkTaskId === null) return;
+        const key = getTodayKey(viewingDate);
+        const dayEntry = state.dailyData[key];
+        if (!dayEntry) return;
+        const habits = getNormalizedHabitsList(dayEntry);
+        const task = habits.find(h => String(h.id) === String(activeLinkTaskId));
+        if (task) {
+            task.linkedHabitId = null;
+            task.linkedVariationId = null;
+        }
+        dayEntry.habits = habits;
+        saveAndRender();
+        closeTaskHabitLinkModal();
+        showToast('Habit Chart link removed.');
     }
 
     function openStudyModal() { document.getElementById('studyModal').style.display = 'flex'; }
@@ -1619,15 +2143,24 @@
             if (h.id == id) { changedHabit = {...h, done: !h.done}; return changedHabit; } 
             return h; 
         }); 
-        if (changedHabit && changedHabit.done) { 
-            const total = habits.length; 
-            const doneCount = state.dailyData[key].habits.filter(h => h.done).length; 
-            const pct = Math.round((1 / total) * 100); 
-            const is100 = (doneCount === total); 
-            triggerPctDrop(pct, changedHabit.isFrog, is100); 
-            if (changedHabit.isFrog) triggerFrogworks(); 
-        } 
-        saveAndRender(); 
+        let stampResult = null;
+        if (changedHabit) {
+            stampResult = syncTaskCompletionToHabitChart(changedHabit, key, changedHabit.done);
+            if (changedHabit.done) { 
+                const total = habits.length; 
+                const doneCount = state.dailyData[key].habits.filter(h => h.done).length; 
+                const pct = Math.round((1 / total) * 100); 
+                const is100 = (doneCount === total); 
+                triggerPctDrop(pct, changedHabit.isFrog, is100); 
+                if (changedHabit.isFrog) triggerFrogworks(); 
+            } 
+        }
+        saveAndRender(true, Boolean(stampResult)); 
+        if (stampResult) {
+            showToast(changedHabit.done
+                ? `✓ Stamped "${stampResult.habitName}" on Habits!`
+                : `↩ Removed "${stampResult.habitName}" stamp for this day.`);
+        }
     }
     
     function moveHabit(id, col) { const key = getTodayKey(viewingDate); state.dailyData[key].habits = state.dailyData[key].habits.map(h => h.id == id ? {...h, col: col} : h); saveAndRender(); }
@@ -1872,9 +2405,21 @@
     function renderBoard(habits) {
         const cols = [document.getElementById('col-0'), document.getElementById('col-1'), document.getElementById('col-2')];
         cols.forEach(c => { if(c) c.innerHTML = ''; });
+        const freshHabits = getFreshLifeHabits();
         habits.forEach(h => {
             const item = document.createElement('div'); item.className = `habit-item ${h.done ? 'done' : ''} ${h.isFrog ? 'is-frog' : ''}`; item.draggable = true; item.dataset.id = h.id; item.addEventListener('dragstart', handleDragStart); item.addEventListener('dragend', handleDragEnd);
-            item.innerHTML = `<div class="habit-row"><div style="display:flex; align-items:center; flex:1;" onclick="toggleHabit(${h.id})"><div class="check"></div><span style="margin-left:10px;">${h.isFrog ? '🐸 ' : ''}${h.text}</span></div><div class="action-btns" style="display: flex; gap: 8px; align-items: center;"><div class="move-btn" id="move-btn-${h.id}" onclick="forwardHabit(${h.id}); event.stopPropagation();" title="Move to tomorrow">→</div><div class="delete-btn" onclick="requestDelete(this, ${h.id}); event.stopPropagation();">✕</div></div></div><div class="col-selector-wrap"><div class="sq-btn sq-btn-0 ${h.col === 0 ? 'active' : ''}" onclick="moveHabit(${h.id}, 0)"></div><div class="sq-btn sq-btn-1 ${h.col === 1 ? 'active' : ''}" onclick="moveHabit(${h.id}, 1)"></div><div class="sq-btn sq-btn-2 ${h.col === 2 ? 'active' : ''}" onclick="moveHabit(${h.id}, 2)"></div></div>`;
+            const linkedHabit = h.linkedHabitId ? freshHabits.find(lh => String(lh.id) === String(h.linkedHabitId)) : null;
+            let leftFooterHtml = `<div class="task-habit-add" onclick="openTaskHabitLinkModal(${h.id}); event.stopPropagation();" title="Link to Habit Chart (auto-log on completion)">+ habit</div>`;
+            if (linkedHabit) {
+                const badgeColor = getHabitDisplayColor(linkedHabit, h.linkedVariationId);
+                let vLabel = '';
+                if (h.linkedVariationId && Array.isArray(linkedHabit.variations)) {
+                    const vObj = linkedHabit.variations.find(v => String(v.id) === String(h.linkedVariationId));
+                    if (vObj && vObj.name) vLabel = ` · ${vObj.name}`;
+                }
+                leftFooterHtml = `<div class="task-habit-badge" onclick="openTaskHabitLinkModal(${h.id}); event.stopPropagation();" title="Auto-logs to Habit Chart on completion · Click to change"><span class="task-habit-dot" style="background:${escapeGoalHtml(badgeColor)};"></span><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeGoalHtml((linkedHabit.name || 'Habit') + vLabel)}</span></div>`;
+            }
+            item.innerHTML = `<div class="habit-row"><div style="display:flex; align-items:center; flex:1; min-width:0;" onclick="toggleHabit(${h.id})"><div class="check"></div><span style="margin-left:10px; word-break:break-word;">${h.isFrog ? '🐸 ' : ''}${escapeGoalHtml(h.text)}</span></div><div class="action-btns" style="display: flex; gap: 8px; align-items: center;"><div class="move-btn" id="move-btn-${h.id}" onclick="forwardHabit(${h.id}); event.stopPropagation();" title="Move to tomorrow">→</div><div class="delete-btn" onclick="requestDelete(this, ${h.id}); event.stopPropagation();">✕</div></div></div><div class="col-selector-wrap">${leftFooterHtml}<div class="col-sq-group"><div class="sq-btn sq-btn-0 ${h.col === 0 ? 'active' : ''}" onclick="moveHabit(${h.id}, 0)"></div><div class="sq-btn sq-btn-1 ${h.col === 1 ? 'active' : ''}" onclick="moveHabit(${h.id}, 1)"></div><div class="sq-btn sq-btn-2 ${h.col === 2 ? 'active' : ''}" onclick="moveHabit(${h.id}, 2)"></div></div></div>`;
             const targetCol = cols[h.col ?? 1]; if(targetCol) targetCol.appendChild(item);
         });
     }
@@ -1923,18 +2468,21 @@
     
     function changeDate(d) { 
         viewingDate = new Date(viewingDate.getFullYear(), viewingDate.getMonth(), viewingDate.getDate() + d); 
+        applyAutoRoutineIfEligible();
         saveAndRender(); 
     }
     
     function jumpToToday() { 
         const _n = new Date(); 
         viewingDate = new Date(_n.getFullYear(), _n.getMonth(), _n.getDate()); 
+        applyAutoRoutineIfEligible();
         saveAndRender(); 
     }
     
     function jumpToDate(s) { 
         const parts = s.split('-'); 
         viewingDate = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2])); 
+        applyAutoRoutineIfEligible();
         saveAndRender(); 
     }
 
@@ -2297,7 +2845,7 @@
 
     document.addEventListener('keydown', (e) => { 
         if (e.key === 'Escape') { 
-            closeGoalModal(); closeGoalVaultModal(); closeRichTextModal(); closeMilestoneModal(); closeRoutineModal(); closeDailyRoutineModal(); closeCustomTimerModal(); closeStatsModal(); closeStudyModal(); closeSweepModal(); closeBacklogModal(); closeQuoteGuessModal();
+            closeGoalModal(); closeGoalVaultModal(); closeRichTextModal(); closeMilestoneModal(); closeRoutineModal(); closeDailyRoutineModal(); closeTaskHabitLinkModal(); closeCustomTimerModal(); closeStatsModal(); closeStudyModal(); closeSweepModal(); closeBacklogModal(); closeQuoteGuessModal();
             if (window.FrogSyncMerge) window.FrogSyncMerge.closeMergePreview();
             return;
         }

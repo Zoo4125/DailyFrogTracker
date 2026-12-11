@@ -195,6 +195,15 @@
                     if (target.col === undefined || target.col === null) {
                         target.col = ih.col !== undefined ? ih.col : 1;
                     }
+                    if (!target.linkedHabitId && ih.linkedHabitId !== undefined && ih.linkedHabitId !== null && ih.linkedHabitId !== '') {
+                        target.linkedHabitId = ih.linkedHabitId;
+                        if (!target.linkedVariationId && ih.linkedVariationId) {
+                            target.linkedVariationId = ih.linkedVariationId;
+                        }
+                    }
+                    if (!target.routineId && ih.routineId) {
+                        target.routineId = ih.routineId;
+                    }
                 } else {
                     const cloned = deepClone(ih);
                     cloned.id = nextUniqueId(existingIds, cloned.id);
@@ -819,13 +828,28 @@
         const lRoutine = toArray(local.dailyRoutine);
         const iRoutine = toArray(inc.dailyRoutine);
         if (lRoutine.length > 0 || iRoutine.length > 0) {
-            const rSeen = new Set();
+            const rIndexByKey = new Map();
             const rOut = [];
             [...lRoutine, ...iRoutine].forEach(item => {
                 const key = typeof item === 'object' ? normText(item.text || JSON.stringify(item)) : normText(item);
-                if (key && !rSeen.has(key)) {
-                    rSeen.add(key);
+                if (!key) return;
+                if (!rIndexByKey.has(key)) {
+                    rIndexByKey.set(key, rOut.length);
                     rOut.push(deepClone(item));
+                } else if (typeof item === 'object' && item !== null) {
+                    const idx = rIndexByKey.get(key);
+                    const existing = rOut[idx];
+                    if (typeof existing === 'string') {
+                        rOut[idx] = deepClone(item);
+                    } else if (existing && typeof existing === 'object') {
+                        if (!existing.linkedHabitId && item.linkedHabitId) existing.linkedHabitId = item.linkedHabitId;
+                        if (!existing.linkedVariationId && item.linkedVariationId) existing.linkedVariationId = item.linkedVariationId;
+                        if (existing.autoLoad === undefined && item.autoLoad !== undefined) existing.autoLoad = Boolean(item.autoLoad);
+                        if ((!Array.isArray(existing.customDays) || existing.customDays.length === 0) && Array.isArray(item.customDays) && item.customDays.length > 0) {
+                            existing.customDays = deepClone(item.customDays);
+                            if (item.days === 'custom') existing.days = 'custom';
+                        }
+                    }
                 }
             });
             merged.dailyRoutine = rOut;

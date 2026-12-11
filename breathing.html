@@ -327,6 +327,50 @@
             font-size: 0.74rem; color: var(--dim); text-align: center; line-height: 1.45;
             max-width: 540px;
         }
+        .voice-panel {
+            width: 100%; max-width: 520px; background: var(--card-inner);
+            border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        .voice-bar {
+            display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+        }
+        .voice-bar-label {
+            font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.8px;
+            color: var(--dim); font-weight: 700; white-space: nowrap;
+        }
+        .voice-select {
+            flex: 1; min-width: 150px; max-width: 100%; background: #09090b;
+            border: 1px solid var(--border); color: #fff; border-radius: 8px;
+            padding: 7px 10px; min-height: 36px; font-size: 0.78rem; font-weight: 700;
+            outline: none; font-family: inherit; text-overflow: ellipsis;
+        }
+        .voice-select:focus { border-color: var(--cyan); }
+        .voice-test-btn {
+            min-height: 36px; padding: 6px 12px; border-radius: 8px;
+            border: 1px solid #3f3f46; background: #18181b; color: #e4e4e7;
+            font-size: 0.76rem; font-weight: 700; cursor: pointer;
+            white-space: nowrap; transition: 0.16s;
+        }
+        .voice-test-btn:hover { border-color: #fff; color: #fff; background: #27272a; }
+        .cue-row {
+            display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
+            align-items: center; transition: opacity 0.2s ease;
+        }
+        .cue-pill {
+            min-height: 32px; padding: 5px 11px; border-radius: 999px;
+            border: 1px solid var(--border); background: #09090b;
+            color: var(--dim); font-size: 0.72rem; font-weight: 700;
+            cursor: pointer; transition: 0.16s; display: inline-flex;
+            align-items: center; gap: 4px;
+        }
+        .cue-pill:hover { color: #fff; border-color: #52525b; }
+        .cue-pill.on {
+            background: rgba(56, 189, 248, 0.16); border-color: var(--cyan); color: #fff;
+        }
+        .cue-pill.on-blue {
+            background: rgba(59, 130, 246, 0.16); border-color: var(--primary); color: #fff;
+        }
         .ext-link {
             font-size: 0.74rem; color: var(--dim); text-decoration: none;
             border-bottom: 1px dashed #3f3f46; transition: 0.15s;
@@ -344,6 +388,7 @@
             .deep-orb-btn { width: 256px; height: 256px; }
             .deep-orb-core { width: 184px; height: 184px; }
             .custom-grid { grid-template-columns: repeat(2, 1fr); }
+            .voice-select { min-width: 0; width: 100%; flex: 1 1 100%; }
         }
     </style>
     <script type="module">
@@ -439,11 +484,27 @@
                 <button type="button" id="startPauseBtn" class="btn btn-success" onclick="toggleBreathing()">▶ Start</button>
                 <button type="button" class="btn btn-outline" onclick="resetBreathing()">↺ Reset</button>
                 <button type="button" id="soundToggleBtn" class="btn btn-outline" onclick="toggleSound()">🔔 Chime: ON</button>
+                <button type="button" id="boxVoiceToggleBtn" class="btn btn-outline" onclick="toggleBoxVoice()">🗣️ Voice: ON</button>
             </div>
 
             <div class="stats-strip">
                 <span class="meta-pill" id="sessionTimePill">Time: 0:00</span>
                 <span class="meta-pill" id="patternPill">Pattern: 4-4-4-4</span>
+            </div>
+
+            <div id="boxVoicePanel" class="voice-panel">
+                <div class="voice-bar" id="boxVoiceBar">
+                    <span class="voice-bar-label">Voice</span>
+                    <select id="boxVoiceSelect" class="voice-select" aria-label="Box Breathing Voice" onchange="onVoiceChange(this.value)"></select>
+                    <button type="button" class="voice-test-btn" onclick="testBreathingVoice('box')">▶ Test</button>
+                </div>
+                <div class="cue-row" id="boxCuePills">
+                    <span class="voice-bar-label">Voice Cues:</span>
+                    <button type="button" class="cue-pill on-blue" data-box-cue="inhale" onclick="toggleBoxVoiceCue('inhale')">Inhale</button>
+                    <button type="button" class="cue-pill on-blue" data-box-cue="holdIn" onclick="toggleBoxVoiceCue('holdIn')">Hold (In)</button>
+                    <button type="button" class="cue-pill on-blue" data-box-cue="exhale" onclick="toggleBoxVoiceCue('exhale')">Exhale</button>
+                    <button type="button" class="cue-pill on-blue" data-box-cue="holdOut" onclick="toggleBoxVoiceCue('holdOut')">Hold (Out)</button>
+                </div>
             </div>
 
             <details class="custom-drawer">
@@ -518,6 +579,16 @@
                         <input type="number" id="deepIncHoldInput" class="inline-num" min="0" max="120" step="5" value="10" aria-label="Custom round increment seconds" onchange="setHoldIncrement(this.value)">
                     </div>
                 </div>
+                <div class="timed-row" id="incCapRow">
+                    <span class="timed-lbl">Stop Increasing At Round</span>
+                    <div class="preset-row" id="incCapPills">
+                        <button type="button" class="preset-pill active-cyan" data-cap="0" onclick="setHoldIncStopRound(0)">Off</button>
+                        <button type="button" class="preset-pill" data-cap="2" onclick="setHoldIncStopRound(2)">2</button>
+                        <button type="button" class="preset-pill" data-cap="3" onclick="setHoldIncStopRound(3)">3</button>
+                        <button type="button" class="preset-pill" data-cap="4" onclick="setHoldIncStopRound(4)">4</button>
+                        <button type="button" class="preset-pill" data-cap="5" onclick="setHoldIncStopRound(5)">5</button>
+                    </div>
+                </div>
             </div>
 
             <!-- Interactive Breathing & Retention Orb -->
@@ -546,6 +617,22 @@
                 <button type="button" id="ambOffBtn" class="preset-pill active-cyan" onclick="setAmbientMode('off')">🔇 Ambient: Off</button>
                 <button type="button" id="ambRainBtn" class="preset-pill" onclick="setAmbientMode('rain')">🌧️ Rain</button>
                 <button type="button" id="ambBinBtn" class="preset-pill" onclick="setAmbientMode('binaural')">🎧 Binaural</button>
+            </div>
+
+            <div id="deepVoicePanel" class="voice-panel">
+                <div class="voice-bar" id="deepVoiceBar">
+                    <span class="voice-bar-label">Voice</span>
+                    <select id="deepVoiceSelect" class="voice-select" aria-label="Deep Breathe Voice" onchange="onVoiceChange(this.value)"></select>
+                    <button type="button" class="voice-test-btn" onclick="testBreathingVoice('deep')">▶ Test</button>
+                </div>
+                <div class="cue-row" id="deepCuePills">
+                    <span class="voice-bar-label">Voice Cues:</span>
+                    <button type="button" class="cue-pill on" data-cue="breathing" onclick="toggleDeepVoiceCue('breathing')">Breathing</button>
+                    <button type="button" class="cue-pill on" data-cue="hold" onclick="toggleDeepVoiceCue('hold')">Breath Hold</button>
+                    <button type="button" class="cue-pill on" data-cue="holdTime" onclick="toggleDeepVoiceCue('holdTime')">Hold Time</button>
+                    <button type="button" class="cue-pill on" data-cue="recovery" onclick="toggleDeepVoiceCue('recovery')">Recovery</button>
+                    <button type="button" class="cue-pill on" data-cue="transitions" onclick="toggleDeepVoiceCue('transitions')">Next Round / End</button>
+                </div>
             </div>
 
             <!-- Session Configuration -->
@@ -592,6 +679,8 @@
 <script>
     const SYNC_META_KEYS = ['_source', '_timestamp', '_remoteSignal', '_signalSource', '_signalTime'];
     const DEEP_SETTINGS_KEY = 'frog_deepbreathe_settings';
+    const VOICE_URI_KEY = 'frog_interval_voice_uri';
+    const BOX_VOICE_SETTINGS_KEY = 'frog_boxbreathe_voice';
 
     let activeBreathTab = 'box';
     let audioCtx = null;
@@ -658,18 +747,192 @@
         if (tab === 'box') {
             stopDeepAmbient();
             if (deepRunning) pauseDeepSession();
+            stopSpeech();
             boxBtn.classList.add('active-box');
             boxPanel.style.display = 'flex';
             deepPanel.style.display = 'none';
             document.getElementById('headerStatPill').innerText = `${roundsCompleted} Round${roundsCompleted === 1 ? '' : 's'}`;
         } else {
             if (isRunning) toggleBreathing();
+            stopSpeech();
             deepBtn.classList.add('active-deep');
             boxPanel.style.display = 'none';
             deepPanel.style.display = 'flex';
             renderDeepHistory();
             renderDeepUI();
         }
+    }
+
+    // =========================================================================
+    // NATURAL VOICE ANNOUNCER (SHARED ACROSS BOX & DEEP BREATHE)
+    // =========================================================================
+    let selectedVoiceUri = (function () {
+        try { return localStorage.getItem(VOICE_URI_KEY) || ''; } catch (e) { return ''; }
+    })();
+    let rankedVoices = [];
+    let currentUtterance = null;
+    let voiceSpeakTimer = null;
+
+    function scoreVoice(v) {
+        if (!v) return -1000;
+        const lang = v.lang || '';
+        const name = v.name || '';
+        if (!/^en\b/i.test(lang)) return -500;
+
+        let score = 0;
+        if (/natural|neural/i.test(name)) score += 1000;
+        if (/premium|enhanced/i.test(name)) score += 850;
+        if (/google us english|google uk english/i.test(name)) score += 650;
+        if (/\b(aria|ava|andrew|jenny|guy|emma|brian|sonia|ryan|samantha|zoe|allison|alex|daniel|karen|moira|tessa|serena|siri)\b/i.test(name)) score += 450;
+        if (v.localService === false) score += 40;
+        if (/^en[-_]US$/i.test(lang)) score += 25;
+        else if (/^en[-_](GB|AU|CA)$/i.test(lang)) score += 15;
+        if (/espeak|festival|\bdavid\b|\bzira\b|\bmark\b|albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|jester|organ|superstar|trinoids|whisper|wobble|zarvox|\bfred\b|junior|kathy|ralph/i.test(name)) {
+            score -= 350;
+        }
+        return score;
+    }
+
+    function formatVoiceLabel(v, score) {
+        let label = String((v && v.name) || 'System Voice')
+            .replace(/^Microsoft\s+/i, '')
+            .replace(/\s*-\s*English\s*\([^)]+\)\s*$/i, '')
+            .trim();
+        return score >= 500 ? `★ ${label}` : label;
+    }
+
+    function refreshVoiceList() {
+        const deepBar = document.getElementById('deepVoiceBar');
+        const boxBar = document.getElementById('boxVoiceBar');
+        const deepBtn = document.getElementById('deepVoiceBtn');
+        const boxBtn = document.getElementById('boxVoiceToggleBtn');
+        const deepSel = document.getElementById('deepVoiceSelect');
+        const boxSel = document.getElementById('boxVoiceSelect');
+
+        if (!('speechSynthesis' in window)) {
+            if (deepBar) deepBar.style.display = 'none';
+            if (boxBar) boxBar.style.display = 'none';
+            if (deepBtn) deepBtn.style.display = 'none';
+            if (boxBtn) boxBtn.style.display = 'none';
+            return;
+        }
+
+        let all = [];
+        try { all = window.speechSynthesis.getVoices() || []; } catch (e) { all = []; }
+        const english = all.filter(v => /^en\b/i.test(v.lang || ''));
+        const pool = english.length > 0 ? english : all;
+
+        rankedVoices = pool
+            .map(v => ({ voice: v, score: scoreVoice(v) }))
+            .sort((a, b) => b.score - a.score || (a.voice.name || '').localeCompare(b.voice.name || ''));
+
+        const topLabel = rankedVoices.length > 0
+            ? formatVoiceLabel(rankedVoices[0].voice, rankedVoices[0].score)
+            : 'Default Voice';
+
+        let html = `<option value="">✨ Auto (Best Natural — ${escapeHtml(topLabel)})</option>`;
+        rankedVoices.forEach(item => {
+            const v = item.voice;
+            const key = v.voiceURI || v.name;
+            html += `<option value="${escapeHtml(key)}">${escapeHtml(formatVoiceLabel(v, item.score))} (${escapeHtml(v.lang || '')})</option>`;
+        });
+
+        let targetVal = '';
+        if (selectedVoiceUri && rankedVoices.some(item => (item.voice.voiceURI || item.voice.name) === selectedVoiceUri || item.voice.name === selectedVoiceUri)) {
+            const match = rankedVoices.find(item => (item.voice.voiceURI || item.voice.name) === selectedVoiceUri || item.voice.name === selectedVoiceUri);
+            targetVal = match.voice.voiceURI || match.voice.name;
+        }
+
+        [deepSel, boxSel].forEach(sel => {
+            if (!sel) return;
+            sel.innerHTML = html;
+            sel.value = targetVal;
+        });
+    }
+
+    function getActiveVoice() {
+        if (selectedVoiceUri && rankedVoices.length > 0) {
+            const match = rankedVoices.find(item =>
+                item.voice.voiceURI === selectedVoiceUri || item.voice.name === selectedVoiceUri
+            );
+            if (match) return match.voice;
+        }
+        return rankedVoices.length > 0 ? rankedVoices[0].voice : null;
+    }
+
+    function stopSpeech() {
+        if (voiceSpeakTimer) {
+            clearTimeout(voiceSpeakTimer);
+            voiceSpeakTimer = null;
+        }
+        currentUtterance = null;
+        if ('speechSynthesis' in window) {
+            try { window.speechSynthesis.cancel(); } catch (e) {}
+        }
+    }
+
+    function speakNaturalText(text, opts = {}) {
+        const cleanText = String(text || '')
+            .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+        window.__lastSpokenText = cleanText;
+
+        if (!cleanText || !('speechSynthesis' in window)) return;
+
+        const synth = window.speechSynthesis;
+        const wasSpeakingOrPending = Boolean(synth.speaking || synth.pending);
+        stopSpeech();
+
+        try {
+            const u = new SpeechSynthesisUtterance(cleanText);
+            const activeVoice = getActiveVoice();
+            if (activeVoice) {
+                u.voice = activeVoice;
+                u.lang = activeVoice.lang || 'en-US';
+            } else {
+                u.lang = 'en-US';
+            }
+            u.rate = typeof opts.rate === 'number' ? opts.rate : 0.96;
+            u.pitch = typeof opts.pitch === 'number' ? opts.pitch : 1.0;
+            u.volume = typeof opts.volume === 'number' ? opts.volume : 0.95;
+            currentUtterance = u;
+            u.onend = () => { if (currentUtterance === u) currentUtterance = null; };
+            u.onerror = () => { if (currentUtterance === u) currentUtterance = null; };
+
+            const delayMs = Number(opts.delayMs) || 0;
+            if (delayMs > 0 || wasSpeakingOrPending) {
+                voiceSpeakTimer = setTimeout(() => {
+                    voiceSpeakTimer = null;
+                    try { synth.speak(u); } catch (e) {}
+                }, delayMs > 0 ? delayMs : 30);
+            } else {
+                synth.speak(u);
+            }
+        } catch (e) {}
+    }
+
+    function onVoiceChange(uri) {
+        selectedVoiceUri = uri || '';
+        try { localStorage.setItem(VOICE_URI_KEY, selectedVoiceUri); } catch (e) {}
+        ['deepVoiceSelect', 'boxVoiceSelect'].forEach(id => {
+            const sel = document.getElementById(id);
+            if (sel) sel.value = selectedVoiceUri;
+        });
+        speakNaturalText('Breathe in deeply.', { force: true });
+    }
+
+    function testBreathingVoice(tab) {
+        const sample = tab === 'box' ? 'Inhale slowly.' : 'Let go and hold your breath.';
+        const active = getActiveVoice();
+        const voiceLabel = active ? formatVoiceLabel(active, scoreVoice(active)).replace(/^★\s*/, '') : 'Default Voice';
+        speakNaturalText(sample, { force: true });
+        showToast(`Voice: ${voiceLabel} — "${sample}"`);
+    }
+
+    if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.onvoiceschanged = refreshVoiceList; } catch (e) {}
+        setTimeout(refreshVoiceList, 400);
     }
 
     // =========================================================================
@@ -691,6 +954,64 @@
     let roundsCompleted = 0;
     let rafId = null;
     let lastFrameTs = 0;
+
+    let boxVoiceSettings = (function () {
+        const defaults = { enabled: true, cues: { inhale: true, holdIn: true, exhale: true, holdOut: true } };
+        try {
+            const s = JSON.parse(localStorage.getItem(BOX_VOICE_SETTINGS_KEY));
+            if (s && typeof s === 'object') {
+                const c = s.cues && typeof s.cues === 'object' ? s.cues : {};
+                return {
+                    enabled: s.enabled !== false,
+                    cues: {
+                        inhale: c.inhale !== false,
+                        holdIn: c.holdIn !== false,
+                        exhale: c.exhale !== false,
+                        holdOut: c.holdOut !== false
+                    }
+                };
+            }
+        } catch (e) {}
+        return defaults;
+    })();
+
+    function saveBoxVoiceSettings() {
+        try { localStorage.setItem(BOX_VOICE_SETTINGS_KEY, JSON.stringify(boxVoiceSettings)); } catch (e) {}
+    }
+
+    function syncBoxVoiceUI() {
+        const btn = document.getElementById('boxVoiceToggleBtn');
+        if (btn) btn.innerText = boxVoiceSettings.enabled ? '🗣️ Voice: ON' : '🗣️ Voice: OFF';
+        const row = document.getElementById('boxCuePills');
+        if (row) row.style.opacity = boxVoiceSettings.enabled ? '1' : '0.45';
+        document.querySelectorAll('#boxCuePills [data-box-cue]').forEach(pill => {
+            const key = pill.dataset.boxCue;
+            pill.classList.toggle('on-blue', Boolean(boxVoiceSettings.cues[key]));
+        });
+    }
+
+    function toggleBoxVoice() {
+        boxVoiceSettings.enabled = !boxVoiceSettings.enabled;
+        saveBoxVoiceSettings();
+        syncBoxVoiceUI();
+        if (!boxVoiceSettings.enabled) stopSpeech();
+    }
+
+    function toggleBoxVoiceCue(key) {
+        if (!Object.prototype.hasOwnProperty.call(boxVoiceSettings.cues, key)) return;
+        boxVoiceSettings.cues[key] = !boxVoiceSettings.cues[key];
+        saveBoxVoiceSettings();
+        syncBoxVoiceUI();
+    }
+
+    function speakBoxPhase(idx) {
+        if (!boxVoiceSettings.enabled) return;
+        const cueKeys = ['inhale', 'holdIn', 'exhale', 'holdOut'];
+        const phrases = ['Inhale', 'Hold', 'Exhale', 'Hold'];
+        const key = cueKeys[idx];
+        if (!key || boxVoiceSettings.cues[key] === false) return;
+        speakNaturalText(phrases[idx] || '');
+    }
 
     function playPhaseTone(freq, vol = 0.06, dur = 0.7) {
         try {
@@ -819,6 +1140,7 @@
             if (next <= prev) roundsCompleted += 1;
             phaseIndex = next;
             if (soundEnabled) playPhaseTone(PHASE_META[phaseIndex].freq);
+            speakBoxPhase(phaseIndex);
         }
         renderVisuals();
         rafId = requestAnimationFrame(tickBox);
@@ -829,12 +1151,14 @@
         if (isRunning) {
             isRunning = false;
             if (rafId) cancelAnimationFrame(rafId);
+            stopSpeech();
             btn.innerText = '▶ Resume';
             renderVisuals();
         } else {
             if (totalElapsed === 0) {
                 phaseIndex = nextActivePhase(0);
                 if (soundEnabled) playPhaseTone(PHASE_META[phaseIndex].freq);
+                speakBoxPhase(phaseIndex);
             }
             isRunning = true;
             lastFrameTs = 0;
@@ -846,6 +1170,7 @@
     function resetBreathing() {
         isRunning = false;
         if (rafId) cancelAnimationFrame(rafId);
+        stopSpeech();
         phaseIndex = nextActivePhase(0);
         phaseElapsed = 0;
         totalElapsed = 0;
@@ -861,9 +1186,12 @@
     const PACE_SECONDS = { slow: 3.6, normal: 2.8, fast: 2.2 };
 
     let deepSettings = (function () {
+        const defaultCues = { breathing: true, hold: true, holdTime: true, recovery: true, transitions: true };
         try {
             const s = JSON.parse(localStorage.getItem(DEEP_SETTINGS_KEY));
             if (s && typeof s === 'object') {
+                const vc = s.voiceCues && typeof s.voiceCues === 'object' ? s.voiceCues : {};
+                const capRaw = Number(s.holdIncStopRound);
                 return {
                     rounds: Math.max(1, Math.min(5, Number(s.rounds) || 3)),
                     breaths: Math.max(10, Math.min(60, Number(s.breaths) || 30)),
@@ -872,17 +1200,32 @@
                     holdMode: s.holdMode === 'timed' ? 'timed' : 'endless',
                     baseHoldSec: Math.max(10, Math.min(600, Number(s.baseHoldSec) || 60)),
                     holdIncrementSec: Math.max(0, Math.min(120, Number(s.holdIncrementSec) >= 0 ? Number(s.holdIncrementSec) : 10)),
+                    holdIncStopRound: [0, 2, 3, 4, 5].includes(capRaw) ? capRaw : 0,
                     voice: s.voice !== false,
+                    voiceCues: {
+                        breathing: vc.breathing !== false,
+                        hold: vc.hold !== false,
+                        holdTime: vc.holdTime !== false,
+                        recovery: vc.recovery !== false,
+                        transitions: vc.transitions !== false
+                    },
                     chime: s.chime !== false,
                     ambient: s.ambient || 'off'
                 };
             }
         } catch (e) {}
-        return { rounds: 3, breaths: 30, pace: 'normal', recoverySec: 15, holdMode: 'endless', baseHoldSec: 60, holdIncrementSec: 10, voice: true, chime: true, ambient: 'off' };
+        return {
+            rounds: 3, breaths: 30, pace: 'normal', recoverySec: 15, holdMode: 'endless',
+            baseHoldSec: 60, holdIncrementSec: 10, holdIncStopRound: 0,
+            voice: true, voiceCues: defaultCues, chime: true, ambient: 'off'
+        };
     })();
 
     function getTargetHoldSec(roundNum) {
-        return Math.max(10, deepSettings.baseHoldSec + (Math.max(1, roundNum) - 1) * deepSettings.holdIncrementSec);
+        const r = Math.max(1, roundNum);
+        const cap = Number(deepSettings.holdIncStopRound) || 0;
+        const effectiveRound = cap >= 2 ? Math.min(r, cap) : r;
+        return Math.max(10, deepSettings.baseHoldSec + (effectiveRound - 1) * deepSettings.holdIncrementSec);
     }
 
     // State machine: 'idle' | 'breathing' | 'hold' | 'recovery' | 'rest' | 'complete'
@@ -903,17 +1246,10 @@
         try { localStorage.setItem(DEEP_SETTINGS_KEY, JSON.stringify(deepSettings)); } catch (e) {}
     }
 
-    function speakCue(text) {
+    function speakCue(text, cueKey) {
         if (!deepSettings.voice) return;
-        try {
-            if (!('speechSynthesis' in window)) return;
-            window.speechSynthesis.cancel();
-            const u = new SpeechSynthesisUtterance(text);
-            u.rate = 0.94;
-            u.pitch = 0.95;
-            u.volume = 0.85;
-            window.speechSynthesis.speak(u);
-        } catch (e) {}
+        if (cueKey && deepSettings.voiceCues && deepSettings.voiceCues[cueKey] === false) return;
+        speakNaturalText(text);
     }
 
     function playDeepChime(freq, dur = 0.9) {
@@ -1001,10 +1337,22 @@
         document.querySelectorAll('#incHoldPills [data-inc]').forEach(btn => {
             btn.classList.toggle('active-cyan', Number(btn.dataset.inc) === deepSettings.holdIncrementSec);
         });
+        document.querySelectorAll('#incCapPills [data-cap]').forEach(btn => {
+            btn.classList.toggle('active-cyan', Number(btn.dataset.cap) === (Number(deepSettings.holdIncStopRound) || 0));
+        });
+        const capRow = document.getElementById('incCapRow');
+        if (capRow) capRow.style.opacity = deepSettings.holdIncrementSec > 0 ? '1' : '0.45';
 
         const vBtn = document.getElementById('deepVoiceBtn');
         vBtn.innerText = deepSettings.voice ? '🗣️ Voice Cues: ON' : '🗣️ Voice Cues: OFF';
         vBtn.classList.toggle('active-cyan', deepSettings.voice);
+
+        const deepCueRow = document.getElementById('deepCuePills');
+        if (deepCueRow) deepCueRow.style.opacity = deepSettings.voice ? '1' : '0.45';
+        document.querySelectorAll('#deepCuePills [data-cue]').forEach(pill => {
+            const key = pill.dataset.cue;
+            pill.classList.toggle('on', Boolean(deepSettings.voiceCues && deepSettings.voiceCues[key] !== false));
+        });
 
         const cBtn = document.getElementById('deepChimeBtn');
         cBtn.innerText = deepSettings.chime ? '🔔 Chimes: ON' : '🔕 Chimes: OFF';
@@ -1045,8 +1393,24 @@
         renderDeepUI();
     }
 
+    function setHoldIncStopRound(cap) {
+        const parsed = parseInt(cap, 10);
+        deepSettings.holdIncStopRound = [0, 2, 3, 4, 5].includes(parsed) ? parsed : 0;
+        saveDeepSettings();
+        syncDeepControlsUI();
+        renderDeepUI();
+    }
+
     function toggleDeepVoice() {
         deepSettings.voice = !deepSettings.voice;
+        saveDeepSettings();
+        syncDeepControlsUI();
+        if (!deepSettings.voice) stopSpeech();
+    }
+
+    function toggleDeepVoiceCue(key) {
+        if (!deepSettings.voiceCues || !Object.prototype.hasOwnProperty.call(deepSettings.voiceCues, key)) return;
+        deepSettings.voiceCues[key] = !deepSettings.voiceCues[key];
         saveDeepSettings();
         syncDeepControlsUI();
     }
@@ -1185,7 +1549,7 @@
         deepLastMinuteMarked = 0;
         deepPhaseElapsed = 0;
         playDeepChime(294, 1.1);
-        speakCue('Let go and hold your breath.');
+        speakCue('Let go and hold your breath.', 'hold');
         renderDeepUI();
     }
 
@@ -1195,7 +1559,7 @@
         deepPhase = 'recovery';
         deepPhaseElapsed = 0;
         playDeepChime(528, 1.0);
-        speakCue(`Take a deep breath in and hold for ${deepSettings.recoverySec} seconds.`);
+        speakCue(`Take a deep breath in and hold for ${deepSettings.recoverySec} seconds.`, 'recovery');
         renderDeepUI();
     }
 
@@ -1205,7 +1569,7 @@
         if (deepRafId) cancelAnimationFrame(deepRafId);
         stopDeepAmbient();
         playDeepChime(528, 1.4);
-        speakCue('Session complete. Great work.');
+        speakCue('Session complete. Great work.', 'transitions');
 
         const holds = deepRoundHolds.map(h => Math.max(0, Math.round(h || 0)));
         const bestHoldSec = holds.reduce((m, v) => Math.max(m, v), 0);
@@ -1236,7 +1600,7 @@
                 deepPhase = 'rest';
                 deepPhaseElapsed = 0;
                 playDeepChime(396, 0.8);
-                speakCue('Release. Prepare for the next round.');
+                speakCue('Release. Prepare for the next round.', 'transitions');
                 renderDeepUI();
             } else {
                 finishDeepSession();
@@ -1275,7 +1639,7 @@
                         deepSubPhase = 'in';
                         if (deepSettings.chime) playPhaseTone(352, 0.04, 0.35);
                         if (deepBreathNum === deepSettings.breaths) {
-                            speakCue('Last breath. Fully in, and let go.');
+                            speakCue('Last breath. Fully in, and let go.', 'breathing');
                         }
                     }
                 }
@@ -1293,7 +1657,7 @@
                 if (mins > deepLastMinuteMarked) {
                     deepLastMinuteMarked = mins;
                     playDeepChime(440, 0.8);
-                    speakCue(mins === 1 ? 'One minute.' : `${mins} minutes.`);
+                    speakCue(mins === 1 ? 'One minute.' : `${mins} minutes.`, 'holdTime');
                 }
             }
         } else if (deepPhase === 'recovery') {
@@ -1309,7 +1673,7 @@
                 deepSubPhase = 'in';
                 deepPhaseElapsed = 0;
                 playDeepChime(352, 0.6);
-                speakCue(`Round ${deepRound}. Breathe in.`);
+                speakCue(`Round ${deepRound}. Breathe in.`, 'breathing');
             }
         }
 
@@ -1321,6 +1685,7 @@
         deepRunning = false;
         if (deepRafId) cancelAnimationFrame(deepRafId);
         stopDeepAmbient();
+        stopSpeech();
         renderDeepUI();
     }
 
@@ -1338,7 +1703,7 @@
             deepHoldSeconds = 0;
             deepRoundHolds = [];
             playDeepChime(352, 0.7);
-            speakCue('Round 1. Breathe in deeply.');
+            speakCue('Round 1. Breathe in deeply.', 'breathing');
         }
         deepRunning = true;
         deepLastTs = 0;
@@ -1351,7 +1716,7 @@
         deepRunning = false;
         if (deepRafId) cancelAnimationFrame(deepRafId);
         stopDeepAmbient();
-        try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+        stopSpeech();
         deepPhase = 'idle';
         deepRound = 1;
         deepBreathNum = 1;
@@ -1415,7 +1780,7 @@
         if (activeBreathTab !== 'deep' || deepPhase !== 'hold' || !deepRunning) return;
         const target = e.target;
         if (!target || typeof target.closest !== 'function') return;
-        if (target.closest('button, input, select, summary, a, #frogDesktopBarWrap, #frogDesktopPullTab, #frogMobileMenuBtn, #frogMobileMenuPanel')) {
+        if (target.closest('button, input, select, summary, a, .voice-panel, label, #frogDesktopBarWrap, #frogDesktopPullTab, #frogMobileMenuBtn, #frogMobileMenuPanel')) {
             return;
         }
         enterDeepRecoveryPhase();
@@ -1448,9 +1813,11 @@
     // Init
     updatePatternLabels();
     renderVisuals();
+    syncBoxVoiceUI();
     syncDeepControlsUI();
     renderDeepHistory();
     renderDeepUI();
+    refreshVoiceList();
 </script>
 
 <script>

@@ -13,9 +13,48 @@
     ];
 
     const VALID_FILES = new Set(PAGES.map(p => p.file));
+    const PAGE_MAP = new Map(PAGES.map(p => [p.file, p]));
     const LAST_PAGE_KEY = 'frog_last_page';
     const SESSION_KEY = 'frog_nav_session_active';
     const HIDDEN_KEY = 'frog_topnav_hidden';
+    const ORDER_KEY = 'frog_nav_order';
+
+    function normalizePageOrder(files) {
+        const result = [];
+        const seen = new Set();
+        if (Array.isArray(files)) {
+            files.forEach(file => {
+                if (typeof file === 'string' && PAGE_MAP.has(file) && !seen.has(file)) {
+                    seen.add(file);
+                    result.push(file);
+                }
+            });
+        }
+        PAGES.forEach(p => {
+            if (!seen.has(p.file)) {
+                seen.add(p.file);
+                result.push(p.file);
+            }
+        });
+        return result;
+    }
+
+    function getOrderedPages() {
+        try {
+            const raw = localStorage.getItem(ORDER_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                return normalizePageOrder(parsed).map(file => PAGE_MAP.get(file));
+            }
+        } catch (e) {}
+        return PAGES.slice();
+    }
+
+    function savePageOrder(files) {
+        try {
+            localStorage.setItem(ORDER_KEY, JSON.stringify(normalizePageOrder(files)));
+        } catch (e) {}
+    }
 
     function getCurrentFile() {
         const seg = (window.location.pathname || '').split('/').pop();
@@ -80,10 +119,21 @@
                 border-radius: 999px; border: 1px solid transparent; transition: 0.16s;
                 white-space: nowrap; display: inline-flex; align-items: center; gap: 5px;
                 font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                user-select: none; -webkit-user-select: none;
             }
             .fdn-link:hover { color: #fff; background: #18181b; border-color: #3f3f46; }
             .fdn-link.active {
-                color: #fff; background: rgba(59, 130, 246, 0.18); border-color: #3b82f6;
+                color: #fff; background: rgba(59, 130, 246, 0.18); border-color: #3b82f6; opacity: 0.75;
+            }
+            #frogDesktopBarWrap.is-scrolled .fdn-link.active {
+                opacity: 0.35;
+            }
+            .fdn-link.active:hover,
+            #frogDesktopBarWrap.is-scrolled .fdn-link.active:hover {
+                color: #fff; background: rgba(59, 130, 246, 0.18); border-color: #3b82f6; opacity: 0.9;
+            }
+            .fdn-link.is-dragging {
+                opacity: 0.2 !important; border: 1px dashed #60a5fa !important; cursor: grabbing;
             }
             .fdn-hide-btn {
                 position: absolute; right: 16px; top: 50%; transform: translateY(-50%);
@@ -245,6 +295,9 @@
                 font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             }
             #frogMobileMenuPanel.open { display: flex; }
+            #frogMobileLinks {
+                display: flex; flex-direction: column; gap: 4px;
+            }
             .fmn-item {
                 text-decoration: none; color: #d4d4d8; padding: 11px 12px; min-height: 44px;
                 border-radius: 10px; font-size: 0.86rem; font-weight: 700;
@@ -277,9 +330,7 @@
                 <span id="frogDesktopSyncText">Live</span>
             </button>
             <div class="fdn-inner">
-                <div class="fdn-links">
-                    ${PAGES.map(p => `<a href="${p.file}" class="fdn-link ${p.file === currentFile ? 'active' : ''}">${p.short}</a>`).join('')}
-                </div>
+                <div class="fdn-links" id="frogDesktopLinks"></div>
             </div>
             <button type="button" id="frogDesktopHideBtn" class="fdn-hide-btn" title="Hide Top Bar" aria-label="Hide Top Bar">▲</button>
         `;
@@ -339,7 +390,7 @@
         const mobPanel = document.createElement('nav');
         mobPanel.id = 'frogMobileMenuPanel';
         mobPanel.setAttribute('aria-label', 'Mobile navigation');
-        mobPanel.innerHTML = PAGES.map(p => `<a href="${p.file}" class="fmn-item ${p.file === currentFile ? 'active' : ''}">${p.label}</a>`).join('') + `
+        mobPanel.innerHTML = `<div id="frogMobileLinks"></div>` + `
             <div id="frogMobileSyncRow">
                 <div class="fmn-sync-top">
                     <span class="fmn-sync-label"><span id="fmnSyncDot" class="fsync-dot state-connecting"></span><span id="fmnSyncText">Live Sync</span></span>
@@ -362,6 +413,103 @@
         document.body.prepend(syncPopover);
         document.body.prepend(pullTab);
         document.body.prepend(barWrap);
+
+        const linksWrap = document.getElementById('frogDesktopLinks');
+        const mobileLinksWrap = document.getElementById('frogMobileLinks');
+
+        function renderDesktopLinks() {
+            if (!linksWrap) return;
+            linksWrap.innerHTML = getOrderedPages()
+                .map(p => `<a href="${p.file}" class="fdn-link ${p.file === currentFile ? 'active' : ''}" draggable="true" data-file="${p.file}" title="Click to open · Drag to reorder">${p.short}</a>`)
+                .join('');
+        }
+
+        function renderMobileLinks() {
+            if (!mobileLinksWrap) return;
+            mobileLinksWrap.innerHTML = getOrderedPages()
+                .map(p => `<a href="${p.file}" class="fmn-item ${p.file === currentFile ? 'active' : ''}">${p.label}</a>`)
+                .join('');
+        }
+
+        renderDesktopLinks();
+        renderMobileLinks();
+
+        function getDragAfterElement(container, clientX) {
+            const items = Array.from(container.querySelectorAll('.fdn-link:not(.is-dragging)'));
+            let closestOffset = Number.NEGATIVE_INFINITY;
+            let closestElement = null;
+            for (const child of items) {
+                const box = child.getBoundingClientRect();
+                const offset = clientX - (box.left + box.width / 2);
+                if (offset < 0 && offset > closestOffset) {
+                    closestOffset = offset;
+                    closestElement = child;
+                }
+            }
+            return closestElement;
+        }
+
+        if (linksWrap) {
+            let draggedEl = null;
+            let startOrder = [];
+            let suppressClickUntil = 0;
+
+            linksWrap.addEventListener('dragstart', (e) => {
+                const link = e.target && e.target.closest ? e.target.closest('.fdn-link') : null;
+                if (!link) return;
+                draggedEl = link;
+                startOrder = Array.from(linksWrap.querySelectorAll('.fdn-link')).map(el => el.dataset.file);
+                if (e.dataTransfer) {
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', draggedEl.dataset.file || '');
+                }
+                requestAnimationFrame(() => {
+                    if (draggedEl) draggedEl.classList.add('is-dragging');
+                });
+            });
+
+            linksWrap.addEventListener('dragover', (e) => {
+                if (!draggedEl) return;
+                e.preventDefault();
+                if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+                const afterEl = getDragAfterElement(linksWrap, e.clientX);
+                if (afterEl == null) {
+                    linksWrap.appendChild(draggedEl);
+                } else if (afterEl !== draggedEl && afterEl !== draggedEl.nextSibling) {
+                    linksWrap.insertBefore(draggedEl, afterEl);
+                }
+            });
+
+            linksWrap.addEventListener('drop', (e) => {
+                if (draggedEl) e.preventDefault();
+            });
+
+            linksWrap.addEventListener('dragend', () => {
+                if (!draggedEl) return;
+                draggedEl.classList.remove('is-dragging');
+                const newOrder = Array.from(linksWrap.querySelectorAll('.fdn-link')).map(el => el.dataset.file);
+                if (newOrder.join('|') !== startOrder.join('|')) {
+                    savePageOrder(newOrder);
+                    renderMobileLinks();
+                }
+                suppressClickUntil = Date.now() + 120;
+                draggedEl = null;
+                startOrder = [];
+            });
+
+            linksWrap.addEventListener('click', (e) => {
+                if (Date.now() < suppressClickUntil) {
+                    e.preventDefault();
+                }
+            });
+        }
+
+        window.addEventListener('storage', (e) => {
+            if (e.key === ORDER_KEY) {
+                renderDesktopLinks();
+                renderMobileLinks();
+            }
+        });
 
         function applyDesktopBarState(isHidden) {
             barWrap.classList.toggle('is-hidden', isHidden);
@@ -532,12 +680,14 @@
             if (mobIcon) mobIcon.textContent = open ? '✕' : '☰';
         }
 
-        function updateMobileScrollOpacity() {
+        function updateScrollOpacity() {
             const y = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
-            mobBtn.classList.toggle('is-scrolled', y > 0);
+            const scrolled = y > 0;
+            mobBtn.classList.toggle('is-scrolled', scrolled);
+            barWrap.classList.toggle('is-scrolled', scrolled);
         }
-        window.addEventListener('scroll', updateMobileScrollOpacity, { passive: true });
-        updateMobileScrollOpacity();
+        window.addEventListener('scroll', updateScrollOpacity, { passive: true });
+        updateScrollOpacity();
 
         mobBtn.addEventListener('click', () => setMobileOpen(!mobPanel.classList.contains('open')));
         mobBackdrop.addEventListener('click', () => setMobileOpen(false));
