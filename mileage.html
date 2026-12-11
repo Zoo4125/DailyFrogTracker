@@ -225,34 +225,12 @@
 
         window.dispatchEvent(new Event('firebase-ready'));
     </script>
-    <script src="sync-merge.js"></script>
-    <script src="live-sync.js"></script>
-    <script src="top-nav.js"></script>
+    <script src="sync-merge.js?v=20261210"></script>
+    <script src="live-sync.js?v=20261210"></script>
+    <script src="top-nav.js?v=20261210"></script>
 </head>
 <body>
     <div id="toast" class="toast"></div>
-
-    <div id="syncModal" class="modal-overlay" style="z-index: 5000;">
-        <div class="sync-modal">
-            <div class="modal-close" style="top:20px;" onclick="closeSyncModal()">✕</div>
-            <div class="modal-text">Firebase Cloud Sync</div>
-            <div class="modal-btns">
-                <button onclick="cloudSync('merge'); closeSyncModal()" class="tool-btn" style="border-color: #c084fc; color: #c084fc;">🔀 Merge with Cloud</button>
-                <button onclick="cloudSync('download'); closeSyncModal()" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Manual Download</button>
-                <button onclick="cloudSync('upload'); closeSyncModal()" class="tool-btn" style="border-color: var(--success); color: var(--success);">Manual Upload</button>
-                <hr style="width:50%; border:0; border-top:1px solid #333; margin:10px auto;">
-                <button onclick="sendRemoteSignal('merge'); closeSyncModal()" class="tool-btn" style="border-color: #c084fc; color: #c084fc;">📡 Signal Remote &amp; Merge</button>
-                <button onclick="sendRemoteSignal('download'); closeSyncModal()" class="tool-btn" style="border-color: var(--frog); color: var(--frog);">Signal Remote Upload</button>
-            </div>
-        </div>
-    </div>
-
-    <div id="uploadingModal" class="modal-overlay" style="z-index: 5000;">
-        <div class="sync-modal">
-            <div class="alarm-title" style="color:var(--frog)">Signal Received</div>
-            <div class="modal-text">Remote requested upload.<br>Uploading data now...</div>
-        </div>
-    </div>
 
     <!-- CSV Import Confirmation Modal -->
     <div id="csvImportModal" class="modal-overlay" style="z-index: 5000;">
@@ -384,25 +362,6 @@
         </div>
 
         <div style="margin-top: 40px; border-top: 1px solid var(--border); padding-top: 20px; padding-bottom: 40px; display: flex; flex-direction: column; align-items: center; width: 100%;">
-            <div style="display:flex; align-items:center; gap:5px;">
-                <div id="syncStatus" style="font-size: 0.65rem; color: #71717a; text-transform: uppercase; letter-spacing: 1px;">Cloud: Connecting...</div>
-                <div id="syncPulse"></div>
-            </div>
-            
-            <div style="margin-top:15px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
-                <button onclick="openSyncModal()" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Firebase Sync</button>
-                <a href="data.html" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Data</a>
-            </div>
-
-            <div class="toggle-section">
-                <button class="toggle-link" onclick="toggleElement('syncHistoryBox', 'Sync History')">Sync History ↓</button>
-                <div id="syncHistoryBox" class="expand-box">
-                    <div class="instruction-box" id="syncHistoryList">
-                        <div style="opacity: 0.5; text-align: center;">No actions logged yet.</div>
-                    </div>
-                </div>
-            </div>
-
             <div class="toggle-section" style="margin-top: 5px;">
                 <button class="toggle-link" onclick="toggleElement('backupMenu', 'Mileage Snapshots')">Mileage Snapshots ↓</button>
                 <div id="backupMenu" class="expand-box">
@@ -552,20 +511,6 @@
             } catch (e) {}
         }
 
-        function addSyncLog(msg) {
-            const list = document.getElementById('syncHistoryList');
-            if (!list) return;
-            if (list.innerHTML.includes("No actions logged yet")) list.innerHTML = '';
-            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-            const item = document.createElement('div');
-            item.innerHTML = `<span style="color:var(--primary)">[${time}]</span> ${msg}`;
-            item.style.marginBottom = '6px';
-            item.style.borderBottom = '1px solid rgba(255,255,255,0.08)';
-            item.style.paddingBottom = '4px';
-            list.prepend(item);
-            if (list.children.length > 20) list.removeChild(list.lastChild);
-        }
-
         function toggleElement(id, baseName) { 
             const el = document.getElementById(id); 
             const btn = el.previousElementSibling; 
@@ -694,7 +639,7 @@
                 document.getElementById('odoStart').value = '';
                 ensureAutoOdoStart();
                 updateOdoPreview();
-                showToast(`Imported ${pendingCsvTrips.length} trips! Upload via Firebase Sync to update your phone.`, 4200);
+                showToast(`Imported ${pendingCsvTrips.length} trips! Syncing automatically.`, 4200);
             } else {
                 const makeSig = t => `${t.date}|${(t.start||'').trim().toLowerCase()}|${(t.dest||'').trim().toLowerCase()}|${Math.round(t.miles)}|${Math.round(t.odoStart||0)}`;
                 const existing = new Set(state.mileage.map(makeSig));
@@ -715,259 +660,6 @@
             }
 
             closeCsvImportModal();
-        }
-
-        // --- UPGRADED FIREBASE CLOUD SYNC (DEDICATED SIGNAL CHANNEL) ---
-        function openSyncModal() { document.getElementById('syncModal').style.display = 'flex'; }
-        function closeSyncModal() { document.getElementById('syncModal').style.display = 'none'; }
-        function updateSyncStatus(msg) { document.getElementById('syncStatus').innerText = `Cloud: ${msg}`; }
-
-        function setupRealtimeSync() {
-            if (firebaseInitialized || !window.fbDb) return;
-            firebaseInitialized = true;
-            updateSyncStatus("Connected");
-            document.getElementById('syncPulse').classList.add('pulsing');
-
-            const stateRef = window.fbDoc(window.fbDb, "appData", "masterState");
-            const signalRef = window.fbDoc(window.fbDb, "appData", "syncSignal");
-
-            window.fbOnSnapshot(signalRef, async (sigSnap) => {
-                if (!sigSnap.exists()) {
-                    isFirstSignalSnapshot = false;
-                    return;
-                }
-                const sig = sigSnap.data();
-                const sigId = sig.signalId || '';
-
-                if (isFirstSignalSnapshot) {
-                    isFirstSignalSnapshot = false;
-                    const isRecentColdReq = sig.type === 'UPLOAD_REQUEST'
-                        && sig.fromDevice !== DEVICE_ID
-                        && sigId !== seenSignalId
-                        && sig.createdAt
-                        && Math.abs(Date.now() - sig.createdAt) < 120000;
-                    if (!isRecentColdReq) {
-                        if (sigId) seenSignalId = sigId;
-                        return;
-                    }
-                }
-
-                if (!sigId || sigId === seenSignalId) return;
-
-                if (sig.type === 'UPLOAD_REQUEST' && sig.fromDevice !== DEVICE_ID && !isWaitingForRemote) {
-                    seenSignalId = sigId;
-                    localStorage.setItem('frog_last_handled_signal_id', sigId);
-                    addSyncLog("Signal received: uploading fresh local data...");
-                    playChime();
-                    document.getElementById('uploadingModal').style.display = 'flex';
-                    try {
-                        const freshLocal = loadLocalState();
-                        const payload = {
-                            ...sanitizeForFirestore(freshLocal),
-                            _source: DEVICE_ID,
-                            _timestamp: Date.now()
-                        };
-                        await window.fbSetDoc(stateRef, payload);
-
-                        await window.fbSetDoc(signalRef, {
-                            type: 'UPLOAD_COMPLETE',
-                            signalId: sigId + '-done',
-                            replyTo: sigId,
-                            fromDevice: DEVICE_ID,
-                            createdAt: Date.now()
-                        });
-
-                        addSyncLog("Uploaded local data. Requester notified.");
-                        setTimeout(() => {
-                            document.getElementById('uploadingModal').style.display = 'none';
-                            showToast("Data uploaded. Remote notified!");
-                        }, 1000);
-                    } catch (e) {
-                        document.getElementById('uploadingModal').style.display = 'none';
-                        addSyncLog("Signal upload failed: " + e.message);
-                        showToast("Upload failed: " + e.message, 3500);
-                    }
-                }
-
-                if (sig.type === 'UPLOAD_COMPLETE' && sig.fromDevice !== DEVICE_ID && isWaitingForRemote && sig.replyTo === activeRequestId) {
-                    seenSignalId = sigId;
-                    localStorage.setItem('frog_last_handled_signal_id', sigId);
-                    if (signalTimeout) clearTimeout(signalTimeout);
-                    isWaitingForRemote = false;
-                    activeRequestId = null;
-                    const nextAction = remoteSignalMode === 'merge' ? 'merge' : 'download';
-                    remoteSignalMode = 'download';
-                    addSyncLog(nextAction === 'merge' ? "Remote finished uploading. Opening merge preview..." : "Remote finished uploading. Auto-downloading...");
-                    playChime();
-                    await cloudSync(nextAction, true);
-                }
-            }, (err) => {
-                updateSyncStatus("Error");
-                addSyncLog("Signal listener error: " + err.message);
-            });
-        }
-
-        window.addEventListener('firebase-ready', setupRealtimeSync);
-        if (window.fbDb) setupRealtimeSync();
-
-        async function cloudSync(type, isAutoFromRemote = false) {
-            if (!window.fbDb) { showToast("Firebase not ready yet."); return; }
-            updateSyncStatus("Syncing...");
-            const stateRef = window.fbDoc(window.fbDb, "appData", "masterState");
-
-            try {
-                if (type === 'upload') {
-                    const freshLocal = loadLocalState();
-                    freshLocal.mileage = state.mileage;
-                    freshLocal.favStarts = state.favStarts;
-                    freshLocal.favDests = state.favDests;
-                    freshLocal.favPurps = state.favPurps;
-                    freshLocal.mileageDefaults = state.mileageDefaults;
-                    freshLocal.lastUpdated = Date.now();
-                    state = freshLocal;
-                    localStorage.setItem('discipline_v12', JSON.stringify(state));
-
-                    const payload = {
-                        ...sanitizeForFirestore(state),
-                        _source: DEVICE_ID,
-                        _timestamp: Date.now()
-                    };
-                    await window.fbSetDoc(stateRef, payload);
-                    updateSyncStatus("Synced");
-                    addSyncLog("Manual Upload completed.");
-                    showToast("Uploaded to Firebase!");
-                } else if (type === 'merge') {
-                    const docSnap = await window.fbGetDoc(stateRef);
-                    if (!docSnap.exists()) {
-                        updateSyncStatus("Ready");
-                        addSyncLog("No cloud data found yet.");
-                        showToast("No cloud save found yet. Use Manual Upload first.");
-                        return;
-                    }
-                    const freshLocal = loadLocalState();
-                    freshLocal.mileage = state.mileage;
-                    freshLocal.favStarts = state.favStarts;
-                    freshLocal.favDests = state.favDests;
-                    freshLocal.favPurps = state.favPurps;
-                    freshLocal.mileageDefaults = state.mileageDefaults;
-                    const rawCloud = docSnap.data();
-                    updateSyncStatus("Merge Ready");
-
-                    window.FrogSyncMerge.openMergePreview({
-                        localState: freshLocal,
-                        incomingState: rawCloud,
-                        incomingLabel: 'Cloud Save',
-                        mode: 'cloud',
-                        localTimestamp: freshLocal.lastUpdated,
-                        incomingTimestamp: rawCloud._timestamp || rawCloud.lastUpdated,
-                        onApply: async (action, mergedState) => {
-                            createFullBackup(isAutoFromRemote ? 'Pre-Remote-Merge Backup' : 'Pre-Merge Backup', 'safety');
-                            const clean = sanitizeForFirestore(mergedState);
-                            if (!Array.isArray(clean.mileage)) clean.mileage = [];
-                            if (!Array.isArray(clean.favStarts)) clean.favStarts = [];
-                            if (!Array.isArray(clean.favDests)) clean.favDests = [];
-                            if (!Array.isArray(clean.favPurps)) clean.favPurps = [];
-                            if (!clean.mileageDefaults) clean.mileageDefaults = { start: 'Dryden Electric LLC', dest: '', purpose: '' };
-                            clean.lastUpdated = Date.now();
-
-                            state = clean;
-                            saveAndRender(true);
-                            document.getElementById('odoStart').value = '';
-                            setInputsToDefault();
-
-                            if (action === 'merge-upload') {
-                                updateSyncStatus("Uploading Merge...");
-                                await window.fbSetDoc(stateRef, {
-                                    ...sanitizeForFirestore(state),
-                                    _source: DEVICE_ID,
-                                    _timestamp: Date.now()
-                                });
-                                updateSyncStatus("Synced");
-                                addSyncLog(isAutoFromRemote ? "Remote Merge & Upload completed." : "Merge & Upload completed.");
-                                showToast("Merged & uploaded to Firebase!");
-                            } else {
-                                updateSyncStatus("Merged Locally");
-                                addSyncLog(isAutoFromRemote ? "Remote Merge (Local Only) completed." : "Merge (Local Only) completed.");
-                                showToast("Merged locally! (Cloud unchanged)");
-                            }
-                        }
-                    });
-                } else {
-                    const docSnap = await window.fbGetDoc(stateRef);
-                    if (docSnap.exists()) {
-                        createFullBackup(isAutoFromRemote ? 'Pre-Remote-Sync Backup' : 'Pre-Download Backup', 'safety');
-                        const localBackup = loadLocalState();
-                        const cloudData = sanitizeForFirestore(docSnap.data());
-
-                        if (!cloudData.mileage && localBackup.mileage.length > 0) cloudData.mileage = localBackup.mileage;
-                        if (!cloudData.lifeHabits && localBackup.lifeHabits) cloudData.lifeHabits = localBackup.lifeHabits;
-                        if (!cloudData.flashcards && localBackup.flashcards) cloudData.flashcards = localBackup.flashcards;
-
-                        state = cloudData;
-                        if (!Array.isArray(state.mileage)) state.mileage = [];
-                        if (!Array.isArray(state.favStarts)) state.favStarts = [];
-                        if (!Array.isArray(state.favDests)) state.favDests = [];
-                        if (!Array.isArray(state.favPurps)) state.favPurps = [];
-                        if (!state.mileageDefaults) state.mileageDefaults = { start: 'Dryden Electric LLC', dest: '', purpose: '' };
-                        state.lastUpdated = Date.now();
-
-                        saveAndRender(true);
-                        document.getElementById('odoStart').value = '';
-                        setInputsToDefault();
-                        updateSyncStatus("Synced");
-                        addSyncLog(isAutoFromRemote ? "Remote Sync Download completed." : "Manual Download completed.");
-                        showToast(isAutoFromRemote ? "Remote Data Synced!" : "Downloaded Firebase Data!");
-                    } else {
-                        updateSyncStatus("Ready");
-                        addSyncLog("No cloud data found yet.");
-                        showToast("No cloud data found yet.");
-                    }
-                }
-            } catch (e) {
-                updateSyncStatus("Error");
-                addSyncLog("Sync Error: " + e.message);
-                showToast("Sync Error: " + e.message, 4000);
-            }
-        }
-
-        async function sendRemoteSignal(mode = 'download') {
-            if (!window.fbDb) { showToast("Firebase not ready yet."); return; }
-            const signalRef = window.fbDoc(window.fbDb, "appData", "syncSignal");
-            const reqId = 'sig-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
-
-            activeRequestId = reqId;
-            seenSignalId = reqId;
-            remoteSignalMode = mode === 'merge' ? 'merge' : 'download';
-            isWaitingForRemote = true;
-            updateSyncStatus(remoteSignalMode === 'merge' ? "Waiting to merge..." : "Waiting for remote...");
-            showToast(remoteSignalMode === 'merge' ? "Merge signal sent! Waiting for other device..." : "Signal sent! Waiting for other device...", 3000);
-            addSyncLog(remoteSignalMode === 'merge' ? "Sent remote merge request." : "Sent upload request to remote.");
-
-            try {
-                await window.fbSetDoc(signalRef, {
-                    type: 'UPLOAD_REQUEST',
-                    signalId: reqId,
-                    fromDevice: DEVICE_ID,
-                    createdAt: Date.now()
-                });
-
-                if (signalTimeout) clearTimeout(signalTimeout);
-                signalTimeout = setTimeout(() => {
-                    if (isWaitingForRemote) {
-                        isWaitingForRemote = false;
-                        activeRequestId = null;
-                        updateSyncStatus("Connected");
-                        showToast("Remote timed out. Make sure the app is open on the other device.", 4000);
-                        addSyncLog("Remote signal timed out.");
-                    }
-                }, 45000);
-            } catch (e) {
-                isWaitingForRemote = false;
-                activeRequestId = null;
-                updateSyncStatus("Error");
-                addSyncLog("Signal error: " + e.message);
-                showToast("Signal Error: " + e.message);
-            }
         }
 
         window.addEventListener('storage', (e) => {
@@ -1523,7 +1215,7 @@
 
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
-                closeSyncModal(); closeEditModal(); closeFavModal(); closeDefaultsModal(); closeCsvImportModal();
+                closeEditModal(); closeFavModal(); closeDefaultsModal(); closeCsvImportModal();
             }
         });
 
@@ -1543,7 +1235,6 @@
             renderFavs();
             manageBackups();
             renderGPSState();
-            if (window.fbDb) setupRealtimeSync();
         };
     </script>
 

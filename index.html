@@ -348,7 +348,7 @@
         .ms-del { position: absolute; top: 50%; right: 5px; transform: translateY(-50%); color: var(--primary); cursor: pointer; font-size: 0.8rem; font-weight: bold; opacity: 0; transition: 0.2s; z-index: 6; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; }
         .milestone-box:hover .ms-del { opacity: 1; } .ms-del:hover { transform: translateY(-50%) scale(1.2); } .ms-del.confirm { color: var(--success); }
 
-        .footer-tools { margin-top: auto; padding: 40px 0; display: flex; flex-direction: column; align-items: center; gap: 20px; width: 100%; position: relative; z-index: 2001; }
+        .footer-tools { margin-top: auto; padding: 40px 0 24px 0; display: flex; flex-direction: column; align-items: center; gap: 20px; width: 100%; position: relative; z-index: 2001; }
         .timer-row { display: flex; gap: 15px; align-items: center; }
         .timer-btn { font-family: monospace; font-size: 1.2rem; color: var(--success); font-weight: bold; cursor: pointer; padding: 10px 20px; background: rgba(34, 197, 94, 0.05); border: 1px solid rgba(34, 197, 94, 0.2); border-radius: 12px; user-select: none; transition: 0.3s; min-width: 80px; text-align: center; }
         .timer-btn:hover { background: rgba(34, 197, 94, 0.1); transform: translateY(-2px); }
@@ -432,37 +432,15 @@
 
         window.dispatchEvent(new Event('firebase-ready'));
     </script>
-    <script src="sync-merge.js"></script>
-    <script src="live-sync.js"></script>
-    <script src="top-nav.js"></script>
+    <script src="sync-merge.js?v=20261210"></script>
+    <script src="live-sync.js?v=20261210"></script>
+    <script src="top-nav.js?v=20261210"></script>
 </head>
 <body>
 
 <div class="focus-overlay"></div>
 <div id="firework-container" class="firework-container"></div>
 <div id="toast" class="toast"></div>
-
-<div id="syncModal" class="modal-overlay">
-    <div class="sync-modal">
-        <div class="modal-close" onclick="closeSyncModal()">✕</div>
-        <div class="modal-text">Firebase Cloud Sync</div>
-        <div class="modal-btns">
-            <button onclick="cloudSync('merge'); closeSyncModal()" class="tool-btn" style="border-color: #c084fc; color: #c084fc;">🔀 Merge with Cloud</button>
-            <button onclick="cloudSync('download'); closeSyncModal()" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Manual Download</button>
-            <button onclick="cloudSync('upload'); closeSyncModal()" class="tool-btn" style="border-color: var(--success); color: var(--success);">Manual Upload</button>
-            <hr style="width:50%; border:0; border-top:1px solid #333; margin:10px auto;">
-            <button onclick="sendRemoteSignal('merge'); closeSyncModal()" class="tool-btn" style="border-color: #c084fc; color: #c084fc;">📡 Signal Remote &amp; Merge</button>
-            <button onclick="sendRemoteSignal('download'); closeSyncModal()" class="tool-btn" style="border-color: var(--frog); color: var(--frog);">Signal Remote Upload</button>
-        </div>
-    </div>
-</div>
-
-<div id="uploadingModal" class="modal-overlay">
-    <div class="sync-modal">
-        <div class="alarm-title" style="color:var(--frog)">Signal Received</div>
-        <div class="modal-text">Remote requested upload.<br>Uploading data now...</div>
-    </div>
-</div>
 
 <div id="sweepModal" class="modal-overlay">
     <div class="sync-modal" style="max-width: 400px;">
@@ -558,7 +536,17 @@
         <div class="dashboard-icon icon-dayoff" id="btnDayOffToggle" onclick="toggleDayOff()" title="Take Day Off">💤</div>
     </div>
     
-    <div class="toggle-section" style="width: 100%; max-width: 1000px; margin: 20px auto 0 auto;">
+    <div class="footer-tools">
+        <div class="timer-row"><div class="timer-btn" id="timer25" onclick="handleTimerClick(25, 'timer25')" ondblclick="resetTimer('timer25', 25)">25:00</div><div class="timer-btn" id="timerCustom" onclick="openCustomTimerModal()" ondblclick="resetTimer('timerCustom', 'Custom')">Custom</div><div class="timer-btn" id="timer5" onclick="handleTimerClick(5, 'timer5')" ondblclick="resetTimer('timer5', 5)">05:00</div></div>
+        <div class="footer-nav-grid">
+            <button onclick="playStretch()" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Stretch</button>
+            <a href="https://www.brain.fm" target="_blank" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Meditate</a>
+            <button onclick="playChillVibe()" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Chill</button>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:center; gap: 4px; margin-top: 5px;"><div id="frogCounter">0 Frogs Eaten</div><div id="fcCounter">0 Days Studied</div></div>
+    </div>
+
+    <div class="toggle-section" style="width: 100%; max-width: 1000px; margin: 24px auto 0 auto;">
         <button class="toggle-link" onclick="toggleElement('goalsCollapse', 'Goals')">Hide Goals ↑</button>
         <div id="goalsCollapse" class="expand-box open" style="width: 100%;">
             <div class="goals-flex" id="goalsGrid"></div>
@@ -568,35 +556,11 @@
             </div>
         </div>
     </div>
-    
-    <div class="footer-tools">
-        <div class="timer-row"><div class="timer-btn" id="timer25" onclick="handleTimerClick(25, 'timer25')" ondblclick="resetTimer('timer25', 25)">25:00</div><div class="timer-btn" id="timerCustom" onclick="openCustomTimerModal()" ondblclick="resetTimer('timerCustom', 'Custom')">Custom</div><div class="timer-btn" id="timer5" onclick="handleTimerClick(5, 'timer5')" ondblclick="resetTimer('timer5', 5)">05:00</div></div>
-        <div style="display:flex; align-items:center; gap:5px; flex-direction: column;"><div style="display:flex; align-items:center; gap:5px;"><div id="syncStatus" style="font-size: 0.6rem; color: #71717a; text-transform: uppercase; letter-spacing: 1px;">Cloud: Connecting...</div></div><div class="toggle-section" style="width: 100%; margin-top: 5px;"><button class="toggle-link" onclick="toggleElement('syncHistoryBox', 'Sync History')" style="font-size: 0.55rem;">Show Sync History ↓</button><div id="syncHistoryBox" class="expand-box"><div class="instruction-box" id="syncHistoryList" style="text-align: left; font-family: monospace; font-size: 0.65rem; max-height: 150px; overflow-y: auto; color: #a1a1aa; padding: 15px;"><div style="opacity: 0.5; text-align: center;">No actions logged yet.</div></div></div></div></div>
-        <div class="footer-nav-grid">
-            <a href="habits.html" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Habits</a>
-            <a href="flashcards.html" class="tool-btn icon-flash" style="border-color: var(--primary); color: var(--primary);">Flashcards</a>
-            <a href="workouts.html" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Workouts</a>
-            <button onclick="playStretch()" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Stretch</button>
-            <a href="https://www.brain.fm" target="_blank" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Meditate</a>
-            <button onclick="playChillVibe()" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Chill</button>
-            <a href="data.html" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Data</a>
-            <a href="mileage.html" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Mileage</a>
-            <button onclick="openSyncModal()" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Sync</button>
-        </div>
-        <div style="display:flex; flex-direction:column; align-items:center; gap: 4px; margin-top: 5px;"><div id="frogCounter">0 Frogs Eaten</div><div id="fcCounter">0 Days Studied</div></div>
-    </div>
 
-    <div class="toggle-section" style="width: 100%; max-width: 1000px; margin: 40px auto 20px auto; padding-top: 20px;">
+    <div class="toggle-section" style="width: 100%; max-width: 1000px; margin: 14px auto 40px auto; padding-top: 0;">
         <button class="toggle-link" onclick="toggleElement('calendarCollapse', 'Calendar')">Hide Calendar ↑</button>
         <div id="calendarCollapse" class="expand-box open" style="width: 100%;">
             <div class="year-grid" id="yearGrid" style="margin-top: 20px; border-top: none; padding-top: 0;"></div>
-        </div>
-    </div>
-
-    <div class="toggle-section" style="margin-top: 40px; margin-bottom: 40px; width: 100%;">
-        <button class="toggle-link" onclick="toggleElement('dangerZone', 'Danger Zone')">Danger Zone ↓</button>
-        <div id="dangerZone" class="expand-box">
-            <button onclick="clearAllData()" class="tool-btn" style="color: #ef4444; border-color: #ef4444; margin-top: 10px; font-size: 0.5rem; opacity: 0.4;">Wipe All History</button>
         </div>
     </div>
 </div>
@@ -932,235 +896,6 @@
         } 
     }
 
-    // --- Upgraded Firebase Cloud Sync (Dedicated Signal Channel) ---
-    function setupRealtimeSync() {
-        if (firebaseInitialized || !window.fbDb) return;
-        firebaseInitialized = true;
-        document.getElementById('syncStatus').innerText = "Cloud: Connected";
-
-        const stateRef = window.fbDoc(window.fbDb, "appData", "masterState");
-        const signalRef = window.fbDoc(window.fbDb, "appData", "syncSignal");
-
-        window.fbOnSnapshot(signalRef, async (sigSnap) => {
-            if (!sigSnap.exists()) {
-                isFirstSignalSnapshot = false;
-                return;
-            }
-            const sig = sigSnap.data();
-            const sigId = sig.signalId || '';
-
-            if (isFirstSignalSnapshot) {
-                isFirstSignalSnapshot = false;
-                const isRecentColdReq = sig.type === 'UPLOAD_REQUEST'
-                    && sig.fromDevice !== DEVICE_ID
-                    && sigId !== seenSignalId
-                    && sig.createdAt
-                    && Math.abs(Date.now() - sig.createdAt) < 120000;
-                if (!isRecentColdReq) {
-                    if (sigId) seenSignalId = sigId;
-                    return;
-                }
-            }
-
-            if (!sigId || sigId === seenSignalId) return;
-
-            // Responder: remote device requested our latest local data
-            if (sig.type === 'UPLOAD_REQUEST' && sig.fromDevice !== DEVICE_ID && !isWaitingForRemote) {
-                seenSignalId = sigId;
-                localStorage.setItem('frog_last_handled_signal_id', sigId);
-                addSyncLog("Signal Received: Uploading fresh local data...");
-                try { playChime(); } catch (e) {}
-                document.getElementById('uploadingModal').style.display = 'flex';
-                try {
-                    const freshLocal = JSON.parse(localStorage.getItem('discipline_v12')) || state;
-                    const payload = {
-                        ...sanitizeForFirestore(freshLocal),
-                        _source: DEVICE_ID,
-                        _timestamp: Date.now()
-                    };
-                    await window.fbSetDoc(stateRef, payload);
-
-                    // Only send UPLOAD_COMPLETE after masterState finishes saving
-                    await window.fbSetDoc(signalRef, {
-                        type: 'UPLOAD_COMPLETE',
-                        signalId: sigId + '-done',
-                        replyTo: sigId,
-                        fromDevice: DEVICE_ID,
-                        createdAt: Date.now()
-                    });
-
-                    addSyncLog("Remote upload complete. Requester notified.");
-                    setTimeout(() => {
-                        document.getElementById('uploadingModal').style.display = 'none';
-                        showToast("My Data Uploaded. Remote notified.");
-                    }, 1000);
-                } catch (e) {
-                    document.getElementById('uploadingModal').style.display = 'none';
-                    addSyncLog("Signal upload failed: " + e.message);
-                    showToast("Upload failed: " + e.message, 3500);
-                }
-            }
-
-            // Requester: remote device finished uploading -> Auto-Download!
-            if (sig.type === 'UPLOAD_COMPLETE' && sig.fromDevice !== DEVICE_ID && isWaitingForRemote && sig.replyTo === activeRequestId) {
-                seenSignalId = sigId;
-                localStorage.setItem('frog_last_handled_signal_id', sigId);
-                if (pollTimeout) clearTimeout(pollTimeout);
-                isWaitingForRemote = false;
-                activeRequestId = null;
-                const nextAction = remoteSignalMode === 'merge' ? 'merge' : 'download';
-                remoteSignalMode = 'download';
-                addSyncLog(nextAction === 'merge' ? "Remote finished uploading. Opening merge preview..." : "Remote finished uploading. Auto-downloading...");
-                try { playChime(); } catch (e) {}
-                await cloudSync(nextAction, true);
-            }
-        }, (err) => {
-            document.getElementById('syncStatus').innerText = "Cloud: Error";
-            addSyncLog("Listener error: " + err.message);
-        });
-    }
-
-    window.addEventListener('firebase-ready', setupRealtimeSync);
-    if (window.fbDb) setupRealtimeSync();
-
-    async function cloudSync(type, isAutoFromRemote = false) {
-        if (!window.fbDb) { showToast("Firebase not ready."); return; }
-        document.getElementById('syncStatus').innerText = "Cloud: Syncing...";
-        try {
-            const stateRef = window.fbDoc(window.fbDb, "appData", "masterState");
-            if (type === 'upload') {
-                mergeSiblingPageData(state);
-                state.lastUpdated = Date.now();
-                localStorage.setItem('discipline_v12', JSON.stringify(state));
-
-                const payload = {
-                    ...sanitizeForFirestore(state),
-                    _source: DEVICE_ID,
-                    _timestamp: Date.now()
-                };
-                await window.fbSetDoc(stateRef, payload);
-                document.getElementById('syncStatus').innerText = "Cloud: Synced";
-                addSyncLog("Manual Upload Completed.");
-                showToast("Uploaded to Firebase!");
-            } else if (type === 'merge') {
-                const docSnap = await window.fbGetDoc(stateRef);
-                if (!docSnap.exists()) {
-                    addSyncLog("No cloud data found yet.");
-                    document.getElementById('syncStatus').innerText = "Cloud: Ready";
-                    showToast("No cloud save found yet. Use Manual Upload first.");
-                    return;
-                }
-                mergeSiblingPageData(state);
-                const localSnapshot = sanitizeForFirestore(state);
-                const rawCloud = docSnap.data();
-                document.getElementById('syncStatus').innerText = "Cloud: Merge Ready";
-
-                window.FrogSyncMerge.openMergePreview({
-                    localState: localSnapshot,
-                    incomingState: rawCloud,
-                    incomingLabel: 'Cloud Save',
-                    mode: 'cloud',
-                    localTimestamp: localSnapshot.lastUpdated,
-                    incomingTimestamp: rawCloud._timestamp || rawCloud.lastUpdated,
-                    onApply: async (action, mergedState) => {
-                        createFullBackup(isAutoFromRemote ? 'Pre-Remote-Merge Backup' : 'Pre-Merge Backup', 'safety');
-                        state = sanitizeForFirestore(mergedState);
-                        if (!state.ui) state.ui = { goals: true, calendar: true };
-                        if (!state.dailyData) state.dailyData = {};
-                        if (!Array.isArray(state.longTermGoals)) state.longTermGoals = [];
-                        if (!Array.isArray(state.backlog)) state.backlog = [];
-                        if (!Array.isArray(state.fcStudyDays)) state.fcStudyDays = [];
-                        state.lastUpdated = Date.now();
-                        localStorage.setItem('discipline_v12', JSON.stringify(state));
-                        saveAndRender(true, true);
-
-                        if (action === 'merge-upload') {
-                            document.getElementById('syncStatus').innerText = "Cloud: Uploading Merge...";
-                            await window.fbSetDoc(stateRef, {
-                                ...sanitizeForFirestore(state),
-                                _source: DEVICE_ID,
-                                _timestamp: Date.now()
-                            });
-                            document.getElementById('syncStatus').innerText = "Cloud: Synced";
-                            addSyncLog(isAutoFromRemote ? "Remote Merge & Upload Completed." : "Merge & Upload Completed.");
-                            showToast("Merged & uploaded to Firebase!");
-                        } else {
-                            document.getElementById('syncStatus').innerText = "Cloud: Merged Locally";
-                            addSyncLog(isAutoFromRemote ? "Remote Merge (Local Only) Completed." : "Merge (Local Only) Completed.");
-                            showToast("Merged locally! (Cloud unchanged)");
-                        }
-                    }
-                });
-            } else {
-                const docSnap = await window.fbGetDoc(stateRef);
-                if (docSnap.exists()) {
-                    createFullBackup(isAutoFromRemote ? 'Pre-Remote-Sync Backup' : 'Pre-Download Backup', 'safety');
-                    const localCopy = JSON.parse(localStorage.getItem('discipline_v12')) || {};
-                    state = sanitizeForFirestore(docSnap.data());
-                    if (!state.ui) state.ui = { goals: true, calendar: true };
-                    if (!state.dailyData) state.dailyData = {};
-                    if (!Array.isArray(state.longTermGoals)) state.longTermGoals = [];
-                    if (!Array.isArray(state.backlog)) state.backlog = [];
-                    if (!Array.isArray(state.fcStudyDays)) state.fcStudyDays = [];
-                    SIBLING_KEYS.forEach(k => {
-                        if (state[k] === undefined && localCopy[k] !== undefined) state[k] = localCopy[k];
-                    });
-                    state.lastUpdated = Date.now();
-                    localStorage.setItem('discipline_v12', JSON.stringify(state));
-                    saveAndRender(true, true);
-                    document.getElementById('syncStatus').innerText = "Cloud: Synced";
-                    addSyncLog(isAutoFromRemote ? "Remote Sync Download Completed." : "Manual Download Completed.");
-                    showToast(isAutoFromRemote ? "Remote Data Synced!" : "Downloaded Cloud Data!");
-                } else {
-                    addSyncLog("No cloud data found yet.");
-                    document.getElementById('syncStatus').innerText = "Cloud: Ready";
-                }
-            }
-        } catch (e) {
-            document.getElementById('syncStatus').innerText = "Cloud: Error";
-            showToast("Sync Error: " + e.message);
-            addSyncLog(`Sync Error: ${e.message}`);
-        }
-    }
-
-    async function sendRemoteSignal(mode = 'download') {
-        if (!window.fbDb) { showToast("Firebase not ready!"); return; }
-        const signalRef = window.fbDoc(window.fbDb, "appData", "syncSignal");
-        const reqId = 'sig-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
-
-        activeRequestId = reqId;
-        seenSignalId = reqId;
-        remoteSignalMode = mode === 'merge' ? 'merge' : 'download';
-        isWaitingForRemote = true;
-        document.getElementById('syncStatus').innerText = remoteSignalMode === 'merge' ? "Cloud: Waiting to merge..." : "Cloud: Waiting on remote...";
-        showToast(remoteSignalMode === 'merge' ? "Merge signal sent! Waiting for other device..." : "Signal sent! Waiting for other device...", 3000);
-        addSyncLog(remoteSignalMode === 'merge' ? "Sent Remote Merge Request." : "Sent Upload Request to Remote.");
-
-        try {
-            await window.fbSetDoc(signalRef, {
-                type: 'UPLOAD_REQUEST',
-                signalId: reqId,
-                fromDevice: DEVICE_ID,
-                createdAt: Date.now()
-            });
-
-            if (pollTimeout) clearTimeout(pollTimeout);
-            pollTimeout = setTimeout(() => {
-                if (isWaitingForRemote) {
-                    isWaitingForRemote = false;
-                    activeRequestId = null;
-                    document.getElementById('syncStatus').innerText = "Cloud: Connected";
-                    showToast("Remote timed out. Make sure the other device is open.", 4000);
-                    addSyncLog("Remote connection timed out.");
-                }
-            }, 45000);
-        } catch (e) {
-            showToast("Signal Error: " + e.message);
-            isWaitingForRemote = false;
-            activeRequestId = null;
-        }
-    }
-
     window.addEventListener('storage', (e) => {
         if (e.key === 'discipline_v12') {
             mergeSiblingPageData(state);
@@ -1301,20 +1036,6 @@
         setTimeout(() => reward.remove(), 1500); 
     }
 
-    function addSyncLog(msg) { 
-        const list = document.getElementById('syncHistoryList'); 
-        if (!list) return; 
-        if (list.innerHTML.includes("No actions logged yet")) list.innerHTML = ''; 
-        const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'}); 
-        const logItem = document.createElement('div'); 
-        logItem.innerHTML = `<span style="color:var(--primary)">[${time}]</span> ${msg}`; 
-        logItem.style.marginBottom = '6px'; 
-        logItem.style.borderBottom = '1px solid rgba(255,255,255,0.1)'; 
-        logItem.style.paddingBottom = '4px'; 
-        list.prepend(logItem); 
-        if (list.children.length > 20) list.removeChild(list.lastChild); 
-    }
-
     let toastTimer; 
     function showToast(msg, duration = 2000) { 
         const toast = document.getElementById('toast'); 
@@ -1324,8 +1045,6 @@
         toastTimer = setTimeout(() => toast.classList.remove('show'), duration); 
     }
 
-    function openSyncModal() { document.getElementById('syncModal').style.display = 'flex'; } 
-    function closeSyncModal() { document.getElementById('syncModal').style.display = 'none'; }
     function openGoalModal() { document.getElementById('goalInputModal').style.display = 'flex'; document.getElementById('newGoalText').focus(); } 
     function closeGoalModal() { document.getElementById('goalInputModal').style.display = 'none'; document.getElementById('newGoalText').value = ''; }
     
@@ -1441,8 +1160,6 @@
     function openCustomTimerModal() { if(activeTimer.id === 'timerCustom') { togglePause(); return; } document.getElementById('customTimerModal').style.display = 'flex'; document.getElementById('customTimerInput').focus(); }
     function closeCustomTimerModal() { document.getElementById('customTimerModal').style.display = 'none'; document.getElementById('customTimerInput').value = ''; }
     function confirmCustomTimer() { const input = document.getElementById('customTimerInput'); const mins = parseInt(input.value); if (mins && mins > 0) { const btn = document.getElementById('timerCustom'); btn.innerText = mins + ":00"; startTimer(mins, 'timerCustom'); closeCustomTimerModal(); } }
-
-    function clearAllData() { if (prompt("Type 'DELETE' to wipe all history:") === "DELETE") { createFullBackup('Pre-Wipe Safety', 'safety'); state = { dailyData: {}, longTermGoals: [], dailyRoutine: [], monthNotes: {}, studyNotes: {}, flashcards: [], backlog: [], fcStudyDays: [], ui: { goals: true, calendar: true } }; localStorage.setItem('discipline_v12', JSON.stringify(state)); saveAndRender(true, true); addSyncLog("Local history wiped."); } }
 
     function addHabit() { const input = document.getElementById('habitInput'); if (!input.value.trim()) return; const key = getTodayKey(viewingDate); if (!state.dailyData[key]) state.dailyData[key] = { habits: [], percent: 0 }; state.dailyData[key].habits.push({ id: Date.now(), text: input.value, done: false, col: 1, isFrog: false }); input.value = ''; saveAndRender(); input.blur(); }
     function addFrog() { const input = document.getElementById('frogInput'); if (!input.value.trim()) return; const key = getTodayKey(viewingDate); if (!state.dailyData[key]) state.dailyData[key] = { habits: [], percent: 0 }; state.dailyData[key].habits.unshift({ id: Date.now(), text: input.value, done: false, col: 1, isFrog: true }); input.value = ''; saveAndRender(); input.blur(); }
@@ -2140,7 +1857,7 @@
         } else if (e.key.toLowerCase() === 'n') { 
             e.preventDefault(); document.getElementById('habitInput').focus(); 
         } else if (e.key === 'Escape') { 
-            closeSyncModal(); closeGoalModal(); closeGoalVaultModal(); closeRichTextModal(); closeMilestoneModal(); closeRoutineModal(); closeCustomTimerModal(); closeStatsModal(); closeStudyModal(); closeSweepModal(); closeBacklogModal(); closeQuoteGuessModal();
+            closeGoalModal(); closeGoalVaultModal(); closeRichTextModal(); closeMilestoneModal(); closeRoutineModal(); closeCustomTimerModal(); closeStatsModal(); closeStudyModal(); closeSweepModal(); closeBacklogModal(); closeQuoteGuessModal();
             if (window.FrogSyncMerge) window.FrogSyncMerge.closeMergePreview();
         } 
     });

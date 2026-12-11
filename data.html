@@ -378,21 +378,13 @@
 
         window.dispatchEvent(new Event('firebase-ready'));
     </script>
-    <script src="sync-merge.js"></script>
-    <script src="live-sync.js"></script>
-    <script src="top-nav.js"></script>
+    <script src="sync-merge.js?v=20261210"></script>
+    <script src="live-sync.js?v=20261210"></script>
+    <script src="top-nav.js?v=20261210"></script>
 </head>
 <body>
 
 <div id="toast" class="toast"></div>
-
-<!-- Uploading Signal Modal -->
-<div id="uploadingModal" class="modal-overlay">
-    <div class="modal-box narrow">
-        <div style="font-size:1.6rem; font-weight:800; color:var(--frog);">Signal Received</div>
-        <div style="color:#a1a1aa; font-size:0.9rem;">Remote device requested your save.<br>Uploading latest local data...</div>
-    </div>
-</div>
 
 <!-- JSON Inspector Modal -->
 <div id="inspectModal" class="modal-overlay">
@@ -455,7 +447,10 @@
                 <strong>Live Auto-Sync</strong>
                 <span>Automatically syncs adds, edits, check-offs, and deletes between PC and mobile.</span>
             </div>
-            <button type="button" id="liveAutoSyncToggle" class="live-toggle-btn on" onclick="toggleLiveAutoSync()">Live: On</button>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <button type="button" class="btn btn-outline" style="padding: 8px 14px;" onclick="handleSyncNow()">Sync Now</button>
+                <button type="button" id="liveAutoSyncToggle" class="live-toggle-btn on" onclick="toggleLiveAutoSync()">Live: On</button>
+            </div>
         </div>
 
         <div class="cloud-size-card">
@@ -475,13 +470,14 @@
             <span>Checking Firebase cloud save...</span>
         </div>
 
-        <div class="action-row">
-            <button class="tool-btn" style="border-color: var(--purple); color: var(--purple);" onclick="cloudSync('merge')">🔀 Merge with Cloud</button>
-            <button class="tool-btn" style="border-color: var(--primary); color: var(--primary);" onclick="cloudSync('download')">Manual Download</button>
-            <button class="tool-btn" style="border-color: var(--success); color: var(--success);" onclick="cloudSync('upload')">Manual Upload</button>
-            <button class="tool-btn" style="border-color: var(--purple); color: var(--purple);" onclick="sendRemoteSignal('merge')">📡 Signal Remote &amp; Merge</button>
-            <button class="tool-btn" style="border-color: var(--frog); color: var(--frog);" onclick="sendRemoteSignal('download')">Signal Remote Upload</button>
-        </div>
+        <details class="clean-details">
+            <summary>Manual Override ↓</summary>
+            <div class="action-row" style="margin-top: 10px;">
+                <button class="tool-btn" style="border-color: var(--purple); color: var(--purple);" onclick="cloudSync('merge')">🔀 Merge with Cloud</button>
+                <button class="tool-btn" style="border-color: var(--primary); color: var(--primary);" onclick="cloudSync('download')">Force Pull (Download)</button>
+                <button class="tool-btn" style="border-color: var(--success); color: var(--success);" onclick="cloudSync('upload')">Force Push (Upload)</button>
+            </div>
+        </details>
 
         <details class="clean-details">
             <summary>Sync History ↓</summary>
@@ -528,6 +524,19 @@
         <details class="clean-details" id="legacyMileageDetails" style="display:none; margin-top: 6px; border-top: 1px solid var(--border); padding-top: 10px;">
             <summary>Legacy Mileage-Only Snapshots ↓</summary>
             <div class="backup-list" id="legacyMileageList" style="margin-top: 10px;"></div>
+        </details>
+    </div>
+
+    <!-- 4. Danger Zone -->
+    <div class="card" style="border-color: rgba(239, 68, 68, 0.25);">
+        <details class="clean-details">
+            <summary style="color: #f87171;">Danger Zone ↓</summary>
+            <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start;">
+                <div style="font-size: 0.8rem; color: #a1a1aa;">
+                    Wipes your current tasks, goals, notes, habits, flashcards, workouts, and mileage. A local Pre-Wipe Safety snapshot is saved automatically first.
+                </div>
+                <button type="button" class="tool-btn" style="color: var(--danger); border-color: var(--danger);" onclick="clearAllData()">Wipe All History</button>
+            </div>
         </details>
     </div>
 </div>
@@ -1070,82 +1079,6 @@
         if (pulse) pulse.classList.add('pulsing');
         refreshCloudSummary();
         renderCloudSlots();
-
-        const stateRef = window.fbDoc(window.fbDb, 'appData', 'masterState');
-        const signalRef = window.fbDoc(window.fbDb, 'appData', 'syncSignal');
-
-        window.fbOnSnapshot(signalRef, async (sigSnap) => {
-            if (!sigSnap.exists()) {
-                isFirstSignalSnapshot = false;
-                return;
-            }
-            const sig = sigSnap.data();
-            const sigId = sig.signalId || '';
-
-            if (isFirstSignalSnapshot) {
-                isFirstSignalSnapshot = false;
-                const isRecentColdReq = sig.type === 'UPLOAD_REQUEST'
-                    && sig.fromDevice !== DEVICE_ID
-                    && sigId !== seenSignalId
-                    && sig.createdAt
-                    && Math.abs(Date.now() - sig.createdAt) < 120000;
-                if (!isRecentColdReq) {
-                    if (sigId) seenSignalId = sigId;
-                    return;
-                }
-            }
-
-            if (!sigId || sigId === seenSignalId) return;
-
-            if (sig.type === 'UPLOAD_REQUEST' && sig.fromDevice !== DEVICE_ID && !isWaitingForRemote) {
-                seenSignalId = sigId;
-                localStorage.setItem('frog_last_handled_signal_id', sigId);
-                addSyncLog('Signal received: uploading fresh local data...');
-                playChime();
-                document.getElementById('uploadingModal').style.display = 'flex';
-                try {
-                    const freshLocal = loadLocalState();
-                    await window.fbSetDoc(stateRef, {
-                        ...sanitizeForFirestore(freshLocal),
-                        _source: DEVICE_ID,
-                        _timestamp: Date.now()
-                    });
-                    await window.fbSetDoc(signalRef, {
-                        type: 'UPLOAD_COMPLETE',
-                        signalId: sigId + '-done',
-                        replyTo: sigId,
-                        fromDevice: DEVICE_ID,
-                        createdAt: Date.now()
-                    });
-                    addSyncLog('Uploaded local data. Requester notified.');
-                    refreshCloudSummary();
-                    setTimeout(() => {
-                        document.getElementById('uploadingModal').style.display = 'none';
-                        showToast('Data uploaded. Remote notified!');
-                    }, 1000);
-                } catch (e) {
-                    document.getElementById('uploadingModal').style.display = 'none';
-                    addSyncLog('Signal upload failed: ' + e.message);
-                    showToast('Upload failed: ' + e.message, 3500);
-                }
-            }
-
-            if (sig.type === 'UPLOAD_COMPLETE' && sig.fromDevice !== DEVICE_ID && isWaitingForRemote && sig.replyTo === activeRequestId) {
-                seenSignalId = sigId;
-                localStorage.setItem('frog_last_handled_signal_id', sigId);
-                if (signalTimeout) clearTimeout(signalTimeout);
-                isWaitingForRemote = false;
-                activeRequestId = null;
-                const nextAction = remoteSignalMode === 'merge' ? 'merge' : 'download';
-                remoteSignalMode = 'download';
-                addSyncLog(nextAction === 'merge' ? 'Remote finished uploading. Opening merge preview...' : 'Remote finished uploading. Auto-downloading...');
-                playChime();
-                await cloudSync(nextAction, true);
-            }
-        }, (err) => {
-            updateSyncStatus('Error');
-            addSyncLog('Listener error: ' + err.message);
-        });
     }
 
     window.addEventListener('firebase-ready', setupRealtimeSync);
@@ -1250,49 +1183,10 @@
         }
     }
 
-    async function sendRemoteSignal(mode = 'download') {
-        if (!window.fbDb) { showToast('Firebase not ready yet.'); return; }
-        const signalRef = window.fbDoc(window.fbDb, 'appData', 'syncSignal');
-        const reqId = 'sig-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
-
-        activeRequestId = reqId;
-        seenSignalId = reqId;
-        remoteSignalMode = mode === 'merge' ? 'merge' : 'download';
-        isWaitingForRemote = true;
-        updateSyncStatus(remoteSignalMode === 'merge' ? 'Waiting to merge...' : 'Waiting on remote...');
-        showToast(remoteSignalMode === 'merge' ? 'Merge signal sent! Waiting for other device...' : 'Signal sent! Waiting for other device...', 3000);
-        addSyncLog(remoteSignalMode === 'merge' ? 'Sent remote merge request.' : 'Sent upload request to remote.');
-
-        try {
-            await window.fbSetDoc(signalRef, {
-                type: 'UPLOAD_REQUEST',
-                signalId: reqId,
-                fromDevice: DEVICE_ID,
-                createdAt: Date.now()
-            });
-
-            if (signalTimeout) clearTimeout(signalTimeout);
-            signalTimeout = setTimeout(() => {
-                if (isWaitingForRemote) {
-                    isWaitingForRemote = false;
-                    activeRequestId = null;
-                    updateSyncStatus('Connected');
-                    showToast('Remote timed out. Make sure the app is open on the other device.', 4000);
-                    addSyncLog('Remote signal timed out.');
-                }
-            }, 45000);
-        } catch (e) {
-            isWaitingForRemote = false;
-            activeRequestId = null;
-            updateSyncStatus('Error');
-            addSyncLog('Signal error: ' + e.message);
-            showToast('Signal Error: ' + e.message);
-        }
-    }
-
     // --- Live Auto-Sync UI, Live Cloud Size & Cloud Save Slots ---
     let slotRestoreTimers = {};
     let slotDeleteTimers = {};
+    let lastLoggedLiveState = null;
 
     function updateLiveSyncPanel(st) {
         if (!st) return;
@@ -1317,6 +1211,49 @@
         if (barEl) {
             barEl.style.width = (bytes > 0 ? Math.max(2, pct) : 0) + '%';
             barEl.style.background = pct > 85 ? '#ef4444' : (pct > 70 ? '#f59e0b' : '#22c55e');
+        }
+        if (st.state && st.state !== lastLoggedLiveState) {
+            if (st.state === 'synced' && lastLoggedLiveState !== null) {
+                addSyncLog(`Live Sync: Synced (${window.FrogLiveSync ? window.FrogLiveSync.formatBytes(bytes) : bytes + ' B'}).`);
+                refreshCloudSummary();
+            } else if (st.state === 'offline') {
+                addSyncLog('Live Sync: Offline (edits queued locally).');
+            } else if (st.state === 'paused') {
+                addSyncLog('Live Sync: Paused.');
+            } else if (st.state === 'error' && st.error) {
+                addSyncLog('Live Sync Error: ' + st.error);
+            }
+            lastLoggedLiveState = st.state;
+        }
+    }
+
+    async function handleSyncNow() {
+        if (!window.FrogLiveSync) { showToast('Live Sync not ready yet.'); return; }
+        addSyncLog('Manual Sync Now triggered.');
+        await window.FrogLiveSync.syncNow();
+        showToast('Sync complete!');
+    }
+
+    function clearAllData() {
+        if (prompt("Type 'DELETE' to wipe all history:") === 'DELETE') {
+            createFullBackup('Pre-Wipe Safety', 'safety');
+            const blank = {
+                dailyData: {},
+                longTermGoals: [],
+                dailyRoutine: [],
+                monthNotes: {},
+                studyNotes: {},
+                flashcards: [],
+                backlog: [],
+                fcStudyDays: [],
+                ui: { goals: true, calendar: true },
+                lastUpdated: Date.now()
+            };
+            localStorage.setItem('discipline_v12', JSON.stringify(blank));
+            renderLocalSummary();
+            renderBackups();
+            addSyncLog('History wiped (Pre-Wipe Safety backup saved).');
+            showToast('History wiped. Pre-Wipe Safety backup saved.');
         }
     }
 

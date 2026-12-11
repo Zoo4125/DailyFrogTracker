@@ -177,28 +177,43 @@
             #frogMobileMenuBtn {
                 position: fixed; top: 12px; left: 12px; z-index: 3600;
                 width: 44px; height: 44px; border-radius: 12px;
-                background: rgba(250, 204, 21, 0.25); border: 1px solid rgba(250, 204, 21, 0.5); color: #e4e4e7;
-                font-size: 1.15rem; font-weight: 800; cursor: pointer;
+                background: transparent; border: none; color: #e4e4e7;
+                font-size: 1.3rem; font-weight: 800; cursor: pointer;
                 display: none; align-items: center; justify-content: center;
-                backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-                box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); transition: 0.18s; padding: 0;
+                box-shadow: none; opacity: 1; transition: color 0.18s, opacity 0.2s ease; padding: 0;
+            }
+            #frogMobileMenuBtn.is-scrolled {
+                opacity: 0.35;
             }
             #frogMobileMenuBtn[data-sync="synced"] {
-                background: rgba(34, 197, 94, 0.25); border-color: rgba(34, 197, 94, 0.5);
+                color: #e4e4e7;
             }
             #frogMobileMenuBtn[data-sync="syncing"],
             #frogMobileMenuBtn[data-sync="connecting"] {
-                background: rgba(250, 204, 21, 0.25); border-color: rgba(250, 204, 21, 0.5);
+                color: #22c55e;
+            }
+            #frogMobileMenuBtn[data-sync="syncing"] #frogMobileMenuIcon,
+            #frogMobileMenuBtn[data-sync="connecting"] #frogMobileMenuIcon {
+                animation: frogSyncPulse 1.3s ease-in-out infinite;
             }
             #frogMobileMenuBtn[data-sync="offline"],
-            #frogMobileMenuBtn[data-sync="paused"] {
-                background: rgba(113, 113, 122, 0.25); border-color: rgba(113, 113, 122, 0.5);
-            }
             #frogMobileMenuBtn[data-sync="error"] {
-                background: rgba(239, 68, 68, 0.25); border-color: rgba(239, 68, 68, 0.5);
+                color: #ef4444;
             }
-            #frogMobileMenuBtn:hover, #frogMobileMenuBtn.open {
-                border-color: #3b82f6; color: #fff;
+            #frogMobileMenuBtn[data-sync="paused"] {
+                color: #71717a;
+            }
+            #frogMobileMenuBtn:hover {
+                background: transparent; border: none;
+            }
+            #frogMobileMenuBtn[data-sync="synced"]:hover {
+                color: #fff;
+            }
+            #frogMobileMenuBtn.open {
+                background: transparent; border: none; opacity: 1;
+            }
+            #frogMobileMenuBtn[data-sync="synced"].open {
+                color: #fff;
             }
             #frogMobileMenuBackdrop {
                 position: fixed; inset: 0; z-index: 3590; background: rgba(0, 0, 0, 0.45);
@@ -452,6 +467,13 @@
             const mobIcon = document.getElementById('frogMobileMenuIcon');
             if (mobIcon) mobIcon.textContent = open ? '✕' : '☰';
         }
+
+        function updateMobileScrollOpacity() {
+            const y = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+            mobBtn.classList.toggle('is-scrolled', y > 0);
+        }
+        window.addEventListener('scroll', updateMobileScrollOpacity, { passive: true });
+        updateMobileScrollOpacity();
 
         mobBtn.addEventListener('click', () => setMobileOpen(!mobPanel.classList.contains('open')));
         mobBackdrop.addEventListener('click', () => setMobileOpen(false));
