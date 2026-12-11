@@ -154,6 +154,7 @@
         if (Array.isArray(s.breathingSessions) && s.breathingSessions.length > 0) return false;
         if (Array.isArray(s.workoutTemplates) && s.workoutTemplates.length > 0) return false;
         if (Array.isArray(s.savedExercises) && s.savedExercises.length > 0) return false;
+        if (Array.isArray(s.intervalPresets) && s.intervalPresets.length > 0) return false;
 
         if (s.workouts && typeof s.workouts === 'object') {
             const hasWorkout = Object.values(s.workouts).some((w) => {

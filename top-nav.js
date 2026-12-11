@@ -5,6 +5,7 @@
         { file: 'index.html', short: '🐸 Daily', label: '🐸 Daily' },
         { file: 'habits.html', short: 'Habits', label: '🟩 Habits' },
         { file: 'workouts.html', short: 'Workouts', label: '🏋️ Workouts & Climb' },
+        { file: 'interval.html', short: 'Timers', label: '⏱️ Interval Timers' },
         { file: 'breathing.html', short: 'Breathing', label: '🌬️ Breathing' },
         { file: 'mileage.html', short: 'Mileage', label: '🚗 Mileage' },
         { file: 'flashcards.html', short: 'Flashcards', label: '🗂️ Flashcards & Notes' },

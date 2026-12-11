@@ -1,0 +1,1715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#09090b">
+    <title>Interval Timer | Daily Frog</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.85em' x='0.05em' font-size='75'>⏱️</text></svg>">
+    <style>
+        :root {
+            --bg: #09090b;
+            --card: #18181b;
+            --text: #fafafa;
+            --primary: #3b82f6;
+            --warmup: #38bdf8;
+            --work: #22c55e;
+            --rest: #f59e0b;
+            --cooldown: #a855f7;
+            --danger: #ef4444;
+            --border: #27272a;
+            --muted: #a1a1aa;
+            --dim: #71717a;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 24px 16px 64px 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            width: 100%;
+            max-width: 920px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .nav-bar {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 12px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+        .nav-bar > a { justify-self: start; }
+        .page-title {
+            font-size: 1.45rem;
+            font-weight: 800;
+            color: var(--work);
+            margin: 0;
+            text-align: center;
+            letter-spacing: -0.3px;
+        }
+        .nav-right {
+            justify-self: end;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 9px 16px;
+            border-radius: 10px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            transition: 0.16s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-height: 40px;
+        }
+        .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid #3f3f46;
+            color: #e4e4e7;
+        }
+        .btn-outline:hover { border-color: #fff; color: #fff; background: #18181b; }
+        .btn-outline.voice-off { opacity: 0.68; }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .card-title { font-size: 1.05rem; font-weight: 800; margin: 0; }
+        .meta-pill {
+            font-size: 0.74rem;
+            font-family: monospace;
+            color: var(--muted);
+            background: #111;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 5px 12px;
+            font-weight: 700;
+        }
+
+        /* Runner Card */
+        #runnerCard {
+            position: relative;
+            background: linear-gradient(160deg, #18181b 0%, #0f0f13 100%);
+            border: 2px solid var(--border);
+            border-radius: 22px;
+            padding: 28px 22px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 14px;
+            transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+        }
+        #runnerCard[data-phase="warmup"] {
+            border-color: var(--warmup);
+            box-shadow: 0 0 36px rgba(56, 189, 248, 0.16);
+            background: radial-gradient(circle at 50% 20%, rgba(56, 189, 248, 0.14), #111115 65%);
+        }
+        #runnerCard[data-phase="work"] {
+            border-color: var(--work);
+            box-shadow: 0 0 42px rgba(34, 197, 94, 0.22);
+            background: radial-gradient(circle at 50% 20%, rgba(34, 197, 94, 0.17), #111115 65%);
+        }
+        #runnerCard[data-phase="rest"] {
+            border-color: var(--rest);
+            box-shadow: 0 0 38px rgba(245, 158, 11, 0.18);
+            background: radial-gradient(circle at 50% 20%, rgba(245, 158, 11, 0.15), #111115 65%);
+        }
+        #runnerCard[data-phase="cooldown"] {
+            border-color: var(--cooldown);
+            box-shadow: 0 0 38px rgba(168, 85, 247, 0.18);
+            background: radial-gradient(circle at 50% 20%, rgba(168, 85, 247, 0.15), #111115 65%);
+        }
+        #runnerCard[data-phase="complete"] {
+            border-color: var(--primary);
+            box-shadow: 0 0 42px rgba(59, 130, 246, 0.25);
+            background: radial-gradient(circle at 50% 20%, rgba(59, 130, 246, 0.18), #111115 65%);
+        }
+        #runnerCard.is-fullscreen {
+            position: fixed;
+            inset: 0;
+            z-index: 4200;
+            border-radius: 0;
+            justify-content: center;
+            padding: 32px 20px;
+            overflow-y: auto;
+        }
+        .exit-fs-btn {
+            display: none;
+            position: absolute;
+            top: 18px;
+            right: 18px;
+        }
+        #runnerCard.is-fullscreen .exit-fs-btn { display: inline-flex; }
+
+        .phase-badge {
+            font-size: 0.76rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: #27272a;
+            color: #e4e4e7;
+        }
+        #runnerCard[data-phase="warmup"] .phase-badge { background: rgba(56, 189, 248, 0.2); color: var(--warmup); }
+        #runnerCard[data-phase="work"] .phase-badge { background: rgba(34, 197, 94, 0.2); color: var(--work); }
+        #runnerCard[data-phase="rest"] .phase-badge { background: rgba(245, 158, 11, 0.2); color: var(--rest); }
+        #runnerCard[data-phase="cooldown"] .phase-badge { background: rgba(168, 85, 247, 0.2); color: var(--cooldown); }
+        #runnerCard[data-phase="complete"] .phase-badge { background: rgba(59, 130, 246, 0.22); color: #93c5fd; }
+
+        .step-title {
+            font-size: 1.55rem;
+            font-weight: 800;
+            color: var(--text);
+            line-height: 1.2;
+        }
+        .timer-display {
+            font-size: 5.4rem;
+            font-weight: 900;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-variant-numeric: tabular-nums;
+            line-height: 1;
+            letter-spacing: -2px;
+            color: #fff;
+            margin: 4px 0;
+        }
+        #runnerCard.is-fullscreen .timer-display { font-size: clamp(5.5rem, 18vw, 9.5rem); }
+        #runnerCard[data-phase="warmup"] .timer-display { color: var(--warmup); }
+        #runnerCard[data-phase="work"] .timer-display { color: var(--work); }
+        #runnerCard[data-phase="rest"] .timer-display { color: var(--rest); }
+        #runnerCard[data-phase="cooldown"] .timer-display { color: var(--cooldown); }
+        #runnerCard[data-phase="complete"] .timer-display { color: #93c5fd; }
+
+        .progress-stack {
+            width: 100%;
+            max-width: 560px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .progress-track {
+            width: 100%;
+            height: 10px;
+            background: #27272a;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .progress-track.slim { height: 5px; }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--primary);
+            border-radius: 999px;
+            transition: width 0.1s linear, background 0.2s ease;
+        }
+        #runnerCard[data-phase="warmup"] #stepProgressFill { background: var(--warmup); }
+        #runnerCard[data-phase="work"] #stepProgressFill { background: var(--work); }
+        #runnerCard[data-phase="rest"] #stepProgressFill { background: var(--rest); }
+        #runnerCard[data-phase="cooldown"] #stepProgressFill { background: var(--cooldown); }
+
+        .runner-pills {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+        }
+        .up-next-banner {
+            font-size: 0.85rem;
+            color: var(--muted);
+            background: rgba(9, 9, 11, 0.72);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 8px 14px;
+            max-width: 560px;
+            width: 100%;
+        }
+        .up-next-banner strong { color: var(--text); }
+
+        .runner-controls {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            max-width: 560px;
+            margin-top: 4px;
+        }
+        .ctrl-btn {
+            min-height: 48px;
+            padding: 12px 18px;
+            border-radius: 14px;
+            border: 1px solid #3f3f46;
+            background: #18181b;
+            color: #e4e4e7;
+            font-size: 0.9rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: 0.16s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .ctrl-btn:hover { border-color: #fff; color: #fff; transform: translateY(-1px); }
+        .ctrl-btn.primary {
+            flex: 1;
+            min-width: 140px;
+            background: var(--work);
+            border-color: var(--work);
+            color: #052e16;
+            font-size: 1rem;
+        }
+        .ctrl-btn.primary.running {
+            background: var(--rest);
+            border-color: var(--rest);
+            color: #1c1917;
+        }
+        .voice-bar {
+            width: 100%;
+            max-width: 560px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 2px;
+            padding: 8px 10px;
+            background: rgba(9, 9, 11, 0.65);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+        #runnerCard.is-fullscreen .voice-bar { display: none; }
+        .voice-bar-label {
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--muted);
+            white-space: nowrap;
+        }
+        #voiceSelect {
+            flex: 1;
+            min-width: 150px;
+            max-width: 100%;
+            font-size: 0.8rem;
+            min-height: 36px;
+            text-overflow: ellipsis;
+        }
+        #testVoiceBtn {
+            height: 36px;
+            padding: 0 12px;
+            white-space: nowrap;
+        }
+
+        /* Mode Switcher & Builder */
+        .mode-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            background: #111;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 6px;
+        }
+        .mode-tab {
+            min-height: 44px;
+            border-radius: 10px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--muted);
+            font-weight: 800;
+            font-size: 0.86rem;
+            cursor: pointer;
+            transition: 0.16s;
+        }
+        .mode-tab.active {
+            background: rgba(34, 197, 94, 0.16);
+            border-color: var(--work);
+            color: var(--work);
+        }
+
+        .simple-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+            gap: 12px;
+        }
+        .stepper-card {
+            background: #111;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .stepper-lbl {
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--muted);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .phase-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+        .stepper-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .step-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 9px;
+            border: 1px solid #3f3f46;
+            background: #18181b;
+            color: #e4e4e7;
+            font-size: 1rem;
+            font-weight: 800;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .step-btn:hover { border-color: var(--primary); color: #fff; }
+        .num-input, .text-input, .phase-select {
+            background: #09090b;
+            border: 1px solid var(--border);
+            color: #fff;
+            border-radius: 9px;
+            padding: 8px 10px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            outline: none;
+            min-height: 38px;
+        }
+        .num-input { width: 100%; text-align: center; font-family: monospace; }
+        .num-input:focus, .text-input:focus, .phase-select:focus { border-color: var(--primary); }
+
+        /* Custom Sequence Rows */
+        .custom-steps-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .cstep-row {
+            background: #111;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 10px 12px;
+            display: grid;
+            grid-template-columns: 118px 1fr 82px auto;
+            gap: 8px;
+            align-items: center;
+        }
+        .cstep-row[data-cphase="warmup"] { border-left: 3px solid var(--warmup); }
+        .cstep-row[data-cphase="work"] { border-left: 3px solid var(--work); }
+        .cstep-row[data-cphase="rest"] { border-left: 3px solid var(--rest); }
+        .cstep-row[data-cphase="cooldown"] { border-left: 3px solid var(--cooldown); }
+        .cstep-actions { display: flex; gap: 4px; align-items: center; }
+        .mini-btn {
+            min-width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            border: 1px solid #3f3f46;
+            background: #18181b;
+            color: #d4d4d8;
+            font-size: 0.78rem;
+            font-weight: 800;
+            cursor: pointer;
+            padding: 0 8px;
+        }
+        .mini-btn:hover { border-color: #fff; color: #fff; }
+        .mini-btn.del.confirm { border-color: var(--danger); color: var(--danger); }
+
+        .quick-add-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .quick-add-btn {
+            flex: 1;
+            min-width: 110px;
+            min-height: 40px;
+            border-radius: 10px;
+            border: 1px solid #3f3f46;
+            background: #111;
+            color: #e4e4e7;
+            font-weight: 700;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .quick-add-btn.warmup { border-color: rgba(56, 189, 248, 0.45); color: var(--warmup); }
+        .quick-add-btn.work { border-color: rgba(34, 197, 94, 0.45); color: var(--work); }
+        .quick-add-btn.rest { border-color: rgba(245, 158, 11, 0.45); color: var(--rest); }
+        .quick-add-btn.cooldown { border-color: rgba(168, 85, 247, 0.45); color: var(--cooldown); }
+        .quick-add-btn:hover { background: #18181b; transform: translateY(-1px); }
+
+        .save-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+            padding-top: 8px;
+            border-top: 1px solid var(--border);
+        }
+        .save-row .text-input { flex: 1; min-width: 180px; }
+
+        /* Presets */
+        .preset-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .preset-row {
+            background: #111;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .preset-left {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 200px;
+            flex: 1;
+        }
+        .preset-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .preset-badge {
+            font-size: 0.65rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            padding: 3px 8px;
+            border-radius: 6px;
+            background: rgba(59, 130, 246, 0.16);
+            color: #93c5fd;
+        }
+        .preset-badge.custom { background: rgba(168, 85, 247, 0.18); color: #d8b4fe; }
+        .preset-name { font-weight: 800; font-size: 0.94rem; }
+        .preset-sub { font-size: 0.76rem; color: var(--muted); font-family: monospace; }
+        .preset-actions { display: flex; gap: 8px; align-items: center; }
+
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(24, 24, 27, 0.96);
+            border: 1px solid var(--primary);
+            color: #fff;
+            padding: 12px 22px;
+            border-radius: 999px;
+            font-size: 0.86rem;
+            font-weight: 700;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.25s;
+            z-index: 6000;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.7);
+        }
+        .toast.show { opacity: 1; }
+
+        @media (max-width: 680px) {
+            body { padding: 14px 12px 54px 12px; }
+            .nav-bar { display: flex; flex-direction: column; align-items: stretch; }
+            .nav-bar > a { width: 100%; }
+            .nav-right { justify-content: center; }
+            .timer-display { font-size: 4.2rem; }
+            .cstep-row { grid-template-columns: 1fr 1fr; }
+            .cstep-row .cstep-label { grid-column: 1 / -1; }
+            .cstep-actions { justify-content: flex-end; }
+            .voice-bar { justify-content: space-between; }
+            #voiceSelect { min-width: 0; width: 100%; flex: 1 1 100%; }
+        }
+    </style>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
+        import { getFirestore, doc, setDoc, getDoc, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDeIWa3ioRcFTa6yQAEfFmBXWgrB6h1Ohs",
+            authDomain: "daily-frog-8505e.firebaseapp.com",
+            projectId: "daily-frog-8505e",
+            storageBucket: "daily-frog-8505e.firebasestorage.app",
+            messagingSenderId: "296231619691",
+            appId: "1:296231619691:web:b5611d537be4d6a103b52e"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        window.fbDb = getFirestore(app);
+        window.fbDoc = doc;
+        window.fbSetDoc = setDoc;
+        window.fbGetDoc = getDoc;
+        window.fbOnSnapshot = onSnapshot;
+        window.fbDeleteDoc = deleteDoc;
+
+        window.dispatchEvent(new Event('firebase-ready'));
+    </script>
+    <script src="sync-merge.js?v=20261211"></script>
+    <script src="live-sync.js?v=20261211"></script>
+    <script src="top-nav.js?v=20261211"></script>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<div class="container">
+    <div class="nav-bar">
+        <a href="index.html" class="btn btn-outline">← Back to Dashboard</a>
+        <h1 class="page-title">Interval Timer</h1>
+        <div class="nav-right">
+            <button type="button" id="soundToggleBtn" class="btn btn-outline" onclick="toggleSound()">🔊 Sound</button>
+            <button type="button" id="voiceToggleBtn" class="btn btn-outline" onclick="toggleVoice()">🗣️ Voice</button>
+            <button type="button" id="fullscreenBtn" class="btn btn-outline" onclick="toggleFullscreen()">⛶ Fullscreen</button>
+        </div>
+    </div>
+
+    <!-- Live Runner Card -->
+    <div id="runnerCard" data-phase="ready">
+        <button type="button" class="btn btn-outline exit-fs-btn" onclick="setFullscreen(false)">✕ Exit Fullscreen</button>
+        <div class="phase-badge" id="phaseBadge">READY</div>
+        <div class="step-title" id="stepTitle">Tabata Classic</div>
+        <div class="timer-display" id="timerDisplay">00:10</div>
+
+        <div class="progress-stack">
+            <div class="progress-track"><div class="progress-fill" id="stepProgressFill"></div></div>
+            <div class="progress-track slim"><div class="progress-fill" id="totalProgressFill"></div></div>
+        </div>
+
+        <div class="runner-pills">
+            <span class="meta-pill" id="stepCountPill">Step 1 / 17</span>
+            <span class="meta-pill" id="roundCountPill">Round 1 / 8</span>
+            <span class="meta-pill" id="remainingPill">Remaining: 04:15</span>
+        </div>
+
+        <div class="up-next-banner" id="upNextBanner">Up Next: <strong>Work · 0:20</strong></div>
+
+        <div class="runner-controls">
+            <button type="button" class="ctrl-btn" onclick="prevStep()" title="Previous Step (Left Arrow)">⏮ Prev</button>
+            <button type="button" class="ctrl-btn primary" id="startPauseBtn" onclick="toggleStartPause()">▶ Start</button>
+            <button type="button" class="ctrl-btn" onclick="skipStep()" title="Next Step (Right Arrow)">⏭ Skip</button>
+            <button type="button" class="ctrl-btn" onclick="resetTimer()" title="Reset (R)">↺ Reset</button>
+        </div>
+
+        <div class="voice-bar" id="voiceBar">
+            <span class="voice-bar-label">Voice</span>
+            <select id="voiceSelect" class="phase-select" aria-label="Announcer Voice" onchange="onVoiceChange(this.value)"></select>
+            <button type="button" id="testVoiceBtn" class="mini-btn" onclick="testVoice()">▶ Test</button>
+        </div>
+    </div>
+
+    <!-- Builder Card -->
+    <div class="card">
+        <div class="mode-tabs">
+            <button type="button" id="modeCustomBtn" class="mode-tab active" onclick="setBuilderMode('custom')">Custom Sequence</button>
+            <button type="button" id="modeSimpleBtn" class="mode-tab" onclick="setBuilderMode('simple')">Simple Interval</button>
+        </div>
+
+        <!-- Custom Builder -->
+        <div id="customPanel" style="display:flex; flex-direction:column; gap:14px;">
+            <div class="card-header">
+                <h2 class="card-title">Custom Named Sequence</h2>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <label style="font-size:0.78rem; color:var(--muted); font-weight:700; display:flex; align-items:center; gap:6px;">
+                        Cycles
+                        <input type="number" id="customCyclesInput" class="num-input" style="width:64px;" min="1" max="20" value="1" onchange="updateCustomCycles(this.value)">
+                    </label>
+                    <span class="meta-pill" id="customSummaryPill">Total: 03:20 · 9 steps</span>
+                </div>
+            </div>
+
+            <div class="custom-steps-list" id="customStepsList"></div>
+
+            <div class="quick-add-row">
+                <button type="button" class="quick-add-btn work" onclick="addCustomStep('work')">+ Work</button>
+                <button type="button" class="quick-add-btn rest" onclick="addCustomStep('rest')">+ Rest</button>
+                <button type="button" class="quick-add-btn warmup" onclick="addCustomStep('warmup')">+ Warmup</button>
+                <button type="button" class="quick-add-btn cooldown" onclick="addCustomStep('cooldown')">+ Cooldown</button>
+            </div>
+
+            <div class="save-row">
+                <input type="text" id="customPresetName" class="text-input" placeholder="Sequence name (e.g. Core Circuit)" maxlength="50" onkeydown="if(event.key==='Enter') saveCurrentPreset()">
+                <button type="button" class="btn" onclick="saveCurrentPreset()">+ Save Sequence</button>
+            </div>
+        </div>
+
+        <!-- Simple Builder -->
+        <div id="simplePanel" style="display:none; flex-direction:column; gap:14px;">
+            <div class="card-header">
+                <h2 class="card-title">Simple Workout Builder</h2>
+                <span class="meta-pill" id="simpleSummaryPill">Total: 04:15 · 17 steps</span>
+            </div>
+            <div class="simple-grid" id="simpleGrid"></div>
+            <div class="save-row">
+                <input type="text" id="simplePresetName" class="text-input" placeholder="Preset name (e.g. Morning HIIT)" maxlength="50" onkeydown="if(event.key==='Enter') saveCurrentPreset()">
+                <button type="button" class="btn" onclick="saveCurrentPreset()">+ Save Preset</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Saved Presets Card -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">💾 My Saved Presets</h2>
+            <span class="meta-pill" id="savedPresetsCountPill">0 Saved</span>
+        </div>
+        <div class="preset-list" id="savedPresetsList"></div>
+    </div>
+</div>
+
+<script>
+    const SYNC_META_KEYS = ['_source', '_timestamp', '_rev', '_slotMeta', '_remoteSignal', '_signalSource', '_signalTime'];
+    const SOUND_PREF_KEY = 'frog_interval_sound';
+    const VOICE_PREF_KEY = 'frog_interval_voice';
+    const VOICE_URI_KEY = 'frog_interval_voice_uri';
+
+    const PHASE_COLORS = {
+        warmup: '#38bdf8',
+        work: '#22c55e',
+        rest: '#f59e0b',
+        cooldown: '#a855f7'
+    };
+
+    const DEFAULT_CUSTOM_STEPS = [
+        { id: 'c1', phase: 'warmup', label: 'Get Ready', duration: 10 },
+        { id: 'c2', phase: 'work', label: 'Plank', duration: 45 },
+        { id: 'c3', phase: 'rest', label: 'Rest', duration: 15 },
+        { id: 'c4', phase: 'work', label: 'Side Plank Left', duration: 30 },
+        { id: 'c5', phase: 'rest', label: 'Rest', duration: 10 },
+        { id: 'c6', phase: 'work', label: 'Side Plank Right', duration: 30 },
+        { id: 'c7', phase: 'rest', label: 'Rest', duration: 10 },
+        { id: 'c8', phase: 'work', label: 'Hollow Hold', duration: 40 },
+        { id: 'c9', phase: 'cooldown', label: 'Cooldown Breath', duration: 15 }
+    ];
+
+    let activeWorkoutName = 'Custom Sequence';
+    let builderMode = 'custom';
+    let simpleConfig = { warmup: 10, work: 20, rest: 10, rounds: 8, cycles: 1, cycleRest: 60, cooldown: 15 };
+    let customCycles = 1;
+    let customSteps = JSON.parse(JSON.stringify(DEFAULT_CUSTOM_STEPS));
+
+    let timeline = [];
+    let currentStepIdx = 0;
+    let remainingMs = 0;
+    let stepEndAt = 0;
+    let isRunning = false;
+    let isComplete = false;
+    let tickHandle = null;
+    let lastCountdownPipSec = null;
+    let soundEnabled = (function () {
+        try { return localStorage.getItem(SOUND_PREF_KEY) !== '0'; } catch (e) { return true; }
+    })();
+    let voiceEnabled = (function () {
+        try { return localStorage.getItem(VOICE_PREF_KEY) !== '0'; } catch (e) { return true; }
+    })();
+    let selectedVoiceUri = (function () {
+        try { return localStorage.getItem(VOICE_URI_KEY) || ''; } catch (e) { return ''; }
+    })();
+    let rankedVoices = [];
+    let currentUtterance = null;
+    let voiceSpeakTimer = null;
+    let audioCtx = null;
+    let wakeLock = null;
+    let deleteConfirmTimers = {};
+    let toastTimer = null;
+
+    function escapeHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg, duration = 2200) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.innerText = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), duration);
+    }
+
+    function loadMasterState() {
+        let raw = {};
+        try { raw = JSON.parse(localStorage.getItem('discipline_v12')) || {}; } catch (e) { raw = {}; }
+        SYNC_META_KEYS.forEach(k => delete raw[k]);
+        if (!Array.isArray(raw.intervalPresets)) raw.intervalPresets = [];
+        return raw;
+    }
+
+    function savePresetsToMaster(presets) {
+        const fresh = loadMasterState();
+        fresh.intervalPresets = presets;
+        fresh.lastUpdated = Date.now();
+        localStorage.setItem('discipline_v12', JSON.stringify(fresh));
+    }
+
+    function formatClock(totalSec) {
+        const s = Math.max(0, Math.ceil(totalSec));
+        const hrs = Math.floor(s / 3600);
+        const mins = Math.floor((s % 3600) / 60);
+        const secs = s % 60;
+        if (hrs > 0) {
+            return `${hrs}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function formatShortDur(totalSec) {
+        const s = Math.max(0, Math.round(totalSec));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `${m}:${String(r).padStart(2, '0')}`;
+    }
+
+    // --- Audio & Wake Lock ---
+    function getAudioCtx() {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        return audioCtx;
+    }
+
+    function playTone(freq, durSec, type = 'sine', delay = 0, vol = 0.12) {
+        if (!soundEnabled) return;
+        try {
+            const ctx = getAudioCtx();
+            if (!ctx) return;
+            const t = ctx.currentTime + delay;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.linearRampToValueAtTime(vol, t + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + durSec);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + durSec + 0.02);
+        } catch (e) {}
+    }
+
+    function playCountdownPip() {
+        playTone(880, 0.09, 'triangle', 0, 0.11);
+    }
+
+    function playPhaseCue(phase) {
+        if (phase === 'work') {
+            playTone(660, 0.12, 'triangle', 0, 0.15);
+            playTone(990, 0.22, 'triangle', 0.11, 0.16);
+        } else if (phase === 'rest') {
+            playTone(587, 0.14, 'sine', 0, 0.13);
+            playTone(440, 0.24, 'sine', 0.13, 0.12);
+        } else if (phase === 'cooldown') {
+            playTone(523, 0.22, 'sine', 0, 0.11);
+        } else if (phase === 'complete') {
+            playTone(523.25, 0.16, 'triangle', 0, 0.14);
+            playTone(659.25, 0.16, 'triangle', 0.14, 0.14);
+            playTone(783.99, 0.32, 'triangle', 0.28, 0.16);
+        } else {
+            playTone(520, 0.12, 'sine', 0, 0.11);
+        }
+    }
+
+    function toggleSound() {
+        soundEnabled = !soundEnabled;
+        try { localStorage.setItem(SOUND_PREF_KEY, soundEnabled ? '1' : '0'); } catch (e) {}
+        document.getElementById('soundToggleBtn').innerText = soundEnabled ? '🔊 Sound' : '🔇 Muted';
+        if (soundEnabled) playCountdownPip();
+    }
+
+    // --- Natural Voice Announcer ---
+    function scoreVoice(v) {
+        if (!v) return -1000;
+        const lang = v.lang || '';
+        const name = v.name || '';
+        if (!/^en\b/i.test(lang)) return -500;
+
+        let score = 0;
+        if (/natural|neural/i.test(name)) score += 1000;
+        if (/premium|enhanced/i.test(name)) score += 850;
+        if (/google us english|google uk english/i.test(name)) score += 650;
+        if (/\b(aria|ava|andrew|jenny|guy|emma|brian|sonia|ryan|samantha|zoe|allison|alex|daniel|karen|moira|tessa|serena|siri)\b/i.test(name)) score += 450;
+        if (v.localService === false) score += 40;
+        if (/^en[-_]US$/i.test(lang)) score += 25;
+        else if (/^en[-_](GB|AU|CA)$/i.test(lang)) score += 15;
+        if (/espeak|festival|\bdavid\b|\bzira\b|\bmark\b|albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|jester|organ|superstar|trinoids|whisper|wobble|zarvox|\bfred\b|junior|kathy|ralph/i.test(name)) {
+            score -= 350;
+        }
+        return score;
+    }
+
+    function formatVoiceLabel(v, score) {
+        let label = String((v && v.name) || 'System Voice')
+            .replace(/^Microsoft\s+/i, '')
+            .replace(/\s*-\s*English\s*\([^)]+\)\s*$/i, '')
+            .trim();
+        return score >= 500 ? `★ ${label}` : label;
+    }
+
+    function refreshVoiceList() {
+        const bar = document.getElementById('voiceBar');
+        const btn = document.getElementById('voiceToggleBtn');
+        const sel = document.getElementById('voiceSelect');
+        if (!('speechSynthesis' in window)) {
+            if (bar) bar.style.display = 'none';
+            if (btn) btn.style.display = 'none';
+            return;
+        }
+        if (!sel) return;
+
+        let all = [];
+        try { all = window.speechSynthesis.getVoices() || []; } catch (e) { all = []; }
+        const english = all.filter(v => /^en\b/i.test(v.lang || ''));
+        const pool = english.length > 0 ? english : all;
+
+        rankedVoices = pool
+            .map(v => ({ voice: v, score: scoreVoice(v) }))
+            .sort((a, b) => b.score - a.score || (a.voice.name || '').localeCompare(b.voice.name || ''));
+
+        const topLabel = rankedVoices.length > 0
+            ? formatVoiceLabel(rankedVoices[0].voice, rankedVoices[0].score)
+            : 'Default Voice';
+
+        let html = `<option value="">✨ Auto (Best Natural — ${escapeHtml(topLabel)})</option>`;
+        rankedVoices.forEach(item => {
+            const v = item.voice;
+            const key = v.voiceURI || v.name;
+            html += `<option value="${escapeHtml(key)}">${escapeHtml(formatVoiceLabel(v, item.score))} (${escapeHtml(v.lang || '')})</option>`;
+        });
+        sel.innerHTML = html;
+
+        if (selectedVoiceUri && rankedVoices.some(item => (item.voice.voiceURI || item.voice.name) === selectedVoiceUri || item.voice.name === selectedVoiceUri)) {
+            const match = rankedVoices.find(item => (item.voice.voiceURI || item.voice.name) === selectedVoiceUri || item.voice.name === selectedVoiceUri);
+            sel.value = match.voice.voiceURI || match.voice.name;
+        } else {
+            sel.value = '';
+        }
+    }
+
+    function getActiveVoice() {
+        if (selectedVoiceUri && rankedVoices.length > 0) {
+            const match = rankedVoices.find(item =>
+                item.voice.voiceURI === selectedVoiceUri || item.voice.name === selectedVoiceUri
+            );
+            if (match) return match.voice;
+        }
+        return rankedVoices.length > 0 ? rankedVoices[0].voice : null;
+    }
+
+    function stopSpeech() {
+        if (voiceSpeakTimer) {
+            clearTimeout(voiceSpeakTimer);
+            voiceSpeakTimer = null;
+        }
+        currentUtterance = null;
+        if ('speechSynthesis' in window) {
+            try { window.speechSynthesis.cancel(); } catch (e) {}
+        }
+    }
+
+    function speakText(text, opts = {}) {
+        const cleanText = String(text || '')
+            .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+        window.__lastSpokenText = cleanText;
+
+        if ((!voiceEnabled && !opts.force) || !cleanText || !('speechSynthesis' in window)) return;
+
+        const synth = window.speechSynthesis;
+        const wasSpeakingOrPending = Boolean(synth.speaking || synth.pending);
+        stopSpeech();
+
+        try {
+            const u = new SpeechSynthesisUtterance(cleanText);
+            const activeVoice = getActiveVoice();
+            if (activeVoice) {
+                u.voice = activeVoice;
+                u.lang = activeVoice.lang || 'en-US';
+            } else {
+                u.lang = 'en-US';
+            }
+            u.rate = 1.0;
+            u.pitch = 1.0;
+            u.volume = 1.0;
+            currentUtterance = u;
+            u.onend = () => { if (currentUtterance === u) currentUtterance = null; };
+            u.onerror = () => { if (currentUtterance === u) currentUtterance = null; };
+
+            const delayMs = Number(opts.delayMs) || 0;
+            if (delayMs > 0 || wasSpeakingOrPending) {
+                voiceSpeakTimer = setTimeout(() => {
+                    voiceSpeakTimer = null;
+                    try { synth.speak(u); } catch (e) {}
+                }, delayMs > 0 ? delayMs : 30);
+            } else {
+                synth.speak(u);
+            }
+        } catch (e) {}
+    }
+
+    function updateVoiceUI() {
+        const btn = document.getElementById('voiceToggleBtn');
+        if (!btn) return;
+        btn.innerText = voiceEnabled ? '🗣️ Voice' : '🗣️ Voice Off';
+        btn.classList.toggle('voice-off', !voiceEnabled);
+    }
+
+    function toggleVoice() {
+        voiceEnabled = !voiceEnabled;
+        try { localStorage.setItem(VOICE_PREF_KEY, voiceEnabled ? '1' : '0'); } catch (e) {}
+        updateVoiceUI();
+        if (!voiceEnabled) {
+            stopSpeech();
+        } else {
+            speakText('Voice on');
+        }
+    }
+
+    function onVoiceChange(uri) {
+        selectedVoiceUri = uri || '';
+        try { localStorage.setItem(VOICE_URI_KEY, selectedVoiceUri); } catch (e) {}
+        const sel = document.getElementById('voiceSelect');
+        if (sel) sel.value = selectedVoiceUri;
+        const sample = (timeline[currentStepIdx] && timeline[currentStepIdx].label) || 'Ready';
+        speakText(sample, { force: true });
+    }
+
+    function testVoice() {
+        const sample = (timeline[currentStepIdx] && timeline[currentStepIdx].label) || 'Plank';
+        const active = getActiveVoice();
+        const voiceLabel = active ? formatVoiceLabel(active, scoreVoice(active)).replace(/^★\s*/, '') : 'Default Voice';
+        speakText(sample, { force: true });
+        showToast(`Voice: ${voiceLabel} — "${sample}"`);
+    }
+
+    if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.onvoiceschanged = refreshVoiceList; } catch (e) {}
+        setTimeout(refreshVoiceList, 400);
+    }
+
+    async function acquireWakeLock() {
+        try {
+            if ('wakeLock' in navigator && !wakeLock && document.visibilityState === 'visible') {
+                wakeLock = await navigator.wakeLock.request('screen');
+                wakeLock.addEventListener('release', () => { wakeLock = null; });
+            }
+        } catch (e) {}
+    }
+
+    function releaseWakeLock() {
+        try {
+            if (wakeLock) {
+                wakeLock.release().catch(() => {});
+                wakeLock = null;
+            }
+        } catch (e) {}
+    }
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && isRunning) {
+            acquireWakeLock();
+        }
+    });
+
+    // --- Timeline Builders ---
+    function buildSimpleTimeline(cfg) {
+        const steps = [];
+        const warmup = Math.max(0, Number(cfg.warmup) || 0);
+        const work = Math.max(1, Number(cfg.work) || 1);
+        const rest = Math.max(0, Number(cfg.rest) || 0);
+        const rounds = Math.max(1, Math.min(99, Number(cfg.rounds) || 1));
+        const cycles = Math.max(1, Math.min(20, Number(cfg.cycles) || 1));
+        const cycleRest = Math.max(0, Number(cfg.cycleRest) || 0);
+        const cooldown = Math.max(0, Number(cfg.cooldown) || 0);
+
+        if (warmup > 0) {
+            steps.push({ phase: 'warmup', label: 'Warmup', duration: warmup, round: 0, totalRounds: rounds, cycle: 1, totalCycles: cycles });
+        }
+        for (let c = 1; c <= cycles; c++) {
+            for (let r = 1; r <= rounds; r++) {
+                steps.push({ phase: 'work', label: 'Work', duration: work, round: r, totalRounds: rounds, cycle: c, totalCycles: cycles });
+                if (rest > 0 && (r < rounds || (c < cycles && cycleRest === 0))) {
+                    steps.push({ phase: 'rest', label: 'Rest', duration: rest, round: r, totalRounds: rounds, cycle: c, totalCycles: cycles });
+                }
+            }
+            if (c < cycles && cycleRest > 0) {
+                steps.push({ phase: 'rest', label: 'Cycle Rest', duration: cycleRest, round: rounds, totalRounds: rounds, cycle: c, totalCycles: cycles });
+            }
+        }
+        if (cooldown > 0) {
+            steps.push({ phase: 'cooldown', label: 'Cooldown', duration: cooldown, round: rounds, totalRounds: rounds, cycle: cycles, totalCycles: cycles });
+        }
+        return steps;
+    }
+
+    function buildCustomTimeline(stepsArr, cyclesCount) {
+        const out = [];
+        const cycles = Math.max(1, Math.min(20, Number(cyclesCount) || 1));
+        const cleanSteps = (stepsArr || []).filter(s => s && (Number(s.duration) || 0) > 0);
+        for (let c = 1; c <= cycles; c++) {
+            cleanSteps.forEach((s, idx) => {
+                out.push({
+                    phase: s.phase || 'work',
+                    label: (s.label || s.phase || 'Interval').trim(),
+                    duration: Math.max(1, Number(s.duration) || 1),
+                    round: idx + 1,
+                    totalRounds: cleanSteps.length,
+                    cycle: c,
+                    totalCycles: cycles
+                });
+            });
+        }
+        return out;
+    }
+
+    function getActiveTimeline() {
+        return builderMode === 'simple'
+            ? buildSimpleTimeline(simpleConfig)
+            : buildCustomTimeline(customSteps, customCycles);
+    }
+
+    function rebuildIdleTimeline() {
+        const newTl = getActiveTimeline();
+        if (!isRunning) {
+            timeline = newTl;
+            currentStepIdx = 0;
+            isComplete = false;
+            remainingMs = timeline.length > 0 ? timeline[0].duration * 1000 : 0;
+            lastCountdownPipSec = null;
+            renderRunner();
+        }
+    }
+
+    // --- Runner Controls ---
+    function updateRunnerButtons() {
+        const btn = document.getElementById('startPauseBtn');
+        if (!btn) return;
+        btn.classList.toggle('running', isRunning);
+        if (isRunning) {
+            btn.innerText = '⏸ Pause';
+        } else if (isComplete) {
+            btn.innerText = '↺ Restart';
+        } else if (currentStepIdx > 0 || (timeline[0] && remainingMs < timeline[0].duration * 1000)) {
+            btn.innerText = '▶ Resume';
+        } else {
+            btn.innerText = '▶ Start';
+        }
+    }
+
+    function renderRunner() {
+        const card = document.getElementById('runnerCard');
+        const badge = document.getElementById('phaseBadge');
+        const titleEl = document.getElementById('stepTitle');
+        const timerEl = document.getElementById('timerDisplay');
+        const stepBar = document.getElementById('stepProgressFill');
+        const totalBar = document.getElementById('totalProgressFill');
+        const stepPill = document.getElementById('stepCountPill');
+        const roundPill = document.getElementById('roundCountPill');
+        const remPill = document.getElementById('remainingPill');
+        const upNextEl = document.getElementById('upNextBanner');
+
+        if (timeline.length === 0) {
+            card.dataset.phase = 'ready';
+            badge.innerText = 'EMPTY';
+            titleEl.innerText = 'Add at least 1 interval below';
+            timerEl.innerText = '00:00';
+            stepBar.style.width = '0%';
+            totalBar.style.width = '0%';
+            stepPill.innerText = 'Step 0 / 0';
+            roundPill.innerText = 'Round 0 / 0';
+            remPill.innerText = 'Remaining: 00:00';
+            upNextEl.innerHTML = 'Configure intervals below to begin.';
+            updateRunnerButtons();
+            return;
+        }
+
+        const totalSecAll = timeline.reduce((s, x) => s + x.duration, 0);
+
+        if (isComplete) {
+            card.dataset.phase = 'complete';
+            badge.innerText = 'COMPLETE';
+            titleEl.innerText = `${activeWorkoutName} Finished!`;
+            timerEl.innerText = '00:00';
+            stepBar.style.width = '100%';
+            totalBar.style.width = '100%';
+            stepPill.innerText = `Step ${timeline.length} / ${timeline.length}`;
+            roundPill.innerText = 'Done 🎉';
+            remPill.innerText = 'Remaining: 00:00';
+            upNextEl.innerHTML = `Total Completed: <strong>${formatClock(totalSecAll)}</strong>`;
+            updateRunnerButtons();
+            return;
+        }
+
+        const step = timeline[currentStepIdx];
+        const isIdleFresh = !isRunning && currentStepIdx === 0 && remainingMs === step.duration * 1000;
+        card.dataset.phase = isIdleFresh ? 'ready' : step.phase;
+        badge.innerText = isIdleFresh ? `READY · ${step.phase.toUpperCase()}` : step.phase.toUpperCase();
+        titleEl.innerText = isIdleFresh ? `${activeWorkoutName} — ${step.label}` : step.label;
+        timerEl.innerText = formatClock(remainingMs / 1000);
+
+        const stepTotalMs = step.duration * 1000;
+        const stepPct = stepTotalMs > 0 ? Math.max(0, Math.min(100, ((stepTotalMs - remainingMs) / stepTotalMs) * 100)) : 0;
+        stepBar.style.width = stepPct.toFixed(1) + '%';
+
+        const laterSec = timeline.slice(currentStepIdx + 1).reduce((s, x) => s + x.duration, 0);
+        const totalRemainingSec = (remainingMs / 1000) + laterSec;
+        const totalPct = totalSecAll > 0 ? Math.max(0, Math.min(100, ((totalSecAll - totalRemainingSec) / totalSecAll) * 100)) : 0;
+        totalBar.style.width = totalPct.toFixed(1) + '%';
+
+        stepPill.innerText = `Step ${currentStepIdx + 1} / ${timeline.length}`;
+        if (builderMode === 'simple') {
+            roundPill.innerText = step.totalCycles > 1
+                ? `Cycle ${step.cycle}/${step.totalCycles} · Rd ${step.round}/${step.totalRounds}`
+                : `Round ${Math.max(1, step.round)} / ${step.totalRounds}`;
+        } else {
+            roundPill.innerText = step.totalCycles > 1
+                ? `Cycle ${step.cycle}/${step.totalCycles}`
+                : `Step ${currentStepIdx + 1}`;
+        }
+        remPill.innerText = `Remaining: ${formatClock(totalRemainingSec)}`;
+
+        const nextStep = timeline[currentStepIdx + 1];
+        if (nextStep) {
+            upNextEl.innerHTML = `Up Next: <strong>${escapeHtml(nextStep.label)} · ${formatShortDur(nextStep.duration)}</strong>`;
+        } else {
+            upNextEl.innerHTML = 'Up Next: <strong>Workout Complete</strong>';
+        }
+        updateRunnerButtons();
+    }
+
+    function tickLoop() {
+        if (!isRunning) return;
+        const now = Date.now();
+        remainingMs = stepEndAt - now;
+
+        if (remainingMs <= 0) {
+            lastCountdownPipSec = null;
+            if (currentStepIdx + 1 < timeline.length) {
+                currentStepIdx += 1;
+                const next = timeline[currentStepIdx];
+                stepEndAt = now + next.duration * 1000;
+                remainingMs = next.duration * 1000;
+                playPhaseCue(next.phase);
+                speakText(next.label, { delayMs: soundEnabled ? 140 : 0 });
+                renderRunner();
+            } else {
+                isRunning = false;
+                isComplete = true;
+                remainingMs = 0;
+                clearInterval(tickHandle);
+                tickHandle = null;
+                releaseWakeLock();
+                playPhaseCue('complete');
+                speakText('Workout complete!', { delayMs: soundEnabled ? 220 : 0 });
+                renderRunner();
+                showToast(`${activeWorkoutName} complete!`);
+            }
+            return;
+        }
+
+        const wholeSec = Math.ceil(remainingMs / 1000);
+        if (wholeSec <= 3 && wholeSec >= 1 && wholeSec !== lastCountdownPipSec) {
+            lastCountdownPipSec = wholeSec;
+            playCountdownPip();
+        }
+        renderRunner();
+    }
+
+    function toggleStartPause() {
+        getAudioCtx();
+        if (timeline.length === 0) return;
+
+        if (isComplete) {
+            resetTimer();
+            startTimer();
+            return;
+        }
+        if (isRunning) {
+            pauseTimer();
+        } else {
+            startTimer();
+        }
+    }
+
+    function startTimer() {
+        if (timeline.length === 0) return;
+        const wasFresh = currentStepIdx === 0 && remainingMs === timeline[0].duration * 1000;
+        isRunning = true;
+        isComplete = false;
+        stepEndAt = Date.now() + Math.max(100, remainingMs);
+        if (wasFresh) {
+            playPhaseCue(timeline[0].phase);
+            speakText(timeline[0].label);
+        }
+        if (tickHandle) clearInterval(tickHandle);
+        tickHandle = setInterval(tickLoop, 100);
+        acquireWakeLock();
+        renderRunner();
+    }
+
+    function pauseTimer() {
+        if (!isRunning) return;
+        remainingMs = Math.max(0, stepEndAt - Date.now());
+        isRunning = false;
+        if (tickHandle) { clearInterval(tickHandle); tickHandle = null; }
+        releaseWakeLock();
+        stopSpeech();
+        renderRunner();
+    }
+
+    function resetTimer() {
+        isRunning = false;
+        isComplete = false;
+        if (tickHandle) { clearInterval(tickHandle); tickHandle = null; }
+        releaseWakeLock();
+        stopSpeech();
+        timeline = getActiveTimeline();
+        currentStepIdx = 0;
+        remainingMs = timeline.length > 0 ? timeline[0].duration * 1000 : 0;
+        lastCountdownPipSec = null;
+        renderRunner();
+    }
+
+    function skipStep() {
+        if (timeline.length === 0 || isComplete) return;
+        if (currentStepIdx + 1 < timeline.length) {
+            currentStepIdx += 1;
+            const step = timeline[currentStepIdx];
+            remainingMs = step.duration * 1000;
+            stepEndAt = Date.now() + remainingMs;
+            lastCountdownPipSec = null;
+            if (isRunning) {
+                playPhaseCue(step.phase);
+                speakText(step.label, { delayMs: soundEnabled ? 120 : 0 });
+            }
+            renderRunner();
+        } else {
+            isRunning = false;
+            isComplete = true;
+            remainingMs = 0;
+            if (tickHandle) { clearInterval(tickHandle); tickHandle = null; }
+            releaseWakeLock();
+            stopSpeech();
+            renderRunner();
+        }
+    }
+
+    function prevStep() {
+        if (timeline.length === 0) return;
+        isComplete = false;
+        if (currentStepIdx > 0) {
+            currentStepIdx -= 1;
+        }
+        const step = timeline[currentStepIdx];
+        remainingMs = step.duration * 1000;
+        stepEndAt = Date.now() + remainingMs;
+        lastCountdownPipSec = null;
+        if (isRunning) {
+            speakText(step.label);
+        } else {
+            stopSpeech();
+        }
+        renderRunner();
+    }
+
+    function setFullscreen(flag) {
+        const card = document.getElementById('runnerCard');
+        if (card) card.classList.toggle('is-fullscreen', Boolean(flag));
+    }
+
+    function toggleFullscreen() {
+        const card = document.getElementById('runnerCard');
+        if (card) card.classList.toggle('is-fullscreen');
+    }
+
+    // --- Builder Modes ---
+    function setBuilderMode(mode) {
+        builderMode = mode === 'custom' ? 'custom' : 'simple';
+        document.getElementById('modeSimpleBtn').classList.toggle('active', builderMode === 'simple');
+        document.getElementById('modeCustomBtn').classList.toggle('active', builderMode === 'custom');
+        document.getElementById('simplePanel').style.display = builderMode === 'simple' ? 'flex' : 'none';
+        document.getElementById('customPanel').style.display = builderMode === 'custom' ? 'flex' : 'none';
+        if (builderMode === 'custom' && activeWorkoutName === 'Simple Interval') {
+            activeWorkoutName = 'Custom Sequence';
+        } else if (builderMode === 'simple' && activeWorkoutName === 'Custom Sequence') {
+            activeWorkoutName = 'Simple Interval';
+        }
+        resetTimer();
+        renderBuilderSummary();
+    }
+
+    function renderSimpleBuilder() {
+        const fields = [
+            { key: 'warmup', label: 'Warmup (s)', step: 5, min: 0, max: 600, color: PHASE_COLORS.warmup },
+            { key: 'work', label: 'Work (s)', step: 5, min: 1, max: 1800, color: PHASE_COLORS.work },
+            { key: 'rest', label: 'Rest (s)', step: 5, min: 0, max: 1800, color: PHASE_COLORS.rest },
+            { key: 'rounds', label: 'Rounds', step: 1, min: 1, max: 99, color: '#3b82f6' },
+            { key: 'cycles', label: 'Cycles', step: 1, min: 1, max: 20, color: '#3b82f6' },
+            { key: 'cycleRest', label: 'Cycle Rest (s)', step: 10, min: 0, max: 600, color: PHASE_COLORS.rest },
+            { key: 'cooldown', label: 'Cooldown (s)', step: 5, min: 0, max: 600, color: PHASE_COLORS.cooldown }
+        ];
+        const grid = document.getElementById('simpleGrid');
+        grid.innerHTML = fields.map(f => `
+            <div class="stepper-card">
+                <div class="stepper-lbl">
+                    <span>${f.label}</span>
+                    <span class="phase-dot" style="background:${f.color};"></span>
+                </div>
+                <div class="stepper-row">
+                    <button type="button" class="step-btn" onclick="stepSimpleField('${f.key}', -${f.step}, ${f.min}, ${f.max})">−</button>
+                    <input type="number" class="num-input" value="${simpleConfig[f.key]}" min="${f.min}" max="${f.max}" onchange="setSimpleField('${f.key}', this.value, ${f.min}, ${f.max})">
+                    <button type="button" class="step-btn" onclick="stepSimpleField('${f.key}', ${f.step}, ${f.min}, ${f.max})">+</button>
+                </div>
+            </div>
+        `).join('');
+        renderBuilderSummary();
+    }
+
+    function stepSimpleField(key, delta, min, max) {
+        const next = Math.max(min, Math.min(max, (Number(simpleConfig[key]) || 0) + delta));
+        simpleConfig[key] = next;
+        renderSimpleBuilder();
+        rebuildIdleTimeline();
+    }
+
+    function setSimpleField(key, rawVal, min, max) {
+        const next = Math.max(min, Math.min(max, Math.round(Number(rawVal) || 0)));
+        simpleConfig[key] = next;
+        renderSimpleBuilder();
+        rebuildIdleTimeline();
+    }
+
+    function renderCustomBuilder() {
+        const list = document.getElementById('customStepsList');
+        const cycInp = document.getElementById('customCyclesInput');
+        if (cycInp) cycInp.value = customCycles;
+
+        if (customSteps.length === 0) {
+            list.innerHTML = `<div style="color:var(--dim); text-align:center; padding:16px; font-size:0.86rem;">No steps yet. Add Work, Rest, Warmup, or Cooldown steps below.</div>`;
+        } else {
+            list.innerHTML = customSteps.map((s, idx) => `
+                <div class="cstep-row" data-cphase="${escapeHtml(s.phase)}">
+                    <select class="phase-select" onchange="updateCustomStep(${idx}, 'phase', this.value)">
+                        <option value="warmup" ${s.phase === 'warmup' ? 'selected' : ''}>Warmup</option>
+                        <option value="work" ${s.phase === 'work' ? 'selected' : ''}>Work</option>
+                        <option value="rest" ${s.phase === 'rest' ? 'selected' : ''}>Rest</option>
+                        <option value="cooldown" ${s.phase === 'cooldown' ? 'selected' : ''}>Cooldown</option>
+                    </select>
+                    <input type="text" class="text-input cstep-label" value="${escapeHtml(s.label)}" placeholder="Interval name..." maxlength="40" onchange="updateCustomStep(${idx}, 'label', this.value)">
+                    <input type="number" class="num-input" min="1" max="3600" value="${Number(s.duration) || 1}" title="Seconds" onchange="updateCustomStep(${idx}, 'duration', this.value)">
+                    <div class="cstep-actions">
+                        <button type="button" class="mini-btn" onclick="moveCustomStep(${idx}, -1)" title="Move Up">↑</button>
+                        <button type="button" class="mini-btn" onclick="moveCustomStep(${idx}, 1)" title="Move Down">↓</button>
+                        <button type="button" class="mini-btn" onclick="dupCustomStep(${idx})" title="Duplicate">⧉</button>
+                        <button type="button" class="mini-btn del" onclick="removeCustomStep(${idx})" title="Delete">✕</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        renderBuilderSummary();
+    }
+
+    function updateCustomCycles(val) {
+        customCycles = Math.max(1, Math.min(20, Math.round(Number(val) || 1)));
+        renderBuilderSummary();
+        rebuildIdleTimeline();
+    }
+
+    function updateCustomStep(idx, field, val) {
+        const step = customSteps[idx];
+        if (!step) return;
+        if (field === 'duration') {
+            step.duration = Math.max(1, Math.min(3600, Math.round(Number(val) || 1)));
+        } else if (field === 'phase') {
+            step.phase = ['warmup', 'work', 'rest', 'cooldown'].includes(val) ? val : 'work';
+        } else {
+            step.label = String(val || '').trim() || 'Interval';
+        }
+        renderCustomBuilder();
+        rebuildIdleTimeline();
+    }
+
+    function addCustomStep(phase) {
+        const defaults = {
+            warmup: { label: 'Warmup', duration: 15 },
+            work: { label: 'Work', duration: 30 },
+            rest: { label: 'Rest', duration: 15 },
+            cooldown: { label: 'Cooldown', duration: 20 }
+        };
+        const d = defaults[phase] || defaults.work;
+        customSteps.push({
+            id: 'cs-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+            phase: phase,
+            label: d.label,
+            duration: d.duration
+        });
+        renderCustomBuilder();
+        rebuildIdleTimeline();
+    }
+
+    function moveCustomStep(idx, delta) {
+        const target = idx + delta;
+        if (target < 0 || target >= customSteps.length) return;
+        const tmp = customSteps[idx];
+        customSteps[idx] = customSteps[target];
+        customSteps[target] = tmp;
+        renderCustomBuilder();
+        rebuildIdleTimeline();
+    }
+
+    function dupCustomStep(idx) {
+        const s = customSteps[idx];
+        if (!s) return;
+        customSteps.splice(idx + 1, 0, {
+            id: 'cs-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+            phase: s.phase,
+            label: s.label,
+            duration: s.duration
+        });
+        renderCustomBuilder();
+        rebuildIdleTimeline();
+    }
+
+    function removeCustomStep(idx) {
+        customSteps.splice(idx, 1);
+        renderCustomBuilder();
+        rebuildIdleTimeline();
+    }
+
+    function renderBuilderSummary() {
+        const sTl = buildSimpleTimeline(simpleConfig);
+        const sSec = sTl.reduce((sum, x) => sum + x.duration, 0);
+        document.getElementById('simpleSummaryPill').innerText = `Total: ${formatClock(sSec)} · ${sTl.length} steps`;
+
+        const cTl = buildCustomTimeline(customSteps, customCycles);
+        const cSec = cTl.reduce((sum, x) => sum + x.duration, 0);
+        document.getElementById('customSummaryPill').innerText = `Total: ${formatClock(cSec)} · ${cTl.length} steps`;
+    }
+
+    // --- Presets ---
+    function describePreset(p) {
+        if (p.mode === 'custom') {
+            const tl = buildCustomTimeline(p.customSteps || [], p.customCycles || 1);
+            const total = tl.reduce((s, x) => s + x.duration, 0);
+            return `${formatClock(total)} · ${(p.customSteps || []).length} steps × ${p.customCycles || 1} cycle${(p.customCycles || 1) === 1 ? '' : 's'}`;
+        }
+        const s = p.simple || {};
+        const tl = buildSimpleTimeline(s);
+        const total = tl.reduce((sum, x) => sum + x.duration, 0);
+        return `${formatClock(total)} · ${s.work || 0}s/${s.rest || 0}s × ${s.rounds || 1}${(s.cycles || 1) > 1 ? ` × ${s.cycles} cyc` : ''}`;
+    }
+
+    function applyPreset(p) {
+        if (!p) return;
+        activeWorkoutName = p.name || 'Interval Workout';
+        if (p.mode === 'custom') {
+            builderMode = 'custom';
+            customCycles = Math.max(1, Number(p.customCycles) || 1);
+            customSteps = JSON.parse(JSON.stringify(p.customSteps || []));
+            document.getElementById('modeSimpleBtn').classList.remove('active');
+            document.getElementById('modeCustomBtn').classList.add('active');
+            document.getElementById('simplePanel').style.display = 'none';
+            document.getElementById('customPanel').style.display = 'flex';
+            renderCustomBuilder();
+        } else {
+            builderMode = 'simple';
+            simpleConfig = { warmup: 10, work: 20, rest: 10, rounds: 8, cycles: 1, cycleRest: 60, cooldown: 15, ...(p.simple || {}) };
+            document.getElementById('modeSimpleBtn').classList.add('active');
+            document.getElementById('modeCustomBtn').classList.remove('active');
+            document.getElementById('simplePanel').style.display = 'flex';
+            document.getElementById('customPanel').style.display = 'none';
+            renderSimpleBuilder();
+        }
+        resetTimer();
+        showToast(`Loaded "${activeWorkoutName}"`);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderSavedPresets() {
+        const presets = loadMasterState().intervalPresets || [];
+        document.getElementById('savedPresetsCountPill').innerText = `${presets.length} Saved`;
+        const list = document.getElementById('savedPresetsList');
+        if (presets.length === 0) {
+            list.innerHTML = `<div style="color:var(--dim); text-align:center; padding:14px; font-size:0.84rem;">No custom presets saved yet. Build one above and click "+ Save Sequence" / "+ Save Preset" — it syncs automatically across PC &amp; mobile.</div>`;
+            return;
+        }
+        list.innerHTML = presets.map(p => {
+            const safeId = escapeHtml(p.id);
+            return `
+                <div class="preset-row">
+                    <div class="preset-left">
+                        <div class="preset-top">
+                            <span class="preset-badge ${p.mode === 'custom' ? 'custom' : ''}">${escapeHtml(p.mode || 'simple')}</span>
+                            <span class="preset-name">${escapeHtml(p.name || 'Saved Preset')}</span>
+                        </div>
+                        <div class="preset-sub">${escapeHtml(describePreset(p))}</div>
+                    </div>
+                    <div class="preset-actions">
+                        <button type="button" class="btn btn-outline" onclick="loadSavedPreset('${safeId}')">Load</button>
+                        <button type="button" class="mini-btn del" id="del-preset-${safeId}" onclick="deleteSavedPreset('${safeId}')" title="Delete Preset">✕</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function saveCurrentPreset() {
+        const inputId = builderMode === 'simple' ? 'simplePresetName' : 'customPresetName';
+        const inp = document.getElementById(inputId);
+        const name = (inp ? inp.value.trim() : '') || (builderMode === 'simple'
+            ? `Timer ${simpleConfig.work}/${simpleConfig.rest} × ${simpleConfig.rounds}`
+            : `Custom Sequence (${customSteps.length} steps)`);
+
+        if (builderMode === 'custom' && customSteps.length === 0) {
+            showToast('Add at least 1 step before saving.');
+            return;
+        }
+
+        const presets = loadMasterState().intervalPresets || [];
+        const item = {
+            id: 'int-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            name: name,
+            mode: builderMode,
+            createdAt: Date.now()
+        };
+        if (builderMode === 'simple') {
+            item.simple = { ...simpleConfig };
+        } else {
+            item.customCycles = customCycles;
+            item.customSteps = JSON.parse(JSON.stringify(customSteps));
+        }
+        presets.unshift(item);
+        savePresetsToMaster(presets);
+        activeWorkoutName = name;
+        if (inp) inp.value = '';
+        renderSavedPresets();
+        renderRunner();
+        showToast(`Saved "${name}"!`);
+    }
+
+    function loadSavedPreset(id) {
+        const presets = loadMasterState().intervalPresets || [];
+        const p = presets.find(x => String(x.id) === String(id));
+        if (p) applyPreset(p);
+    }
+
+    function deleteSavedPreset(id) {
+        const btn = document.getElementById(`del-preset-${id}`);
+        if (!btn) return;
+        if (btn.classList.contains('confirm')) {
+            clearTimeout(deleteConfirmTimers[id]);
+            const remaining = (loadMasterState().intervalPresets || []).filter(p => String(p.id) !== String(id));
+            savePresetsToMaster(remaining);
+            renderSavedPresets();
+            showToast('Preset deleted.');
+        } else {
+            btn.classList.add('confirm');
+            btn.innerText = '✓';
+            deleteConfirmTimers[id] = setTimeout(() => {
+                btn.classList.remove('confirm');
+                btn.innerText = '✕';
+            }, 3000);
+        }
+    }
+
+    // --- Keyboard Shortcuts ---
+    document.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName || '').toUpperCase();
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+        if (e.code === 'Space') {
+            e.preventDefault();
+            toggleStartPause();
+        } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            skipStep();
+        } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            prevStep();
+        } else if (e.key.toLowerCase() === 'r') {
+            e.preventDefault();
+            resetTimer();
+        } else if (e.key.toLowerCase() === 'f') {
+            e.preventDefault();
+            toggleFullscreen();
+        } else if (e.key === 'Escape') {
+            setFullscreen(false);
+        }
+    });
+
+    window.addEventListener('storage', (e) => {
+        if (e.key === 'discipline_v12') renderSavedPresets();
+    });
+
+    if (window.FrogLiveSync) {
+        window.FrogLiveSync.registerPage({
+            onRemoteUpdate: () => {
+                renderSavedPresets();
+            }
+        });
+    }
+
+    // Init
+    document.getElementById('soundToggleBtn').innerText = soundEnabled ? '🔊 Sound' : '🔇 Muted';
+    updateVoiceUI();
+    refreshVoiceList();
+    renderSimpleBuilder();
+    renderCustomBuilder();
+    renderSavedPresets();
+    resetTimer();
+</script>
+
+<script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+</script>
+</body>
+</html>

@@ -130,6 +130,7 @@
             climbingAddedFromIncoming: 0,
             climbingKeptFromLocal: 0,
             breathingAddedFromIncoming: 0,
+            intervalPresetsAddedFromIncoming: 0,
             notesMerged: 0,
             totalIncomingChanges: 0,
             totalLocalPreserved: 0,
@@ -795,6 +796,25 @@
             merged.breathingSessions = outBreath;
         }
 
+        const lPresets = toArray(local.intervalPresets).filter(p => typeof p === 'object').map(deepClone);
+        const iPresets = toArray(inc.intervalPresets).filter(p => typeof p === 'object').map(deepClone);
+        if (lPresets.length > 0 || iPresets.length > 0 || local.intervalPresets || inc.intervalPresets) {
+            const outPresets = lPresets.map(p => ({ ...p }));
+            const pIds = new Set(outPresets.map(p => String(p.id)));
+            const pNames = new Set(outPresets.map(p => normText(p.name)).filter(Boolean));
+            iPresets.forEach(ip => {
+                const nm = normText(ip.name);
+                if (!pIds.has(String(ip.id)) && (!nm || !pNames.has(nm))) {
+                    const cloned = deepClone(ip);
+                    cloned.id = nextUniqueId(pIds, cloned.id);
+                    outPresets.push(cloned);
+                    if (nm) pNames.add(nm);
+                    summary.intervalPresetsAddedFromIncoming += 1;
+                }
+            });
+            merged.intervalPresets = outPresets;
+        }
+
         // 8. Daily Routine, UI & Any Other Extra Keys
         const lRoutine = toArray(local.dailyRoutine);
         const iRoutine = toArray(inc.dailyRoutine);
@@ -836,6 +856,7 @@
             summary.templatesAddedFromIncoming +
             summary.climbingAddedFromIncoming +
             summary.breathingAddedFromIncoming +
+            summary.intervalPresetsAddedFromIncoming +
             summary.notesMerged;
 
         summary.totalLocalPreserved =
@@ -1071,6 +1092,9 @@
         }
         if (summary.breathingAddedFromIncoming) {
             rows.push({ label: 'Breathing', html: `<span class="fm-green">+${summary.breathingAddedFromIncoming} session${summary.breathingAddedFromIncoming === 1 ? '' : 's'}</span>` });
+        }
+        if (summary.intervalPresetsAddedFromIncoming) {
+            rows.push({ label: 'Timers', html: `<span class="fm-green">+${summary.intervalPresetsAddedFromIncoming} preset${summary.intervalPresetsAddedFromIncoming === 1 ? '' : 's'}</span>` });
         }
         if (summary.notesMerged) {
             rows.push({ label: 'Notes', html: `<span class="fm-yellow">${summary.notesMerged} note${summary.notesMerged === 1 ? '' : 's'} combined</span>` });
