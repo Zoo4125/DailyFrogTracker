@@ -241,6 +241,7 @@
         .dashboard-icon.icon-trophy { filter: grayscale(0.6); } .dashboard-icon.icon-broom { color: #a1a1aa; }
         .dashboard-icon.icon-study { color: var(--primary); }
         .dashboard-icon.icon-backlog { color: var(--primary); }
+        .dashboard-icon.icon-routine { color: var(--success); }
         .dashboard-icon.icon-breath { color: #38bdf8; }
         .dashboard-icon.icon-dayoff { color: var(--milestone); }
         .dashboard-icon.icon-dayoff.active-dayoff { opacity: 1; filter: drop-shadow(0 0 10px var(--primary)); transform: scale(1.1); }
@@ -250,8 +251,111 @@
         .dashboard-icon.icon-trophy:hover { opacity: 1; transform: scale(1.3); text-shadow: 0 0 15px #ffd700; filter: drop-shadow(0 0 6px #ffd700) grayscale(0); }
         .dashboard-icon.icon-study:hover { opacity: 1; transform: scale(1.3); text-shadow: 0 0 15px var(--primary); filter: drop-shadow(0 0 6px var(--primary)); color: #ffffff; }
         .dashboard-icon.icon-backlog:hover { opacity: 1; transform: scale(1.3); text-shadow: 0 0 15px var(--primary); filter: drop-shadow(0 0 6px var(--primary)); color: #ffffff; }
+        .dashboard-icon.icon-routine:hover { opacity: 1; transform: scale(1.3); text-shadow: 0 0 15px var(--success); filter: drop-shadow(0 0 6px var(--success)); color: #ffffff; }
         .dashboard-icon.icon-breath:hover { opacity: 1; transform: scale(1.3); text-shadow: 0 0 15px #38bdf8; filter: drop-shadow(0 0 6px #38bdf8); color: #ffffff; }
         .dashboard-icon.icon-dayoff:hover { opacity: 1; transform: scale(1.3); text-shadow: 0 0 15px var(--milestone); filter: drop-shadow(0 0 6px var(--milestone)); color: #ffffff; }
+
+        /* Morning Rollover & Recurring Baseline Tasks */
+        .rollover-banner {
+            width: 100%;
+            max-width: 760px;
+            margin: 0 auto 14px auto;
+            padding: 12px 14px;
+            border-radius: 14px;
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.35);
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .rollover-info { display: flex; flex-direction: column; gap: 3px; text-align: left; min-width: 0; flex: 1 1 220px; }
+        .rollover-title { font-size: 0.88rem; font-weight: 800; color: #fafafa; }
+        .rollover-sub { font-size: 0.76rem; color: #a1a1aa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .rollover-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .rollover-btn {
+            border-radius: 8px;
+            padding: 7px 12px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: 1px solid rgba(59, 130, 246, 0.5);
+            background: var(--primary);
+            color: #fff;
+            transition: 0.16s;
+        }
+        .rollover-btn.outline { background: rgba(24, 24, 27, 0.8); border-color: #3f3f46; color: #d4d4d8; }
+        .rollover-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+        .rollover-dismiss {
+            background: transparent;
+            border: none;
+            color: #71717a;
+            font-size: 1rem;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 6px;
+        }
+        .rollover-dismiss:hover { color: #fafafa; background: rgba(255,255,255,0.06); }
+
+        .routine-form-grid {
+            display: grid;
+            grid-template-columns: 1fr 115px 118px auto;
+            gap: 8px;
+            width: 100%;
+            margin-bottom: 12px;
+        }
+        .routine-select {
+            background: #000;
+            border: 1px solid #333;
+            color: #fff;
+            border-radius: 10px;
+            padding: 10px 8px;
+            font-size: 0.82rem;
+            outline: none;
+            min-width: 0;
+        }
+        .routine-select:focus { border-color: var(--primary); }
+        .routine-daily-row {
+            background: #111;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid #27272a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        .routine-row-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+        .routine-prio-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+        .routine-sched-badge {
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 3px 7px;
+            border-radius: 6px;
+            background: #18181b;
+            border: 1px solid #3f3f46;
+            color: #a1a1aa;
+            white-space: nowrap;
+        }
+        .routine-auto-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            margin-top: 12px;
+            font-size: 0.8rem;
+            color: #a1a1aa;
+            cursor: pointer;
+            text-align: left;
+        }
+        @media (max-width: 560px) {
+            .routine-form-grid { grid-template-columns: 1fr 1fr; }
+            #newDailyRoutineText { grid-column: 1 / -1; }
+            .rollover-actions { width: 100%; justify-content: flex-start; }
+        }
 
         .goals-flex { display: flex; flex-wrap: wrap; justify-content: center; gap: 15px; width: 100%; max-width: 1000px; padding-bottom: 20px; }
         .goal-card { flex: 0 0 calc(33.333% - 10px); min-width: 0; background: var(--card); border: 1px solid var(--border); padding: 12px; border-radius: 12px; display: flex; flex-direction: column; gap: 10px; position: relative; min-height: 100px; }
@@ -454,6 +558,7 @@
             <button onclick="sweepToBacklog(2)" class="tool-btn" style="border-color: var(--danger); color: var(--danger); opacity: 0.7;">Move Priority 3 (Red) to Backlog</button>
             <hr style="width:100%; border:0; border-top:1px solid #333; margin:5px 0;">
             <button onclick="executeSweep('all')" class="tool-btn" style="border-color: var(--text); color: var(--text);">Sweep All to Tomorrow</button>
+            <button onclick="closeSweepModal(); openDailyRoutineModal();" class="tool-btn" style="border-color: var(--success); color: var(--success);">🔁 Recurring Baseline Tasks</button>
         </div>
     </div>
 </div>
@@ -468,6 +573,34 @@
             <button onclick="addBacklogTask()" class="confirm-btn" style="margin-top:0; padding: 10px 20px;">Add</button>
         </div>
         <div id="backlogList" style="width:100%; display:flex; flex-direction:column; gap:8px; overflow-y:auto; flex:1; text-align:left;"></div>
+    </div>
+</div>
+
+<div id="dailyRoutineModal" class="modal-overlay" onclick="if(event.target===this) closeDailyRoutineModal()">
+    <div class="sync-modal" style="max-width: 480px; max-height: 84vh; display:flex; flex-direction:column;">
+        <div class="modal-close" onclick="closeDailyRoutineModal()">✕</div>
+        <div class="modal-title" style="font-size: 1.5rem;">🔁 Recurring Baseline Tasks</div>
+        <div class="modal-text" style="margin-bottom: 12px;">Baseline tasks you can load in 1 click (or auto-load on new days).</div>
+        <div class="routine-form-grid">
+            <input type="text" id="newDailyRoutineText" class="custom-input" placeholder="New recurring task..." style="margin-bottom:0;" onkeypress="if(event.key==='Enter') addDailyRoutineItem()">
+            <select id="newDailyRoutineCol" class="routine-select" aria-label="Priority">
+                <option value="0">P1 (Green)</option>
+                <option value="1" selected>P2 (Yellow)</option>
+                <option value="2">P3 (Red)</option>
+            </select>
+            <select id="newDailyRoutineDays" class="routine-select" aria-label="Schedule">
+                <option value="daily">Every Day</option>
+                <option value="weekdays">Weekdays</option>
+                <option value="weekends">Weekends</option>
+            </select>
+            <button type="button" onclick="addDailyRoutineItem()" class="confirm-btn" style="margin-top:0; padding: 10px 14px;">Add</button>
+        </div>
+        <div id="dailyRoutineList" style="width:100%; display:flex; flex-direction:column; gap:8px; overflow-y:auto; flex:1; text-align:left;"></div>
+        <label class="routine-auto-toggle">
+            <input type="checkbox" id="autoLoadRoutineToggle" onchange="toggleAutoLoadRoutine(this.checked)">
+            <span>Auto-load matching tasks when starting an empty day</span>
+        </label>
+        <button type="button" class="confirm-btn" style="width:100%; margin-top:10px;" onclick="applyDailyRoutineToViewingDay()">⚡ Load Routine Into This Day</button>
     </div>
 </div>
 
@@ -526,12 +659,14 @@
 <div class="container">
     <div class="nav-bar"><button class="nav-btn" onclick="changeDate(-1)">← Yesterday</button><div class="current-date-display" id="dateDisplay" onclick="jumpToToday()">Date</div><button class="nav-btn" onclick="changeDate(1)">Tomorrow →</button></div>
     <div class="today-section"><div class="quote-wrapper"><span class="quote-text" id="quoteText" data-author="" onclick="cycleQuote()" title="Click for next quote"></span></div><div class="label" id="frogLabel" onclick="openQuoteGuessModal()">Today's Frog</div><div class="main-percent" id="mainPercent">0%</div></div>
+    <div id="morningRolloverBanner" class="rollover-banner"></div>
     <div class="input-group"><input type="text" id="frogInput" placeholder="Set today's BIG FROG (one per day)..." enterkeyhint="done"><input type="text" id="habitInput" placeholder="Add another task..." enterkeyhint="done"></div>
     <div class="board"><div class="column" id="col-0" data-col="0"></div><div class="column" id="col-1" data-col="1"></div><div class="column" id="col-2" data-col="2"></div></div>
     <div class="trophy-section">
         <div class="dashboard-icon icon-trophy" onclick="openGoalModal()" title="Goals">🏆</div>
         <div class="dashboard-icon icon-broom" onclick="openSweepModal()" title="Sweep Menu">🧹</div>
         <div class="dashboard-icon icon-backlog" onclick="openBacklogModal()" title="Backlog">📥</div>
+        <div class="dashboard-icon icon-routine" onclick="openDailyRoutineModal()" title="Recurring Baseline Tasks">🔁</div>
         <a href="breathing.html" class="dashboard-icon icon-breath" title="Breathing">🌬️</a>
         <div class="dashboard-icon icon-dayoff" id="btnDayOffToggle" onclick="toggleDayOff()" title="Take Day Off">💤</div>
     </div>
@@ -756,7 +891,8 @@
     const BACKUPS_KEY = 'dailyfrog_full_backups';
     const MAX_BACKUPS = 6;
     const SYNC_META_KEYS = ['_source', '_timestamp', '_remoteSignal', '_signalSource', '_signalTime'];
-    const SIBLING_KEYS = ['mileage', 'favStarts', 'favDests', 'favPurps', 'mileageDefaults', 'lifeHabits', 'flashcards', 'fcStudyDays', 'fcNewTracker', 'studyNotes', 'workouts', 'workoutTemplates', 'savedExercises', 'climbingMaxes', 'breathingSessions'];
+    const SIBLING_KEYS = ['mileage', 'favStarts', 'favDests', 'favPurps', 'mileageDefaults', 'lifeHabits', 'flashcards', 'fcStudyDays', 'fcNewTracker', 'studyNotes', 'workouts', 'workoutTemplates', 'savedExercises', 'climbingMaxes', 'breathingSessions', 'intervalPresets'];
+    const ROLLOVER_DISMISS_KEY = 'frog_rollover_dismissed';
 
     let DEVICE_ID = localStorage.getItem('frog_device_id');
     if (!DEVICE_ID) {
@@ -1023,6 +1159,309 @@
         saveAndRender(); 
         closeSweepModal(); 
         showToast(`Moved ${toMove.length} tasks to Backlog.`);
+    }
+
+    // --- Morning Rollover ---
+    function getNormalizedHabitsList(dayEntry) {
+        if (!dayEntry || !dayEntry.habits) return [];
+        const raw = Array.isArray(dayEntry.habits) ? dayEntry.habits : Object.values(dayEntry.habits);
+        return raw.filter(h => h && typeof h === 'object');
+    }
+
+    function getYesterdayUnfinishedTasks() {
+        const now = new Date();
+        const todayKey = getTodayKey(now);
+        if (getTodayKey(viewingDate) !== todayKey) return { todayKey, yKey: null, tasks: [] };
+
+        const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+        const yKey = getTodayKey(yesterday);
+        const yHabits = getNormalizedHabitsList(state.dailyData[yKey]);
+        if (yHabits.length === 0) return { todayKey, yKey, tasks: [] };
+
+        const todayNorms = new Set(
+            getNormalizedHabitsList(state.dailyData[todayKey])
+                .map(h => String(h.text || '').trim().toLowerCase())
+                .filter(Boolean)
+        );
+        const pending = yHabits.filter(h => {
+            if (h.done) return false;
+            const norm = String(h.text || '').trim().toLowerCase();
+            return norm && !todayNorms.has(norm);
+        });
+        return { todayKey, yKey, tasks: pending };
+    }
+
+    function renderMorningRolloverBanner() {
+        const banner = document.getElementById('morningRolloverBanner');
+        if (!banner) return;
+        const { todayKey, tasks } = getYesterdayUnfinishedTasks();
+        let dismissedDay = '';
+        try { dismissedDay = localStorage.getItem(ROLLOVER_DISMISS_KEY) || ''; } catch (e) {}
+
+        if (dismissedDay === todayKey || tasks.length === 0) {
+            banner.style.display = 'none';
+            banner.innerHTML = '';
+            return;
+        }
+
+        const previewNames = tasks.slice(0, 2).map(t => escapeGoalHtml(t.text)).join(', ');
+        const extraSuffix = tasks.length > 2 ? ` +${tasks.length - 2} more` : '';
+        banner.style.display = 'flex';
+        banner.innerHTML = `
+            <div class="rollover-info">
+                <div class="rollover-title">🌅 ${tasks.length} unfinished task${tasks.length === 1 ? '' : 's'} from yesterday</div>
+                <div class="rollover-sub">${previewNames}${extraSuffix}</div>
+            </div>
+            <div class="rollover-actions">
+                <button type="button" class="rollover-btn" onclick="rollOverFromYesterday()">Roll Over to Today</button>
+                <button type="button" class="rollover-btn outline" onclick="moveYesterdayToBacklog()">→ Backlog</button>
+                <button type="button" class="rollover-dismiss" onclick="dismissMorningRollover()" title="Dismiss for today">✕</button>
+            </div>
+        `;
+    }
+
+    function rollOverFromYesterday() {
+        const { todayKey, yKey, tasks } = getYesterdayUnfinishedTasks();
+        if (!yKey || tasks.length === 0) return;
+
+        if (!state.dailyData[todayKey]) state.dailyData[todayKey] = { habits: [], percent: 0 };
+        const todayList = getNormalizedHabitsList(state.dailyData[todayKey]);
+        let hasFrogToday = todayList.some(h => h.isFrog);
+        const moveIds = new Set(tasks.map(t => t.id));
+
+        const yAll = getNormalizedHabitsList(state.dailyData[yKey]);
+        state.dailyData[yKey].habits = yAll.filter(h => !moveIds.has(h.id));
+
+        tasks.forEach((t, idx) => {
+            const keepFrog = Boolean(t.isFrog && !hasFrogToday);
+            if (keepFrog) hasFrogToday = true;
+            todayList.push({
+                id: Date.now() + idx + Math.floor(Math.random() * 10000),
+                text: t.text,
+                done: false,
+                col: [0, 1, 2].includes(Number(t.col)) ? Number(t.col) : 1,
+                isFrog: keepFrog
+            });
+        });
+        state.dailyData[todayKey].habits = todayList;
+        saveAndRender();
+        showToast(`🌅 Rolled over ${tasks.length} task${tasks.length === 1 ? '' : 's'} to Today!`);
+    }
+
+    function moveYesterdayToBacklog() {
+        const { yKey, tasks } = getYesterdayUnfinishedTasks();
+        if (!yKey || tasks.length === 0) return;
+
+        if (!Array.isArray(state.backlog)) state.backlog = state.backlog ? Object.values(state.backlog) : [];
+        const existingBacklog = new Set(state.backlog.map(b => String(b.text || '').trim().toLowerCase()));
+        const moveIds = new Set(tasks.map(t => t.id));
+
+        const yAll = getNormalizedHabitsList(state.dailyData[yKey]);
+        state.dailyData[yKey].habits = yAll.filter(h => !moveIds.has(h.id));
+
+        let added = 0;
+        tasks.forEach((t, idx) => {
+            const norm = String(t.text || '').trim().toLowerCase();
+            if (norm && !existingBacklog.has(norm)) {
+                existingBacklog.add(norm);
+                state.backlog.push({ id: Date.now() + idx + Math.floor(Math.random() * 10000), text: t.text });
+                added += 1;
+            }
+        });
+        saveAndRender();
+        showToast(`📥 Moved ${added || tasks.length} task${tasks.length === 1 ? '' : 's'} to Backlog.`);
+    }
+
+    function dismissMorningRollover() {
+        const todayKey = getTodayKey(new Date());
+        try { localStorage.setItem(ROLLOVER_DISMISS_KEY, todayKey); } catch (e) {}
+        const banner = document.getElementById('morningRolloverBanner');
+        if (banner) banner.style.display = 'none';
+    }
+
+    // --- Recurring Baseline Tasks ---
+    function normalizeDailyRoutineItems() {
+        if (!Array.isArray(state.dailyRoutine)) state.dailyRoutine = [];
+        state.dailyRoutine = state.dailyRoutine
+            .filter(item => item !== null && item !== undefined)
+            .map((item, idx) => {
+                if (typeof item === 'string') {
+                    return { id: 'rt-legacy-' + idx, text: item.trim(), col: 1, days: 'daily' };
+                }
+                return {
+                    id: item.id || ('rt-' + Date.now() + '-' + idx),
+                    text: String(item.text || '').trim(),
+                    col: [0, 1, 2].includes(Number(item.col)) ? Number(item.col) : 1,
+                    days: ['daily', 'weekdays', 'weekends'].includes(item.days) ? item.days : 'daily'
+                };
+            })
+            .filter(item => item.text.length > 0);
+        return state.dailyRoutine;
+    }
+
+    function doesRoutineMatchDate(item, dateObj) {
+        const dow = dateObj.getDay();
+        if (item.days === 'weekdays') return dow >= 1 && dow <= 5;
+        if (item.days === 'weekends') return dow === 0 || dow === 6;
+        return true;
+    }
+
+    function openDailyRoutineModal() {
+        normalizeDailyRoutineItems();
+        renderDailyRoutineList();
+        const modal = document.getElementById('dailyRoutineModal');
+        if (modal) modal.style.display = 'flex';
+        const inp = document.getElementById('newDailyRoutineText');
+        if (inp) inp.focus();
+    }
+
+    function closeDailyRoutineModal() {
+        const modal = document.getElementById('dailyRoutineModal');
+        if (modal) modal.style.display = 'none';
+    }
+
+    function renderDailyRoutineList() {
+        const list = document.getElementById('dailyRoutineList');
+        const toggle = document.getElementById('autoLoadRoutineToggle');
+        if (toggle) toggle.checked = Boolean(state.ui && state.ui.autoLoadRoutine);
+        if (!list) return;
+
+        const items = normalizeDailyRoutineItems();
+        if (items.length === 0) {
+            list.innerHTML = '<div style="color:#71717a; text-align:center; font-size:0.86rem; padding:18px 8px;">No recurring baseline tasks yet. Add one above (e.g. Morning Mobility, Walk Dog).</div>';
+            return;
+        }
+        const prioColors = { 0: 'var(--success)', 1: 'var(--frog)', 2: 'var(--danger)' };
+        const dayLabels = { daily: 'Every Day', weekdays: 'Weekdays', weekends: 'Weekends' };
+
+        list.innerHTML = items.map(item => `
+            <div class="routine-daily-row">
+                <div class="routine-row-left">
+                    <span class="routine-prio-dot" style="background:${prioColors[item.col] || prioColors[1]};"></span>
+                    <span style="font-size:0.9rem; word-break:break-word;">${escapeGoalHtml(item.text)}</span>
+                </div>
+                <div style="display:flex; gap:10px; align-items:center; flex-shrink:0;">
+                    <span class="routine-sched-badge">${dayLabels[item.days] || 'Every Day'}</span>
+                    <div class="routine-action bolt" onclick="addSingleRoutineToViewingDay('${escapeGoalHtml(item.id)}')" title="Add to this day">⚡</div>
+                    <div class="routine-action del" onclick="deleteDailyRoutineItem('${escapeGoalHtml(item.id)}')" title="Delete">✕</div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function addDailyRoutineItem() {
+        const inp = document.getElementById('newDailyRoutineText');
+        const colSel = document.getElementById('newDailyRoutineCol');
+        const daysSel = document.getElementById('newDailyRoutineDays');
+        const text = inp ? inp.value.trim() : '';
+        if (!text) return;
+
+        normalizeDailyRoutineItems();
+        state.dailyRoutine.push({
+            id: 'rt-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+            text,
+            col: colSel ? Number(colSel.value) : 1,
+            days: daysSel ? daysSel.value : 'daily'
+        });
+        if (inp) inp.value = '';
+        saveAndRender(false);
+        renderDailyRoutineList();
+    }
+
+    function deleteDailyRoutineItem(id) {
+        normalizeDailyRoutineItems();
+        state.dailyRoutine = state.dailyRoutine.filter(item => String(item.id) !== String(id));
+        saveAndRender(false);
+        renderDailyRoutineList();
+    }
+
+    function addSingleRoutineToViewingDay(id) {
+        normalizeDailyRoutineItems();
+        const item = state.dailyRoutine.find(r => String(r.id) === String(id));
+        if (!item) return;
+
+        const key = getTodayKey(viewingDate);
+        if (!state.dailyData[key]) state.dailyData[key] = { habits: [], percent: 0 };
+        const habits = getNormalizedHabitsList(state.dailyData[key]);
+        const exists = habits.some(h => String(h.text || '').trim().toLowerCase() === item.text.toLowerCase());
+        if (exists) {
+            showToast(`"${item.text}" is already on this day.`);
+            return;
+        }
+        habits.push({
+            id: Date.now() + Math.floor(Math.random() * 10000),
+            text: item.text,
+            done: false,
+            col: item.col,
+            isFrog: false
+        });
+        state.dailyData[key].habits = habits;
+        saveAndRender();
+        showToast(`Added "${item.text}"!`);
+    }
+
+    function applyDailyRoutineToViewingDay(silent = false) {
+        normalizeDailyRoutineItems();
+        const matching = state.dailyRoutine.filter(item => doesRoutineMatchDate(item, viewingDate));
+        if (matching.length === 0) {
+            if (!silent) showToast('No matching recurring tasks for this day.');
+            return 0;
+        }
+
+        const key = getTodayKey(viewingDate);
+        if (!state.dailyData[key]) state.dailyData[key] = { habits: [], percent: 0 };
+        const habits = getNormalizedHabitsList(state.dailyData[key]);
+        const existingNorms = new Set(habits.map(h => String(h.text || '').trim().toLowerCase()));
+
+        let added = 0;
+        matching.forEach((item, idx) => {
+            const norm = item.text.toLowerCase();
+            if (!existingNorms.has(norm)) {
+                existingNorms.add(norm);
+                habits.push({
+                    id: Date.now() + idx + Math.floor(Math.random() * 10000),
+                    text: item.text,
+                    done: false,
+                    col: item.col,
+                    isFrog: false
+                });
+                added += 1;
+            }
+        });
+        state.dailyData[key].habits = habits;
+        if (added > 0) saveAndRender();
+        if (!silent) {
+            showToast(added > 0
+                ? `🔁 Added ${added} recurring task${added === 1 ? '' : 's'}!`
+                : 'All matching routine tasks are already on this day.');
+        }
+        return added;
+    }
+
+    function toggleAutoLoadRoutine(checked) {
+        if (!state.ui) state.ui = { goals: true, calendar: true };
+        state.ui.autoLoadRoutine = Boolean(checked);
+        saveAndRender(false);
+        showToast(checked ? 'Auto-load enabled for empty new days!' : 'Auto-load turned off.');
+    }
+
+    function applyAutoRoutineIfEligible() {
+        if (!state.ui || state.ui.autoLoadRoutine !== true) return;
+        const today = new Date();
+        const todayKey = getTodayKey(today);
+        if (getTodayKey(viewingDate) !== todayKey) return;
+        if (state.ui.lastAutoRoutineDate === todayKey) return;
+
+        normalizeDailyRoutineItems();
+        if (state.dailyRoutine.length === 0) return;
+
+        const dayEntry = state.dailyData[todayKey];
+        if (dayEntry && dayEntry.isDayOff) return;
+        if (getNormalizedHabitsList(dayEntry).length > 0) return;
+
+        const added = applyDailyRoutineToViewingDay(true);
+        state.ui.lastAutoRoutineDate = todayKey;
+        if (added > 0) showToast(`🔁 Loaded ${added} recurring task${added === 1 ? '' : 's'}!`);
     }
 
     function openStudyModal() { document.getElementById('studyModal').style.display = 'flex'; }
@@ -1566,6 +2005,7 @@
         }
         
         if (shouldRenderBoard) { renderBoard(dayData.habits); } 
+        renderMorningRolloverBanner();
         renderYear(); 
         renderGoals(); 
         updateAlertGlows();
@@ -1851,15 +2291,17 @@
     }
 
     document.addEventListener('keydown', (e) => { 
+        if (e.key === 'Escape') { 
+            closeGoalModal(); closeGoalVaultModal(); closeRichTextModal(); closeMilestoneModal(); closeRoutineModal(); closeDailyRoutineModal(); closeCustomTimerModal(); closeStatsModal(); closeStudyModal(); closeSweepModal(); closeBacklogModal(); closeQuoteGuessModal();
+            if (window.FrogSyncMerge) window.FrogSyncMerge.closeMergePreview();
+            return;
+        }
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || (e.target.tagName === 'DIV' && e.target.isContentEditable)) return; 
         if (e.key.toLowerCase() === 'f') { 
             e.preventDefault(); const frogInput = document.getElementById('frogInput'); if (frogInput && frogInput.style.display !== 'none') frogInput.focus(); 
         } else if (e.key.toLowerCase() === 'n') { 
             e.preventDefault(); document.getElementById('habitInput').focus(); 
-        } else if (e.key === 'Escape') { 
-            closeGoalModal(); closeGoalVaultModal(); closeRichTextModal(); closeMilestoneModal(); closeRoutineModal(); closeCustomTimerModal(); closeStatsModal(); closeStudyModal(); closeSweepModal(); closeBacklogModal(); closeQuoteGuessModal();
-            if (window.FrogSyncMerge) window.FrogSyncMerge.closeMergePreview();
-        } 
+        }
     });
     
     document.getElementById('habitInput').addEventListener('keydown', e => { if(e.key === 'Enter') { e.preventDefault(); addHabit(); } });
@@ -1867,6 +2309,7 @@
     document.getElementById('newGoalText').addEventListener('keypress', e => { if (e.key === 'Enter') { confirmAddGoal(); } });
 
     applyUIState();
+    applyAutoRoutineIfEligible();
     saveAndRender();
     ensureDailySnapshot();
 

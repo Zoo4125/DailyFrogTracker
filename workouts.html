@@ -427,6 +427,146 @@
             gap: 8px;
         }
 
+        /* Gym Rest Timer */
+        .rest-timer-bar {
+            background: var(--card-inner);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .rest-timer-bar[data-rest-state="running"] {
+            border-color: var(--primary);
+            box-shadow: 0 0 18px rgba(59, 130, 246, 0.14);
+        }
+        .rest-timer-bar[data-rest-state="done"] {
+            border-color: var(--success);
+            box-shadow: 0 0 18px rgba(34, 197, 94, 0.18);
+        }
+        .rest-top-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .rest-title-clock {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .rest-lbl {
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--muted);
+        }
+        .rest-clock {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-variant-numeric: tabular-nums;
+            font-size: 1.25rem;
+            font-weight: 900;
+            color: #fff;
+        }
+        .rest-timer-bar[data-rest-state="running"] .rest-clock { color: #60a5fa; }
+        .rest-timer-bar[data-rest-state="done"] .rest-clock { color: var(--success); }
+        .rest-presets-group {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .rest-preset-btn {
+            background: #18181b;
+            border: 1px solid #3f3f46;
+            color: var(--muted);
+            padding: 5px 9px;
+            border-radius: 8px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .rest-preset-btn:hover { border-color: #fff; color: #fff; }
+        .rest-preset-btn.active { border-color: var(--primary); color: #93c5fd; background: rgba(59, 130, 246, 0.16); }
+        .rest-auto-btn.on { border-color: var(--success); color: var(--success); background: rgba(34, 197, 94, 0.14); }
+        .rest-progress-track {
+            width: 100%;
+            height: 4px;
+            background: #27272a;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .rest-progress-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--primary);
+            transition: width 0.15s linear;
+        }
+        .rest-timer-bar[data-rest-state="done"] .rest-progress-fill { background: var(--success); }
+        .rest-controls-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .rest-ctrl-btn {
+            background: #18181b;
+            border: 1px solid #3f3f46;
+            color: #e4e4e7;
+            border-radius: 8px;
+            padding: 6px 11px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .rest-ctrl-btn:hover { border-color: #fff; color: #fff; }
+        .rest-ctrl-btn.primary {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #fff;
+            min-width: 92px;
+        }
+        .floating-rest-pill {
+            position: fixed;
+            right: 16px;
+            bottom: 18px;
+            z-index: 3500;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            background: rgba(24, 24, 27, 0.96);
+            border: 1px solid var(--primary);
+            border-radius: 999px;
+            padding: 8px 12px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7);
+        }
+        .floating-rest-pill.done { border-color: var(--success); }
+        .floating-rest-clock {
+            font-family: ui-monospace, monospace;
+            font-weight: 900;
+            font-size: 0.88rem;
+            color: #fff;
+            cursor: pointer;
+        }
+        .copy-last-btn {
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 6px;
+            border: 1px solid rgba(59, 130, 246, 0.45);
+            background: rgba(59, 130, 246, 0.12);
+            color: #93c5fd;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .copy-last-btn:hover { background: rgba(59, 130, 246, 0.25); border-color: var(--primary); color: #fff; }
+
         /* Sync Footer */
         .sync-footer {
             margin-top: auto; border-top: 1px solid var(--border); padding-top: 24px;
@@ -489,6 +629,8 @@
             .cal-tag { display: none; }
             .sets-header, .set-row { grid-template-columns: 36px 1fr 1fr 44px 36px; gap: 6px; }
             .quick-actions-row .btn { flex: 1 1 calc(50% - 4px); font-size: 0.78rem; padding: 10px 10px; }
+            .rest-ctrl-btn.primary { flex: 1; }
+            .floating-rest-pill { right: 12px; bottom: 12px; }
         }
     </style>
 
@@ -651,6 +793,31 @@
             </div>
 
             <div id="dayClimbBanner" class="day-climb-strip" style="display:none;"></div>
+
+            <div id="restTimerBar" class="rest-timer-bar" data-rest-state="idle">
+                <div class="rest-top-row">
+                    <div class="rest-title-clock">
+                        <span class="rest-lbl">⏱️ Rest Timer</span>
+                        <span class="rest-clock" id="restClockDisplay">02:00</span>
+                    </div>
+                    <div class="rest-presets-group">
+                        <button type="button" class="rest-preset-btn" data-sec="60" onclick="setRestPreset(60)">60s</button>
+                        <button type="button" class="rest-preset-btn" data-sec="90" onclick="setRestPreset(90)">90s</button>
+                        <button type="button" class="rest-preset-btn active" data-sec="120" onclick="setRestPreset(120)">2:00</button>
+                        <button type="button" class="rest-preset-btn" data-sec="180" onclick="setRestPreset(180)">3:00</button>
+                        <button type="button" class="rest-preset-btn rest-auto-btn on" id="autoRestToggleBtn" onclick="toggleAutoRest()" title="Auto-start rest timer when you check off a set">Auto on ✓</button>
+                    </div>
+                </div>
+                <div class="rest-progress-track">
+                    <div class="rest-progress-fill" id="restProgressFill"></div>
+                </div>
+                <div class="rest-controls-row">
+                    <button type="button" class="rest-ctrl-btn" onclick="adjustRestTimer(-15)">−15s</button>
+                    <button type="button" class="rest-ctrl-btn" onclick="adjustRestTimer(30)">+30s</button>
+                    <button type="button" class="rest-ctrl-btn primary" id="restStartPauseBtn" onclick="toggleRestStartPause()">▶ Start</button>
+                    <button type="button" class="rest-ctrl-btn" onclick="resetRestTimer()">↺ Reset</button>
+                </div>
+            </div>
 
             <div class="day-meta-grid">
                 <div>
@@ -1034,15 +1201,26 @@
     function getLastPerformance(exName) {
         const target = String(exName || '').trim().toLowerCase();
         if (!target) return null;
-        const dates = Object.keys(state.workouts || {}).sort().reverse();
-        for (const d of dates) {
-            if (d === selectedDateKey) continue;
+        const allDates = Object.keys(state.workouts || {}).filter(d => d !== selectedDateKey).sort().reverse();
+        const earlierDates = allDates.filter(d => d < selectedDateKey);
+        const searchDates = earlierDates.length > 0 ? earlierDates : allDates;
+
+        for (const d of searchDates) {
             const wDay = state.workouts[d];
             if (!wDay || !Array.isArray(wDay.exercises)) continue;
             const match = wDay.exercises.find(e => String(e.name || '').trim().toLowerCase() === target);
             if (match && Array.isArray(match.sets) && match.sets.length > 0) {
                 const top = match.sets.reduce((best, s) => (Number(s.weight) || 0) >= (Number(best.weight) || 0) ? s : best, match.sets[0]);
-                return { date: d, weight: Number(top.weight) || 0, reps: Number(top.reps) || 0, setsCount: match.sets.length };
+                const sets = match.sets.map(s => ({ weight: Number(s.weight) || 0, reps: Number(s.reps) || 0 }));
+                const totalVol = sets.reduce((sum, s) => sum + Math.round(s.weight * s.reps), 0);
+                return {
+                    date: d,
+                    weight: Number(top.weight) || 0,
+                    reps: Number(top.reps) || 0,
+                    setsCount: sets.length,
+                    sets,
+                    totalVol
+                };
             }
         }
         return null;
@@ -1493,11 +1671,217 @@
         if (!ex) return;
         const s = ex.sets.find(item => item.id === setId);
         if (!s) return;
-        s.done = !s.done;
+        const wasDone = Boolean(s.done);
+        s.done = !wasDone;
         persistWorkoutData();
         renderDayLogger();
         renderBigLiftCards();
         renderBigLiftChart();
+        if (!wasDone && s.done && autoRestEnabled) {
+            startRestTimer(restDurationSec);
+        }
+    }
+
+    function copyLastSetsToExercise(exId) {
+        const w = state.workouts[selectedDateKey];
+        if (!w) return;
+        const ex = w.exercises.find(e => e.id === exId);
+        if (!ex) return;
+        const last = getLastPerformance(ex.name);
+        if (!last || !Array.isArray(last.sets) || last.sets.length === 0) {
+            showToast(`No prior session found for ${ex.name}.`);
+            return;
+        }
+        ex.sets = last.sets.map((st, idx) => ({
+            id: 'set-' + Date.now() + '-' + idx + '-' + Math.floor(Math.random() * 1000),
+            weight: st.weight || '',
+            reps: st.reps || 5,
+            done: false
+        }));
+        persistWorkoutData();
+        renderAll();
+        showToast(`Copied ${ex.sets.length} set${ex.sets.length === 1 ? '' : 's'} from ${last.date.slice(5)}!`);
+    }
+
+    // --- Gym Rest Timer ---
+    const REST_SEC_KEY = 'frog_workout_rest_sec';
+    const AUTO_REST_KEY = 'frog_workout_auto_rest';
+    let restDurationSec = (function () {
+        try { return Math.max(15, Number(localStorage.getItem(REST_SEC_KEY)) || 120); } catch (e) { return 120; }
+    })();
+    let autoRestEnabled = (function () {
+        try { return localStorage.getItem(AUTO_REST_KEY) !== '0'; } catch (e) { return true; }
+    })();
+    let restRemainingMs = restDurationSec * 1000;
+    let restEndAt = 0;
+    let restRunning = false;
+    let restDoneAlert = false;
+    let restTickHandle = null;
+    let restBarInView = true;
+    let floatingPillDismissed = false;
+    let restAudioCtx = null;
+
+    function formatRestClock(ms) {
+        const totalSec = Math.max(0, Math.ceil(ms / 1000));
+        const m = Math.floor(totalSec / 60);
+        const s = totalSec % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function playRestCompleteChime() {
+        try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            if (!restAudioCtx) restAudioCtx = new Ctx();
+            if (restAudioCtx.state === 'suspended') restAudioCtx.resume().catch(() => {});
+            const now = restAudioCtx.currentTime;
+            [659.25, 783.99, 1046.5].forEach((freq, i) => {
+                const t = now + i * 0.13;
+                const osc = restAudioCtx.createOscillator();
+                const gain = restAudioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, t);
+                gain.gain.setValueAtTime(0.0001, t);
+                gain.gain.linearRampToValueAtTime(0.14, t + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+                osc.connect(gain);
+                gain.connect(restAudioCtx.destination);
+                osc.start(t);
+                osc.stop(t + 0.26);
+            });
+        } catch (e) {}
+        try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) {}
+    }
+
+    function renderRestTimerUI() {
+        const bar = document.getElementById('restTimerBar');
+        const clock = document.getElementById('restClockDisplay');
+        const fill = document.getElementById('restProgressFill');
+        const btn = document.getElementById('restStartPauseBtn');
+        const autoBtn = document.getElementById('autoRestToggleBtn');
+        const floatPill = document.getElementById('floatingRestPill');
+        const floatClock = document.getElementById('floatingRestClock');
+
+        const stateStr = restRunning ? 'running' : (restDoneAlert ? 'done' : 'idle');
+        const clockText = formatRestClock(restRemainingMs);
+        if (bar) bar.dataset.restState = stateStr;
+        if (clock) clock.innerText = clockText;
+
+        const totalMs = Math.max(1000, restDurationSec * 1000);
+        const pct = restDoneAlert ? 100 : Math.max(0, Math.min(100, ((totalMs - restRemainingMs) / totalMs) * 100));
+        if (fill) fill.style.width = pct.toFixed(1) + '%';
+
+        if (btn) {
+            btn.innerText = restRunning ? '⏸ Pause' : (restDoneAlert ? '↺ Restart' : '▶ Start');
+        }
+        document.querySelectorAll('.rest-preset-btn[data-sec]').forEach(pBtn => {
+            pBtn.classList.toggle('active', Number(pBtn.dataset.sec) === restDurationSec);
+        });
+        if (autoBtn) {
+            autoBtn.classList.toggle('on', autoRestEnabled);
+            autoBtn.innerText = autoRestEnabled ? 'Auto on ✓' : 'Auto off';
+        }
+
+        if (floatPill && floatClock) {
+            const showFloating = !restBarInView && (restRunning || restDoneAlert) && !floatingPillDismissed;
+            floatPill.style.display = showFloating ? 'flex' : 'none';
+            floatPill.classList.toggle('done', restDoneAlert);
+            floatClock.innerText = restDoneAlert ? '✓ Rest Done' : `⏱️ ${clockText}`;
+        }
+    }
+
+    function restTickLoop() {
+        if (!restRunning) return;
+        restRemainingMs = restEndAt - Date.now();
+        if (restRemainingMs <= 0) {
+            restRunning = false;
+            restDoneAlert = true;
+            restRemainingMs = 0;
+            clearInterval(restTickHandle);
+            restTickHandle = null;
+            playRestCompleteChime();
+            showToast('⏱️ Rest complete — hit your next set!');
+        }
+        renderRestTimerUI();
+    }
+
+    function setRestPreset(sec) {
+        restDurationSec = Math.max(15, Number(sec) || 120);
+        try { localStorage.setItem(REST_SEC_KEY, String(restDurationSec)); } catch (e) {}
+        if (!restRunning) {
+            restDoneAlert = false;
+            restRemainingMs = restDurationSec * 1000;
+        }
+        renderRestTimerUI();
+    }
+
+    function toggleAutoRest() {
+        autoRestEnabled = !autoRestEnabled;
+        try { localStorage.setItem(AUTO_REST_KEY, autoRestEnabled ? '1' : '0'); } catch (e) {}
+        renderRestTimerUI();
+        showToast(autoRestEnabled ? 'Auto-rest enabled after each set.' : 'Auto-rest turned off.');
+    }
+
+    function startRestTimer(customSec) {
+        const sec = customSec ? Math.max(15, Number(customSec)) : restDurationSec;
+        if (customSec) restDurationSec = sec;
+        floatingPillDismissed = false;
+        restDoneAlert = false;
+        restRemainingMs = sec * 1000;
+        restEndAt = Date.now() + restRemainingMs;
+        restRunning = true;
+        if (restTickHandle) clearInterval(restTickHandle);
+        restTickHandle = setInterval(restTickLoop, 120);
+        renderRestTimerUI();
+    }
+
+    function toggleRestStartPause() {
+        if (restRunning) {
+            restRemainingMs = Math.max(0, restEndAt - Date.now());
+            restRunning = false;
+            if (restTickHandle) { clearInterval(restTickHandle); restTickHandle = null; }
+            renderRestTimerUI();
+        } else if (restDoneAlert || restRemainingMs <= 0) {
+            startRestTimer(restDurationSec);
+        } else {
+            floatingPillDismissed = false;
+            restRunning = true;
+            restEndAt = Date.now() + restRemainingMs;
+            if (restTickHandle) clearInterval(restTickHandle);
+            restTickHandle = setInterval(restTickLoop, 120);
+            renderRestTimerUI();
+        }
+    }
+
+    function adjustRestTimer(deltaSec) {
+        const deltaMs = (Number(deltaSec) || 0) * 1000;
+        if (restRunning) {
+            restEndAt = Math.max(Date.now() + 1000, restEndAt + deltaMs);
+            restRemainingMs = restEndAt - Date.now();
+        } else {
+            restDoneAlert = false;
+            restRemainingMs = Math.max(5000, restRemainingMs + deltaMs);
+        }
+        renderRestTimerUI();
+    }
+
+    function resetRestTimer() {
+        restRunning = false;
+        restDoneAlert = false;
+        floatingPillDismissed = false;
+        if (restTickHandle) { clearInterval(restTickHandle); restTickHandle = null; }
+        restRemainingMs = restDurationSec * 1000;
+        renderRestTimerUI();
+    }
+
+    function dismissFloatingRestPill() {
+        floatingPillDismissed = true;
+        renderRestTimerUI();
+    }
+
+    function scrollToRestBar() {
+        const bar = document.getElementById('restTimerBar');
+        if (bar) bar.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
     function removeSet(exId, setId) {
@@ -1602,7 +1986,7 @@
                         <div class="exercise-title-wrap">
                             <span class="exercise-name">${escapeHtml(ex.name)}</span>
                             ${lift ? `<span class="lift-badge">${escapeHtml(lift.short)} Big Lift</span>` : ''}
-                            ${last && last.weight > 0 ? `<span class="last-hint">Last: ${last.weight} lb × ${last.reps} (${last.date.slice(5)})</span>` : ''}
+                            ${last && (last.weight > 0 || last.setsCount > 0) ? `<span class="last-hint">Last (${escapeHtml(last.date.slice(5))}): ${last.weight} lb × ${last.reps} · ${last.setsCount} set${last.setsCount === 1 ? '' : 's'}</span><button type="button" class="copy-last-btn" onclick="copyLastSetsToExercise('${safeExId}')" title="Fill sets from last session">↻ Copy Last</button>` : ''}
                         </div>
                         <button type="button" class="btn-danger-sm" onclick="removeExerciseFromDay(this, '${safeExId}')" title="Remove exercise">✕</button>
                     </div>
@@ -2039,7 +2423,26 @@
     // Init
     document.getElementById('climbDateInput').value = getDateKey(new Date());
     renderAll();
+    renderRestTimerUI();
+
+    (function setupRestBarObserver() {
+        const bar = document.getElementById('restTimerBar');
+        if (!bar || !('IntersectionObserver' in window)) return;
+        const io = new IntersectionObserver((entries) => {
+            if (entries && entries[0]) {
+                restBarInView = entries[0].isIntersecting;
+                renderRestTimerUI();
+            }
+        }, { threshold: 0.15 });
+        io.observe(bar);
+    })();
 </script>
+
+<div id="floatingRestPill" class="floating-rest-pill">
+    <span class="floating-rest-clock" id="floatingRestClock" onclick="scrollToRestBar()">⏱️ 02:00</span>
+    <button type="button" class="rest-ctrl-btn" style="padding:4px 8px; font-size:0.72rem;" onclick="adjustRestTimer(30)">+30s</button>
+    <button type="button" class="rest-ctrl-btn" style="padding:4px 8px; font-size:0.72rem;" onclick="dismissFloatingRestPill()" title="Dismiss">✕</button>
+</div>
 
 <script>
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
