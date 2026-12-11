@@ -22,6 +22,12 @@
     const SYNC_META_KEYS = ['_source', '_timestamp', '_rev', '_slotMeta', '_remoteSignal', '_signalSource', '_signalTime'];
 
     // --- Pure Helpers ---
+    function isPermissionDeniedError(err) {
+        if (!err || typeof err !== 'object') return false;
+        if (err.code === 'permission-denied') return true;
+        return /permission[-_\s]?denied|missing or insufficient permissions/i.test(String(err.message || ''));
+    }
+
     function stripUndefined(val) {
         if (val === undefined) return undefined;
         if (val === null || typeof val !== 'object') return val;
@@ -250,11 +256,13 @@
     let typingFallbackTimer = null;
     let snapshotUnsub = null;
     let firebaseHooked = false;
+    let authHooked = false;
+    let lastAuthUid = null;
     const pageCallbacks = new Set();
     const statusListeners = new Set();
 
     const statusObj = {
-        state: 'connecting', // connecting | syncing | synced | offline | paused | error
+        state: 'connecting', // connecting | syncing | synced | offline | paused | auth_required | error
         enabled: true,
         cloudBytes: 0,
         maxBytes: MAX_CLOUD_BYTES,
@@ -262,6 +270,9 @@
         lastSyncedAt: null,
         lastSyncedRev: 0,
         dirty: false,
+        authUser: null,
+        authRequired: false,
+        authReady: false,
         error: null
     };
 
@@ -440,6 +451,7 @@
             cloudBytes: bytes,
             cloudUpdatedAt: payload._timestamp,
             lastSyncedAt: Date.now(),
+            authRequired: false,
             error: null
         });
     }
@@ -491,14 +503,14 @@
             if (action === 'noop') {
                 writeLocalRev(Math.max(readLocalRev(), cloudRev));
                 setDirtyLocal(false);
-                emitStatus({ state: 'synced', lastSyncedAt: Date.now(), error: null });
+                emitStatus({ state: 'synced', lastSyncedAt: Date.now(), authRequired: false, error: null });
             } else if (action === 'adopt-cloud') {
                 const cleanCloud = sanitizeState(rawCloud);
                 writeLocalStateRemote(cleanCloud);
                 writeLocalRev(cloudRev);
                 setDirtyLocal(false);
                 deliverToPage(cleanCloud);
-                emitStatus({ state: 'synced', lastSyncedAt: Date.now(), error: null });
+                emitStatus({ state: 'synced', lastSyncedAt: Date.now(), authRequired: false, error: null });
             } else if (action === 'merge-and-push') {
                 createSafetyBackup('Pre-Live-Merge Backup', 'safety');
                 const mergedObj = (root && root.FrogSyncMerge && typeof root.FrogSyncMerge.mergeStates === 'function')
@@ -515,11 +527,24 @@
                 await pushStateToCloud(localState, nextRev);
             }
         } catch (err) {
-            const offlineNow = (typeof navigator !== 'undefined' && navigator.onLine === false);
-            emitStatus({
-                state: offlineNow ? 'offline' : 'error',
-                error: err && err.message ? err.message : 'Sync failed'
-            });
+            if (isPermissionDeniedError(err)) {
+                if (snapshotUnsub) {
+                    try { snapshotUnsub(); } catch (e) {}
+                    snapshotUnsub = null;
+                }
+                firebaseHooked = false;
+                emitStatus({
+                    state: 'auth_required',
+                    authRequired: true,
+                    error: 'Sign in with Google required for private cloud sync'
+                });
+            } else {
+                const offlineNow = (typeof navigator !== 'undefined' && navigator.onLine === false);
+                emitStatus({
+                    state: offlineNow ? 'offline' : 'error',
+                    error: err && err.message ? err.message : 'Sync failed'
+                });
+            }
         } finally {
             isFlushing = false;
         }
@@ -611,14 +636,14 @@
         if (action === 'noop') {
             writeLocalRev(Math.max(readLocalRev(), cloudRev));
             setDirtyLocal(false);
-            emitStatus({ state: 'synced', lastSyncedAt: Date.now(), error: null });
+            emitStatus({ state: 'synced', lastSyncedAt: Date.now(), authRequired: false, error: null });
         } else if (action === 'adopt-cloud') {
             const cleanCloud = sanitizeState(rawCloud);
             writeLocalStateRemote(cleanCloud);
             writeLocalRev(cloudRev);
             setDirtyLocal(false);
             deliverToPage(cleanCloud);
-            emitStatus({ state: 'synced', lastSyncedAt: Date.now(), error: null });
+            emitStatus({ state: 'synced', lastSyncedAt: Date.now(), authRequired: false, error: null });
         } else if (action === 'merge-and-push') {
             createSafetyBackup('Pre-Live-Merge Backup', 'safety');
             const mergedObj = (root && root.FrogSyncMerge && typeof root.FrogSyncMerge.mergeStates === 'function')
@@ -642,6 +667,19 @@
         try {
             const stateRef = window.fbDoc(window.fbDb, 'appData', 'masterState');
             snapshotUnsub = window.fbOnSnapshot(stateRef, handleCloudSnapshot, (err) => {
+                if (isPermissionDeniedError(err)) {
+                    if (snapshotUnsub) {
+                        try { snapshotUnsub(); } catch (e) {}
+                        snapshotUnsub = null;
+                    }
+                    firebaseHooked = false;
+                    emitStatus({
+                        state: 'auth_required',
+                        authRequired: true,
+                        error: 'Sign in with Google required for private cloud sync'
+                    });
+                    return;
+                }
                 emitStatus({
                     state: (typeof navigator !== 'undefined' && navigator.onLine === false) ? 'offline' : 'error',
                     error: err && err.message ? err.message : 'Cloud listener error'
@@ -651,6 +689,82 @@
             firebaseHooked = false;
             emitStatus({ state: 'error', error: e.message || 'Listener init failed' });
         }
+    }
+
+    function initFirebaseAuth() {
+        if (!isBrowser || authHooked || !window.fbAuth || typeof window.fbOnAuthStateChanged !== 'function') return;
+        authHooked = true;
+        if (typeof window.fbGetRedirectResult === 'function') {
+            try { window.fbGetRedirectResult(window.fbAuth).catch(() => {}); } catch (e) {}
+        }
+        try {
+            window.fbOnAuthStateChanged(window.fbAuth, (user) => {
+                const cleanUser = user ? {
+                    uid: user.uid,
+                    email: user.email || '',
+                    displayName: user.displayName || '',
+                    photoURL: user.photoURL || ''
+                } : null;
+                const newUid = cleanUser ? cleanUser.uid : null;
+                const uidChanged = newUid !== lastAuthUid;
+                lastAuthUid = newUid;
+
+                emitStatus({
+                    authUser: cleanUser,
+                    authReady: true,
+                    authRequired: cleanUser ? false : statusObj.authRequired
+                });
+                try {
+                    window.dispatchEvent(new CustomEvent('frog-auth-changed', { detail: cleanUser }));
+                } catch (e) {}
+
+                if (cleanUser && (uidChanged || !firebaseHooked || statusObj.state === 'auth_required')) {
+                    if (snapshotUnsub) {
+                        try { snapshotUnsub(); } catch (e) {}
+                        snapshotUnsub = null;
+                    }
+                    firebaseHooked = false;
+                    initialCloudLoaded = false;
+                    emitStatus({ state: 'connecting', authRequired: false, error: null });
+                    initFirebaseListener();
+                } else if (!cleanUser && uidChanged && firebaseHooked) {
+                    if (snapshotUnsub) {
+                        try { snapshotUnsub(); } catch (e) {}
+                        snapshotUnsub = null;
+                    }
+                    firebaseHooked = false;
+                    initialCloudLoaded = false;
+                    initFirebaseListener();
+                }
+            });
+        } catch (e) {
+            authHooked = false;
+        }
+    }
+
+    async function signInWithGoogle() {
+        if (!isBrowser || !window.fbAuth || !window.fbGoogleProvider || typeof window.fbSignInWithPopup !== 'function') {
+            throw new Error('Firebase Auth is not ready yet.');
+        }
+        try {
+            return await window.fbSignInWithPopup(window.fbAuth, window.fbGoogleProvider);
+        } catch (err) {
+            if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment') && typeof window.fbSignInWithRedirect === 'function') {
+                return await window.fbSignInWithRedirect(window.fbAuth, window.fbGoogleProvider);
+            }
+            throw err;
+        }
+    }
+
+    async function signOutCloud() {
+        if (!isBrowser || !window.fbAuth || typeof window.fbSignOut !== 'function') {
+            throw new Error('Firebase Auth is not ready yet.');
+        }
+        await window.fbSignOut(window.fbAuth);
+    }
+
+    function getAuthUser() {
+        return statusObj.authUser;
     }
 
     // --- Cloud Save Slots API ---
@@ -772,7 +886,11 @@
             };
         }
 
-        window.addEventListener('firebase-ready', initFirebaseListener);
+        window.addEventListener('firebase-ready', () => {
+            initFirebaseAuth();
+            initFirebaseListener();
+        });
+        if (window.fbAuth) initFirebaseAuth();
         if (window.fbDb) initFirebaseListener();
 
         window.addEventListener('online', () => {
@@ -835,10 +953,14 @@
         isEffectivelyEmptyState,
         decideSyncAction,
         computeStateStats,
+        isPermissionDeniedError,
         registerPage,
         notifyLocalSave,
         syncNow: () => flushPush(false),
         pushImmediate: () => flushPush(true),
+        signInWithGoogle,
+        signOutCloud,
+        getAuthUser,
         isEnabled: readEnabledPref,
         setEnabled,
         getStatus: () => ({ ...statusObj, enabled: readEnabledPref(), dirty: isDirtyLocal(), lastSyncedRev }),

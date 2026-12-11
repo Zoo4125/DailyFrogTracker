@@ -304,6 +304,88 @@
         .icon-btn.del-btn { color: var(--success); border-color: #27272a; min-width: 34px; }
         .icon-btn.del-btn.confirm { color: var(--danger); border-color: var(--danger); }
 
+        /* Private Cloud Account & Security Rules */
+        .auth-panel {
+            background: #111;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .auth-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .auth-user-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+            flex: 1 1 220px;
+        }
+        .auth-title-line {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: #fff;
+        }
+        .auth-badge {
+            font-size: 0.64rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            padding: 3px 8px;
+            border-radius: 999px;
+            border: 1px solid #3f3f46;
+            color: #a1a1aa;
+            background: #18181b;
+        }
+        .auth-badge.signed-in { border-color: rgba(34, 197, 94, 0.45); color: var(--success); background: rgba(34, 197, 94, 0.14); }
+        .auth-badge.locked { border-color: rgba(245, 158, 11, 0.5); color: var(--frog); background: rgba(245, 158, 11, 0.14); }
+        .auth-badge.open { border-color: rgba(59, 130, 246, 0.4); color: #93c5fd; background: rgba(59, 130, 246, 0.12); }
+        .auth-sub-text {
+            font-size: 0.74rem;
+            color: #a1a1aa;
+            font-family: monospace;
+            word-break: break-all;
+        }
+        .auth-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .auth-steps-list {
+            margin: 8px 0 10px 18px;
+            padding: 0;
+            font-size: 0.78rem;
+            color: #d4d4d8;
+            line-height: 1.55;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .rules-code-box {
+            background: #000;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px;
+            font-family: monospace;
+            font-size: 0.74rem;
+            color: #93c5fd;
+            overflow-x: auto;
+            white-space: pre;
+            margin: 0 0 10px 0;
+        }
+
         /* Collapsible Logs / Raw JSON */
         details.clean-details { width: 100%; }
         details.clean-details summary {
@@ -497,6 +579,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
         import { getFirestore, doc, setDoc, getDoc, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDeIWa3ioRcFTa6yQAEfFmBXWgrB6h1Ohs",
@@ -514,12 +597,19 @@
         window.fbGetDoc = getDoc;
         window.fbOnSnapshot = onSnapshot;
         window.fbDeleteDoc = deleteDoc;
+        window.fbAuth = getAuth(app);
+        window.fbGoogleProvider = new GoogleAuthProvider();
+        window.fbSignInWithPopup = signInWithPopup;
+        window.fbSignInWithRedirect = signInWithRedirect;
+        window.fbGetRedirectResult = getRedirectResult;
+        window.fbSignOut = signOut;
+        window.fbOnAuthStateChanged = onAuthStateChanged;
 
         window.dispatchEvent(new Event('firebase-ready'));
     </script>
-    <script src="sync-merge.js?v=20261211"></script>
-    <script src="live-sync.js?v=20261211"></script>
-    <script src="top-nav.js?v=20261211"></script>
+    <script src="sync-merge.js?v=20261211b"></script>
+    <script src="live-sync.js?v=20261211b"></script>
+    <script src="top-nav.js?v=20261211b"></script>
 </head>
 <body>
 
@@ -602,6 +692,36 @@
                 <span class="meta-pill" id="syncStatus">Cloud: Connecting...</span>
             </div>
         </div>
+
+        <div class="auth-panel" id="cloudAuthBox">
+            <div class="auth-row">
+                <div class="auth-user-meta">
+                    <div class="auth-title-line">
+                        <span>🔐 Private Cloud Account</span>
+                        <span class="auth-badge open" id="cloudAuthStatusBadge">Checking...</span>
+                    </div>
+                    <div class="auth-sub-text" id="cloudAuthMeta">Sign in with Google once per device so only your account can access your Firebase data.</div>
+                </div>
+                <div class="auth-actions">
+                    <button type="button" class="btn" id="googleSignInBtn" onclick="handleGoogleSignIn()">🔐 Sign in with Google</button>
+                    <button type="button" class="btn btn-outline" id="copyUidBtn" style="display:none; padding: 8px 12px;" onclick="copyAuthUid()">Copy UID</button>
+                    <button type="button" class="btn btn-outline" id="googleSignOutBtn" style="display:none; padding: 8px 12px;" onclick="handleGoogleSignOut()">Sign Out</button>
+                </div>
+            </div>
+        </div>
+
+        <details class="clean-details" id="firestoreRulesDetails">
+            <summary>🔒 Private Firestore Security Rules Setup ↓</summary>
+            <div style="margin-top: 8px;">
+                <ol class="auth-steps-list">
+                    <li>In Firebase Console (<code>daily-frog-8505e</code>) → <strong>Authentication → Sign-in method</strong>, enable <strong>Google</strong>, and add <code>zoo4125.github.io</code> + <code>127.0.0.1</code> under <strong>Authentication → Settings → Authorized domains</strong>.</li>
+                    <li>Click <strong>Sign in with Google</strong> above — your exact Google UID fills into the rules below automatically.</li>
+                    <li>In Firebase Console → <strong>Firestore Database → Rules</strong>, paste the rules below and click <strong>Publish</strong>.</li>
+                </ol>
+                <pre id="firestoreRulesCode" class="rules-code-box"></pre>
+                <button type="button" class="btn btn-outline" style="padding: 8px 14px;" onclick="copyFirestoreRules()">📋 Copy Rules</button>
+            </div>
+        </details>
 
         <div class="live-sync-row">
             <div class="live-sync-desc">
@@ -1517,7 +1637,11 @@
                 <div>${stats.tasksCount} tasks · ${stats.workoutsCount} workouts · ${stats.climbingCount} climb · ${stats.habitsCount} habits · ${stats.flashcardsCount} cards · ${stats.mileageCount} trips</div>
             `;
         } catch (e) {
-            strip.innerHTML = `<span>Could not check cloud save: ${escapeHtml(e.message)}</span>`;
+            if (window.FrogLiveSync && window.FrogLiveSync.isPermissionDeniedError(e)) {
+                strip.innerHTML = '<span style="color:#fcd34d;">🔒 Private cloud locked — click <strong>Sign in with Google</strong> above.</span>';
+            } else {
+                strip.innerHTML = `<span>Could not check cloud save: ${escapeHtml(e.message)}</span>`;
+            }
         }
     }
 
@@ -1662,6 +1786,11 @@
             barEl.style.width = (bytes > 0 ? Math.max(2, pct) : 0) + '%';
             barEl.style.background = pct > 85 ? '#ef4444' : (pct > 70 ? '#f59e0b' : '#22c55e');
         }
+        if (st.state === 'auth_required') {
+            updateSyncStatus('Sign In Required');
+        }
+        renderCloudAuthUI(st);
+
         if (st.state && st.state !== lastLoggedLiveState) {
             if (st.state === 'synced' && lastLoggedLiveState !== null) {
                 addSyncLog(`Live Sync: Synced (${window.FrogLiveSync ? window.FrogLiveSync.formatBytes(bytes) : bytes + ' B'}).`);
@@ -1670,10 +1799,103 @@
                 addSyncLog('Live Sync: Offline (edits queued locally).');
             } else if (st.state === 'paused') {
                 addSyncLog('Live Sync: Paused.');
+            } else if (st.state === 'auth_required') {
+                addSyncLog('Live Sync: Sign in with Google required to unlock cloud.');
             } else if (st.state === 'error' && st.error) {
                 addSyncLog('Live Sync Error: ' + st.error);
             }
             lastLoggedLiveState = st.state;
+        }
+    }
+
+    function buildFirestoreRulesText(uid) {
+        const safeUid = String(uid || 'PASTE_YOUR_UID_HERE').trim();
+        return `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /appData/{docId} {\n      allow read, write: if request.auth != null && request.auth.uid == "${safeUid}";\n    }\n  }\n}`;
+    }
+
+    function renderCloudAuthUI(st) {
+        const statusObj = st || (window.FrogLiveSync ? window.FrogLiveSync.getStatus() : {});
+        const user = statusObj.authUser || null;
+        const locked = statusObj.state === 'auth_required' || Boolean(statusObj.authRequired);
+
+        const badge = document.getElementById('cloudAuthStatusBadge');
+        const meta = document.getElementById('cloudAuthMeta');
+        const signInBtn = document.getElementById('googleSignInBtn');
+        const copyBtn = document.getElementById('copyUidBtn');
+        const signOutBtn = document.getElementById('googleSignOutBtn');
+        const rulesEl = document.getElementById('firestoreRulesCode');
+
+        if (user) {
+            if (badge) { badge.className = 'auth-badge signed-in'; badge.innerText = 'Signed In'; }
+            if (meta) meta.innerText = `${user.email || user.displayName || 'Google User'} · UID: ${user.uid}`;
+            if (signInBtn) signInBtn.style.display = 'none';
+            if (copyBtn) copyBtn.style.display = 'inline-flex';
+            if (signOutBtn) signOutBtn.style.display = 'inline-flex';
+        } else {
+            if (badge) {
+                badge.className = locked ? 'auth-badge locked' : 'auth-badge open';
+                badge.innerText = locked ? 'Sign In Required' : 'Not Signed In';
+            }
+            if (meta) {
+                meta.innerText = locked
+                    ? 'Cloud rules require authentication. Click Sign in with Google to sync this device.'
+                    : 'Sign in with Google once per device, then paste the rules below into Firebase Console.';
+            }
+            if (signInBtn) signInBtn.style.display = 'inline-flex';
+            if (copyBtn) copyBtn.style.display = 'none';
+            if (signOutBtn) signOutBtn.style.display = 'none';
+        }
+
+        if (rulesEl) {
+            rulesEl.textContent = buildFirestoreRulesText(user ? user.uid : '');
+        }
+    }
+
+    async function handleGoogleSignIn() {
+        if (!window.FrogLiveSync) { showToast('Firebase not ready yet.'); return; }
+        const btn = document.getElementById('googleSignInBtn');
+        if (btn) { btn.disabled = true; btn.innerText = 'Signing in...'; }
+        try {
+            await window.FrogLiveSync.signInWithGoogle();
+            addSyncLog('Signed in with Google.');
+            showToast('Signed in with Google!');
+        } catch (err) {
+            showToast('Sign-In: ' + (err && err.message ? err.message : 'Cancelled'), 4000);
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerText = '🔐 Sign in with Google'; }
+        }
+    }
+
+    async function handleGoogleSignOut() {
+        if (!window.FrogLiveSync) return;
+        try {
+            await window.FrogLiveSync.signOutCloud();
+            addSyncLog('Signed out of Google account.');
+            showToast('Signed out.');
+        } catch (err) {
+            showToast('Sign-Out Error: ' + (err && err.message ? err.message : 'Failed'), 3500);
+        }
+    }
+
+    async function copyAuthUid() {
+        const user = window.FrogLiveSync ? window.FrogLiveSync.getAuthUser() : null;
+        if (!user || !user.uid) { showToast('Sign in first to copy your UID.'); return; }
+        try {
+            await navigator.clipboard.writeText(user.uid);
+            showToast('Copied Google UID!');
+        } catch (e) {
+            showToast('Could not access clipboard.');
+        }
+    }
+
+    async function copyFirestoreRules() {
+        const user = window.FrogLiveSync ? window.FrogLiveSync.getAuthUser() : null;
+        const text = buildFirestoreRulesText(user ? user.uid : '');
+        try {
+            await navigator.clipboard.writeText(text);
+            showToast(user ? 'Copied personalized Firestore rules!' : 'Copied rules template (sign in to auto-fill UID).');
+        } catch (e) {
+            showToast('Could not access clipboard.');
         }
     }
 
@@ -1752,7 +1974,11 @@
                 `;
             }).join('');
         } catch (err) {
-            container.innerHTML = `<div style="color:#f59e0b; text-align:center; font-size:0.82rem; padding:12px 0;">Could not load cloud save slots: ${escapeHtml(err.message)}</div>`;
+            if (window.FrogLiveSync && window.FrogLiveSync.isPermissionDeniedError(err)) {
+                container.innerHTML = `<div style="color:#fcd34d; text-align:center; font-size:0.82rem; padding:12px 0;">🔒 Private cloud locked — click <strong>Sign in with Google</strong> above to view slots.</div>`;
+            } else {
+                container.innerHTML = `<div style="color:#f59e0b; text-align:center; font-size:0.82rem; padding:12px 0;">Could not load cloud save slots: ${escapeHtml(err.message)}</div>`;
+            }
         }
     }
 
@@ -1844,8 +2070,16 @@
     }
 
     window.addEventListener('frog-live-sync-status', (e) => updateLiveSyncPanel(e.detail));
+    window.addEventListener('frog-auth-changed', (e) => {
+        renderCloudAuthUI();
+        if (e && e.detail) {
+            refreshCloudSummary();
+            renderCloudSlots();
+        }
+    });
     if (window.FrogLiveSync) {
         updateLiveSyncPanel(window.FrogLiveSync.getStatus());
+        renderCloudAuthUI(window.FrogLiveSync.getStatus());
         window.FrogLiveSync.registerPage({
             onRemoteUpdate: () => {
                 renderLocalSummary();
@@ -1853,6 +2087,8 @@
                 refreshCloudSummary();
             }
         });
+    } else {
+        renderCloudAuthUI({});
     }
 
     window.addEventListener('storage', (e) => {

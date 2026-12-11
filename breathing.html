@@ -349,6 +349,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
         import { getFirestore, doc, setDoc, getDoc, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDeIWa3ioRcFTa6yQAEfFmBXWgrB6h1Ohs",
@@ -366,12 +367,19 @@
         window.fbGetDoc = getDoc;
         window.fbOnSnapshot = onSnapshot;
         window.fbDeleteDoc = deleteDoc;
+        window.fbAuth = getAuth(app);
+        window.fbGoogleProvider = new GoogleAuthProvider();
+        window.fbSignInWithPopup = signInWithPopup;
+        window.fbSignInWithRedirect = signInWithRedirect;
+        window.fbGetRedirectResult = getRedirectResult;
+        window.fbSignOut = signOut;
+        window.fbOnAuthStateChanged = onAuthStateChanged;
 
         window.dispatchEvent(new Event('firebase-ready'));
     </script>
-    <script src="sync-merge.js?v=20261211"></script>
-    <script src="live-sync.js?v=20261211"></script>
-    <script src="top-nav.js?v=20261211"></script>
+    <script src="sync-merge.js?v=20261211b"></script>
+    <script src="live-sync.js?v=20261211b"></script>
+    <script src="top-nav.js?v=20261211b"></script>
 </head>
 <body>
 

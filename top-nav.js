@@ -115,6 +115,7 @@
                 background: #facc15; animation: frogSyncPulse 1.3s ease-in-out infinite;
             }
             .fsync-dot.state-offline, .fsync-dot.state-paused { background: #71717a; }
+            .fsync-dot.state-auth_required { background: #f59e0b; box-shadow: 0 0 8px rgba(245, 158, 11, 0.7); }
             .fsync-dot.state-error { background: #ef4444; box-shadow: 0 0 8px rgba(239, 68, 68, 0.55); }
             @keyframes frogSyncPulse {
                 0%, 100% { opacity: 1; transform: scale(1); }
@@ -157,6 +158,17 @@
             }
             .fsp-btn:hover { border-color: #3b82f6; color: #fff; background: #18181b; }
             .fsp-btn-primary { border-color: rgba(59, 130, 246, 0.5); color: #60a5fa; }
+            .fsp-auth-row {
+                display: flex; justify-content: space-between; align-items: center; gap: 8px;
+                padding-top: 8px; border-top: 1px solid #27272a; font-size: 0.72rem;
+            }
+            .fsp-auth-email {
+                color: #a1a1aa; font-family: monospace; white-space: nowrap;
+                overflow: hidden; text-overflow: ellipsis; max-width: 165px;
+            }
+            .fsp-auth-email.signed-in { color: #86efac; }
+            .fsp-auth-email.locked { color: #fcd34d; }
+            .fsp-switch-btn.warn { border-color: rgba(245, 158, 11, 0.65); color: #fcd34d; background: rgba(245, 158, 11, 0.14); }
 
             #frogDesktopPullTab {
                 position: fixed; top: 6px; left: 50%; transform: translateX(-50%);
@@ -203,6 +215,9 @@
             }
             #frogMobileMenuBtn[data-sync="paused"] {
                 color: #71717a;
+            }
+            #frogMobileMenuBtn[data-sync="auth_required"] {
+                color: #f59e0b;
             }
             #frogMobileMenuBtn:hover {
                 background: transparent; border: none;
@@ -296,6 +311,10 @@
                 <button type="button" id="fspSyncNowBtn" class="fsp-btn fsp-btn-primary">Sync Now</button>
                 <a href="data.html" class="fsp-btn">Cloud Saves →</a>
             </div>
+            <div class="fsp-auth-row">
+                <span id="fspAuthText" class="fsp-auth-email">Checking account...</span>
+                <button type="button" id="fspAuthBtn" class="fsp-switch-btn">Sign In</button>
+            </div>
         `;
 
         const pullTab = document.createElement('button');
@@ -329,6 +348,10 @@
                 <div style="display:flex; justify-content:space-between; font-family:monospace; font-size:0.68rem;">
                     <span>Cloud Size</span>
                     <span id="fmnSizeVal">-- / 1 MB</span>
+                </div>
+                <div class="fsp-auth-row" style="padding-top:6px;">
+                    <span id="fmnAuthText" class="fsp-auth-email" style="max-width:120px;">Cloud Account</span>
+                    <button type="button" id="fmnAuthBtn" class="fsp-switch-btn">Sign In</button>
                 </div>
             </div>
         `;
@@ -393,6 +416,7 @@
                 connecting: ['Syncing', 'Connecting...'],
                 offline: ['Offline', 'Offline (queued)'],
                 paused: ['Paused', 'Paused'],
+                auth_required: ['Sign In', 'Sign In Required'],
                 error: ['Error', 'Sync Error']
             };
             const pair = labels[state] || ['Live', state];
@@ -441,6 +465,41 @@
                 mToggle.textContent = enabled ? 'Live: On' : 'Live: Off';
                 mToggle.classList.toggle('on', enabled);
             }
+
+            const user = st.authUser || null;
+            const authTxt = document.getElementById('fspAuthText');
+            const authBtn = document.getElementById('fspAuthBtn');
+            const mAuthTxt = document.getElementById('fmnAuthText');
+            const mAuthBtn = document.getElementById('fmnAuthBtn');
+            if (user) {
+                const label = `🔐 ${user.email || user.displayName || 'Signed In'}`;
+                if (authTxt) { authTxt.textContent = label; authTxt.className = 'fsp-auth-email signed-in'; }
+                if (mAuthTxt) { mAuthTxt.textContent = label; mAuthTxt.className = 'fsp-auth-email signed-in'; }
+                if (authBtn) { authBtn.textContent = 'Account'; authBtn.className = 'fsp-switch-btn on'; }
+                if (mAuthBtn) { mAuthBtn.textContent = 'Account'; mAuthBtn.className = 'fsp-switch-btn on'; }
+            } else {
+                const locked = state === 'auth_required';
+                const label = locked ? '🔒 Sign in required' : 'Not signed in';
+                if (authTxt) { authTxt.textContent = label; authTxt.className = locked ? 'fsp-auth-email locked' : 'fsp-auth-email'; }
+                if (mAuthTxt) { mAuthTxt.textContent = label; mAuthTxt.className = locked ? 'fsp-auth-email locked' : 'fsp-auth-email'; }
+                if (authBtn) { authBtn.textContent = '🔐 Sign In'; authBtn.className = locked ? 'fsp-switch-btn warn' : 'fsp-switch-btn'; }
+                if (mAuthBtn) { mAuthBtn.textContent = 'Sign In'; mAuthBtn.className = locked ? 'fsp-switch-btn warn' : 'fsp-switch-btn'; }
+            }
+        }
+
+        function handleQuickAuthClick() {
+            const st = window.FrogLiveSync ? window.FrogLiveSync.getStatus() : null;
+            if (st && st.authUser) {
+                window.location.href = 'data.html#cloudAuthBox';
+                return;
+            }
+            if (window.FrogLiveSync && typeof window.FrogLiveSync.signInWithGoogle === 'function') {
+                window.FrogLiveSync.signInWithGoogle().catch(() => {
+                    window.location.href = 'data.html#cloudAuthBox';
+                });
+            } else {
+                window.location.href = 'data.html#cloudAuthBox';
+            }
         }
 
         function handleToggleLiveSync() {
@@ -456,6 +515,10 @@
         if (pSyncNowEl) pSyncNowEl.addEventListener('click', () => {
             if (window.FrogLiveSync) window.FrogLiveSync.syncNow();
         });
+        const pAuthBtnEl = document.getElementById('fspAuthBtn');
+        const mAuthBtnEl = document.getElementById('fmnAuthBtn');
+        if (pAuthBtnEl) pAuthBtnEl.addEventListener('click', handleQuickAuthClick);
+        if (mAuthBtnEl) mAuthBtnEl.addEventListener('click', handleQuickAuthClick);
 
         window.addEventListener('frog-live-sync-status', (e) => renderSyncStatusUI(e.detail));
         if (window.FrogLiveSync) renderSyncStatusUI(window.FrogLiveSync.getStatus());
