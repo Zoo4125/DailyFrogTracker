@@ -9,7 +9,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function () {
     'use strict';
 
-    const SYNC_META_KEYS = ['_source', '_timestamp', '_remoteSignal', '_signalSource', '_signalTime'];
+    const SYNC_META_KEYS = ['_source', '_timestamp', '_rev', '_slotMeta', '_remoteSignal', '_signalSource', '_signalTime'];
 
     function deepClone(obj) {
         if (obj === undefined || obj === null) return obj;

@@ -229,6 +229,7 @@
         window.dispatchEvent(new Event('firebase-ready'));
     </script>
     <script src="sync-merge.js"></script>
+    <script src="live-sync.js"></script>
     <script src="top-nav.js"></script>
 </head>
 <body>
@@ -1553,6 +1554,17 @@
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') { ['newHabitModal', 'editHabitModal', 'editNoteModal', 'colorEditorModal', 'syncModal'].forEach(closeModal); }
     });
+
+    if (window.FrogLiveSync) {
+        window.FrogLiveSync.registerPage({
+            onRemoteUpdate: (newState) => {
+                if (Array.isArray(newState && newState.lifeHabits)) {
+                    lifeHabits = normalizeHabitsList(newState.lifeHabits);
+                    renderTrackers();
+                }
+            }
+        });
+    }
 
     renderTrackers();
 </script>

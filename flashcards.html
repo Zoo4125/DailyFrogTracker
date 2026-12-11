@@ -330,6 +330,7 @@
         window.dispatchEvent(new Event('firebase-ready'));
     </script>
     <script src="sync-merge.js"></script>
+    <script src="live-sync.js"></script>
     <script src="top-nav.js"></script>
 </head>
 <body>
@@ -1497,6 +1498,18 @@
     setupDragAndDrop('dropBack', 'back');
     setupDragAndDrop('dropEditFront', 'editFront');
     setupDragAndDrop('dropEditBack', 'editBack');
+
+    if (window.FrogLiveSync) {
+        window.FrogLiveSync.registerPage({
+            onRemoteUpdate: () => {
+                state = loadMasterState();
+                updateHeaderCounts();
+                if (currentTab === 'review') renderNextFlashcard();
+                else if (currentTab === 'manage') renderFcManageList();
+                else if (currentTab === 'notes' && !studyNotesDirty) loadStudyNotebookIntoEditor();
+            }
+        });
+    }
 
     updateHeaderCounts();
     renderNextFlashcard();

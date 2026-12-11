@@ -180,12 +180,12 @@
             content: attr(data-author); position: absolute; top: 100%; left: 50%; transform: translateX(-50%); 
             margin-top: 10px; padding: 6px 12px; background: #000; border: 1px solid var(--primary); 
             color: var(--primary); font-size: 0.8rem; border-radius: 6px; white-space: nowrap; 
-            font-style: normal; box-shadow: 0 4px 15px rgba(0,0,0,0.5); z-index: 100; 
+            font-style: normal; box-shadow: 0 4px 15px rgba(0,0,0,0.5); z-index: 100; pointer-events: none; 
         }
 
-        .main-percent { font-size: 6rem; font-weight: 800; color: var(--primary); line-height: 1; transition: 0.5s; }
+        .main-percent { font-size: 6rem; font-weight: 800; color: var(--primary); line-height: 1; transition: 0.5s; pointer-events: none; }
         .main-percent.complete { color: var(--success); text-shadow: 0 0 30px rgba(34, 197, 94, 0.6); transform: scale(1.1); }
-        .label { text-transform: uppercase; font-size: 0.7rem; letter-spacing: 2px; color: #71717a; font-weight: 600; margin-top: 10px; }
+        .label { text-transform: uppercase; font-size: 0.7rem; letter-spacing: 2px; color: #71717a; font-weight: 600; margin-top: 10px; position: relative; z-index: 2; }
 
         .input-group { width: 100%; max-width: 500px; margin: 30px auto; display: flex; flex-direction: column; gap: 10px; }
         input { width: 100%; background: #000; border: 1px solid var(--border); color: white; padding: 18px; border-radius: 14px; box-sizing: border-box; outline: none; font-size: 1rem; text-align: center; transition: 0.3s; }
@@ -270,6 +270,63 @@
         .goal-vault-tab { min-height: 40px; border-radius: 10px; border: 1px solid #27272a; background: #111; color: #a1a1aa; font-weight: 700; font-size: 0.78rem; cursor: pointer; transition: 0.18s; }
         .goal-vault-tab.active-achieved { border-color: var(--success); color: var(--success); background: rgba(34, 197, 94, 0.12); }
         .goal-vault-tab.active-backlog { border-color: var(--frog); color: var(--frog); background: rgba(250, 204, 21, 0.12); }
+
+        /* Hidden Quote-of-the-Day Guess Modal */
+        #quoteGuessModal .sync-modal { max-width: 480px; padding: 30px 24px; gap: 14px; }
+        .qg-quote {
+            font-size: 1.05rem; font-style: italic; color: #f4f4f5; line-height: 1.55;
+            background: #111; border: 1px solid #27272a; border-radius: 12px;
+            padding: 16px 14px; width: 100%; box-sizing: border-box;
+        }
+        .qg-form-row { display: flex; gap: 8px; width: 100%; align-items: stretch; }
+        .qg-form-row .custom-input { flex: 1; margin: 0; padding: 12px 14px; text-align: left; }
+        .qg-submit-btn {
+            background: var(--primary); color: #fff; border: none; border-radius: 12px;
+            padding: 0 18px; font-weight: 800; font-size: 0.8rem; text-transform: uppercase;
+            letter-spacing: 0.8px; cursor: pointer; transition: 0.18s;
+        }
+        .qg-submit-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+        .qg-helper-row { display: flex; gap: 8px; width: 100%; justify-content: center; }
+        .qg-helper-btn {
+            flex: 1; background: #18181b; border: 1px solid #3f3f46; color: #d4d4d8;
+            border-radius: 10px; padding: 9px 12px; font-size: 0.76rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.8px; cursor: pointer; transition: 0.16s;
+        }
+        .qg-helper-btn:hover { background: #27272a; color: #fff; border-color: #71717a; }
+        .qg-choices-grid {
+            display: none; grid-template-columns: repeat(2, 1fr); gap: 8px; width: 100%;
+        }
+        .qg-choices-grid.show { display: grid; }
+        .qg-choice-btn {
+            background: #111; border: 1px solid #3f3f46; color: #e4e4e7; border-radius: 10px;
+            padding: 10px 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer; transition: 0.16s;
+        }
+        .qg-choice-btn:hover { border-color: var(--primary); color: #fff; background: #18181b; }
+        .qg-choice-btn.wrong { border-color: rgba(239, 68, 68, 0.5); color: #f87171; opacity: 0.55; }
+        .qg-choice-btn.correct { border-color: var(--success); background: rgba(34, 197, 94, 0.16); color: var(--success); }
+        .qg-feedback {
+            display: none; width: 100%; box-sizing: border-box; padding: 10px 12px;
+            border-radius: 10px; font-size: 0.82rem; font-weight: 700;
+        }
+        .qg-feedback.ok { display: block; background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.4); color: #4ade80; }
+        .qg-feedback.err { display: block; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #fca5a5; }
+        .qg-feedback.info { display: block; background: rgba(59, 130, 246, 0.14); border: 1px solid rgba(59, 130, 246, 0.4); color: #93c5fd; }
+        .qg-reveal-panel { display: none; flex-direction: column; gap: 10px; width: 100%; }
+        .qg-reveal-panel.show { display: flex; }
+        .qg-wiki-btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            text-decoration: none; width: 100%; box-sizing: border-box; padding: 12px 16px;
+            border-radius: 12px; background: rgba(59, 130, 246, 0.16);
+            border: 1px solid var(--primary); color: #93c5fd; font-weight: 800;
+            font-size: 0.82rem; transition: 0.18s;
+        }
+        .qg-wiki-btn:hover { background: var(--primary); color: #fff; }
+        .qg-next-btn {
+            background: transparent; border: 1px solid #3f3f46; color: #a1a1aa;
+            border-radius: 10px; padding: 10px 14px; font-size: 0.76rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.9px; cursor: pointer; transition: 0.16s;
+        }
+        .qg-next-btn:hover { border-color: #fff; color: #fff; }
         .vault-goal-row { background: #111; border: 1px solid #27272a; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; text-align: left; }
         .vault-goal-row.achieved { border-left: 3px solid var(--success); }
         .vault-goal-row.backlog { border-left: 3px solid var(--frog); }
@@ -376,6 +433,7 @@
         window.dispatchEvent(new Event('firebase-ready'));
     </script>
     <script src="sync-merge.js"></script>
+    <script src="live-sync.js"></script>
     <script src="top-nav.js"></script>
 </head>
 <body>
@@ -465,10 +523,31 @@
 <div id="goalStatsModal" class="modal-overlay"><div class="sync-modal"><div class="modal-close" onclick="closeStatsModal()">✕</div><div class="modal-text" id="statsTitle" style="font-weight:bold; color:#fff; margin-bottom:10px;">Goal Stats</div><div class="graph-wrapper"><svg id="graphSvg" class="graph-svg"></svg><div id="graphTooltip" class="graph-tooltip"></div></div><div id="graphLegend" class="legend-container"></div><div class="input-toggle" onclick="toggleCollapse('manageDataSection')">Manage Data & Variables <span>▼</span></div><div id="manageDataSection" class="collapsible-content"><div id="variableListContainer" style="width:100%; display:flex; flex-direction:column; gap:10px;"></div><button id="createVarBtn" onclick="createVariable()" class="confirm-btn" style="width:100%; background:#27272a; border:1px solid #3f3f46;">+ Add New Variable</button><hr style="width:100%; border:0; border-top:1px solid #333; margin:10px 0;"><div id="dataEntryContainer" style="display:none; width:100%; flex-direction:column; gap:10px;"><div class="section-header">Add Data Entry</div><select id="seriesSelect" class="series-select"></select><div style="display:flex; gap:10px; width:100%;"><input type="number" id="statValue" class="custom-input" style="flex:1; margin-bottom:0;" placeholder="Value"><input type="date" id="statDate" class="custom-input" style="flex:1; margin-bottom:0; font-family:sans-serif;"></div><button onclick="addStat()" class="confirm-btn" style="width:100%;">Add Entry</button></div><div id="noVarsMsg" style="color:#555; font-size:0.8rem;">Create a variable above to add data.</div></div><div class="input-toggle" onclick="toggleCollapse('editHistorySection')">Edit Data Points <span>▼</span></div><div id="editHistorySection" class="collapsible-content"><div id="dataHistoryContent" style="width:100%; display:flex; flex-direction:column; gap:10px;"></div></div></div></div>
 <div id="goalRoutineModal" class="modal-overlay"><div class="sync-modal" style="max-width: 400px;"><div class="modal-close" onclick="closeRoutineModal()">✕</div><div class="modal-title">Goal Routine</div><div class="routine-list" id="routineList"></div><input type="text" id="newRoutineTask" class="custom-input" placeholder="New task (e.g. Hangboard)" onkeypress="if(event.key==='Enter') addRoutineTask()"><button onclick="addAllRoutinesToToday()" class="confirm-btn">Add All to Today</button></div></div>
 <div id="customTimerModal" class="modal-overlay"><div class="sync-modal"><div class="modal-close" onclick="closeCustomTimerModal()">✕</div><div class="modal-text" style="font-size: 1.1rem; font-weight: bold;">Set Timer Duration</div><input type="number" id="customTimerInput" class="custom-input" placeholder="Minutes (e.g. 45)" onkeypress="if(event.key==='Enter') confirmCustomTimer()"><button onclick="confirmCustomTimer()" class="confirm-btn">Start</button></div></div>
+<div id="quoteGuessModal" class="modal-overlay" onclick="if(event.target===this) closeQuoteGuessModal()">
+    <div class="sync-modal">
+        <div class="modal-close" onclick="closeQuoteGuessModal()">✕</div>
+        <div class="modal-title" style="font-size: 1.25rem; margin-bottom: 0;">Quote of the Day</div>
+        <div class="qg-quote" id="quoteGuessText"></div>
+        <div class="qg-form-row" id="quoteGuessFormRow">
+            <input type="text" id="quoteGuessInput" class="custom-input" placeholder="Who said this?" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();submitQuoteGuess();}else if(event.key==='Escape'){closeQuoteGuessModal();}">
+            <button type="button" class="qg-submit-btn" onclick="submitQuoteGuess()">Guess</button>
+        </div>
+        <div class="qg-helper-row" id="quoteGuessHelpers">
+            <button type="button" id="quoteChoicesBtn" class="qg-helper-btn" onclick="showQuoteChoices()">4 Choices</button>
+            <button type="button" id="quoteRevealBtn" class="qg-helper-btn" onclick="revealQuoteAnswer('reveal')">Reveal</button>
+        </div>
+        <div class="qg-choices-grid" id="quoteChoicesGrid"></div>
+        <div class="qg-feedback" id="quoteGuessFeedback"></div>
+        <div class="qg-reveal-panel" id="quoteRevealPanel">
+            <a id="quoteWikiLink" class="qg-wiki-btn" href="#" target="_blank" rel="noopener noreferrer">📖 Open Wikipedia ↗</a>
+            <button type="button" class="qg-next-btn" onclick="loadAnotherGuessQuote()">Play Another Quote →</button>
+        </div>
+    </div>
+</div>
 
 <div class="container">
     <div class="nav-bar"><button class="nav-btn" onclick="changeDate(-1)">← Yesterday</button><div class="current-date-display" id="dateDisplay" onclick="jumpToToday()">Date</div><button class="nav-btn" onclick="changeDate(1)">Tomorrow →</button></div>
-    <div class="today-section"><div class="quote-wrapper"><span class="quote-text" id="quoteText" data-author="" onclick="cycleQuote()" title="Click for next quote"></span></div><div class="label" id="frogLabel">Today's Frog</div><div class="main-percent" id="mainPercent">0%</div></div>
+    <div class="today-section"><div class="quote-wrapper"><span class="quote-text" id="quoteText" data-author="" onclick="cycleQuote()" title="Click for next quote"></span></div><div class="label" id="frogLabel" onclick="openQuoteGuessModal()">Today's Frog</div><div class="main-percent" id="mainPercent">0%</div></div>
     <div class="input-group"><input type="text" id="frogInput" placeholder="Set today's BIG FROG (one per day)..." enterkeyhint="done"><input type="text" id="habitInput" placeholder="Add another task..." enterkeyhint="done"></div>
     <div class="board"><div class="column" id="col-0" data-col="0"></div><div class="column" id="col-1" data-col="1"></div><div class="column" id="col-2" data-col="2"></div></div>
     <div class="trophy-section">
@@ -1702,11 +1781,13 @@
         if(!state.ui) return;
         const gEl = document.getElementById('goalsCollapse'); const gBtn = gEl.previousElementSibling;
         if(state.ui.goals === false) { gEl.classList.remove('open'); gBtn.innerText = "Show Goals ↓"; }
+        else { gEl.classList.add('open'); gBtn.innerText = "Hide Goals ↑"; }
         const cEl = document.getElementById('calendarCollapse'); const cBtn = cEl.previousElementSibling;
         if(state.ui.calendar === false) { cEl.classList.remove('open'); cBtn.innerText = "Show Calendar ↓"; }
+        else { cEl.classList.add('open'); cBtn.innerText = "Hide Calendar ↑"; }
     }
 
-    function saveAndRender(shouldRenderBoard = true, skipSiblingMerge = false) {
+    function saveAndRender(shouldRenderBoard = true, skipSiblingMerge = false, skipStorageWrite = false) {
         const key = getTodayKey(viewingDate); 
         if (!state.dailyData[key]) state.dailyData[key] = { habits: [], percent: 0 };
         const dayData = state.dailyData[key];
@@ -1762,8 +1843,10 @@
         const fcCounter = document.getElementById('fcCounter'); if(fcCounter) { fcCounter.innerText = `${(state.fcStudyDays || []).length} Days Studied`; }
         
         state.dailyData[key] = dayData;
-        state.lastUpdated = Date.now();
-        localStorage.setItem('discipline_v12', JSON.stringify(state));
+        if (!skipStorageWrite) {
+            state.lastUpdated = Date.now();
+            localStorage.setItem('discipline_v12', JSON.stringify(state));
+        }
         
         if (shouldRenderBoard) { renderBoard(dayData.habits); } 
         renderYear(); 
@@ -1832,6 +1915,224 @@
         }, 120);
     }
 
+    // --- Hidden Quote-of-the-Day Guess Game ---
+    let activeGuessQuote = null;
+    let activeGuessResolved = false;
+
+    const QUOTE_AUTHOR_STOPWORDS = new Set(['the', 'of', 'de', 'da', 'van', 'von', 'jr', 'sr', 'great']);
+    const WIKI_AUTHOR_OVERRIDES = {
+        'Seneca': 'Seneca_the_Younger',
+        'Musonius Rufus': 'Gaius_Musonius_Rufus',
+        'Napoleon Bonaparte': 'Napoleon',
+        'Lao Tzu': 'Laozi'
+    };
+
+    function normalizeAuthorName(str) {
+        return String(str || '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[.,'"\-]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    function isAuthorGuessCorrect(guess, actualAuthor) {
+        const g = normalizeAuthorName(guess);
+        const a = normalizeAuthorName(actualAuthor);
+        if (!g || g.length < 3 || !a) return false;
+        if (g === a) return true;
+
+        const actualTokens = a.split(' ').filter(t => t && !QUOTE_AUTHOR_STOPWORDS.has(t));
+        if (actualTokens.length === 0) return false;
+
+        const guessTokens = g.split(' ').filter(Boolean);
+        if (guessTokens.every(t => QUOTE_AUTHOR_STOPWORDS.has(t))) return false;
+
+        const lastToken = actualTokens[actualTokens.length - 1];
+        if (lastToken.length >= 4 && g === lastToken) return true;
+
+        if (actualTokens.some(tok => tok.length >= 5 && g === tok)) return true;
+
+        // Multi-word compound names / surnames (e.g. "da vinci", "van gogh", "lao tzu", "sun tzu", "martin luther king", "dalai lama")
+        const rawTokens = a.split(' ').filter(Boolean);
+        for (let i = 0; i < rawTokens.length; i++) {
+            for (let j = i + 2; j <= rawTokens.length; j++) {
+                const sub = rawTokens.slice(i, j).join(' ');
+                if (sub === g && g.length >= 5) return true;
+            }
+        }
+
+        return false;
+    }
+
+    function getWikipediaUrl(author) {
+        const clean = String(author || '').trim();
+        const title = WIKI_AUTHOR_OVERRIDES[clean] || clean.replace(/ /g, '_');
+        return 'https://en.wikipedia.org/wiki/' + encodeURIComponent(title);
+    }
+
+    function getGuessableQuoteForToday() {
+        const textEl = document.getElementById('quoteText');
+        if (textEl && textEl.dataset && textEl.dataset.author && textEl.dataset.author !== 'You') {
+            return {
+                text: String(textEl.innerText || '').replace(/^"|"$/g, '').trim(),
+                author: textEl.dataset.author
+            };
+        }
+        const daySeed = getDayOfYear(viewingDate);
+        const idx = (daySeed + quoteOffsets.normal) % quotesList.length;
+        return quotesList[idx];
+    }
+
+    function renderQuoteGuessModalState(q) {
+        activeGuessQuote = q;
+        activeGuessResolved = false;
+
+        const textEl = document.getElementById('quoteGuessText');
+        const inputEl = document.getElementById('quoteGuessInput');
+        const formRow = document.getElementById('quoteGuessFormRow');
+        const helpers = document.getElementById('quoteGuessHelpers');
+        const choicesBtn = document.getElementById('quoteChoicesBtn');
+        const gridEl = document.getElementById('quoteChoicesGrid');
+        const fbEl = document.getElementById('quoteGuessFeedback');
+        const revealEl = document.getElementById('quoteRevealPanel');
+
+        if (textEl) textEl.innerText = `"${q.text}"`;
+        if (inputEl) { inputEl.value = ''; inputEl.disabled = false; }
+        if (formRow) formRow.style.display = 'flex';
+        if (helpers) helpers.style.display = 'flex';
+        if (choicesBtn) choicesBtn.disabled = false;
+        if (gridEl) { gridEl.classList.remove('show'); gridEl.innerHTML = ''; }
+        if (fbEl) { fbEl.className = 'qg-feedback'; fbEl.innerText = ''; }
+        if (revealEl) revealEl.classList.remove('show');
+    }
+
+    function openQuoteGuessModal() {
+        const modal = document.getElementById('quoteGuessModal');
+        if (!modal) return;
+        renderQuoteGuessModalState(getGuessableQuoteForToday());
+        modal.style.display = 'flex';
+        setTimeout(() => {
+            const inp = document.getElementById('quoteGuessInput');
+            if (inp) inp.focus();
+        }, 40);
+    }
+
+    function closeQuoteGuessModal() {
+        const modal = document.getElementById('quoteGuessModal');
+        if (modal) modal.style.display = 'none';
+    }
+
+    function submitQuoteGuess() {
+        if (!activeGuessQuote || activeGuessResolved) return;
+        const inputEl = document.getElementById('quoteGuessInput');
+        const guess = inputEl ? inputEl.value : '';
+        if (!guess.trim()) return;
+        if (isAuthorGuessCorrect(guess, activeGuessQuote.author)) {
+            revealQuoteAnswer('correct');
+        } else {
+            const fbEl = document.getElementById('quoteGuessFeedback');
+            if (fbEl) {
+                fbEl.className = 'qg-feedback err';
+                fbEl.innerText = 'Not quite — try again, use 4 Choices, or Reveal.';
+            }
+            if (inputEl) inputEl.select();
+        }
+    }
+
+    function showQuoteChoices() {
+        if (!activeGuessQuote || activeGuessResolved) return;
+        const gridEl = document.getElementById('quoteChoicesGrid');
+        const choicesBtn = document.getElementById('quoteChoicesBtn');
+        if (!gridEl) return;
+
+        const pool = Array.from(new Set(
+            [...quotesList, ...restQuotes, markTwainQuote]
+                .map(q => q.author)
+                .filter(a => a && a !== activeGuessQuote.author)
+        ));
+        for (let i = pool.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        const choices = [activeGuessQuote.author, ...pool.slice(0, 3)];
+        for (let i = choices.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [choices[i], choices[j]] = [choices[j], choices[i]];
+        }
+
+        gridEl.innerHTML = '';
+        choices.forEach(author => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'qg-choice-btn';
+            btn.innerText = author;
+            btn.onclick = () => {
+                if (activeGuessResolved) return;
+                if (author === activeGuessQuote.author) {
+                    btn.classList.add('correct');
+                    revealQuoteAnswer('correct');
+                } else {
+                    btn.classList.add('wrong');
+                    btn.disabled = true;
+                    const fbEl = document.getElementById('quoteGuessFeedback');
+                    if (fbEl) {
+                        fbEl.className = 'qg-feedback err';
+                        fbEl.innerText = `Not ${author} — pick another choice or Reveal.`;
+                    }
+                }
+            };
+            gridEl.appendChild(btn);
+        });
+        gridEl.classList.add('show');
+        if (choicesBtn) choicesBtn.disabled = true;
+    }
+
+    function revealQuoteAnswer(mode = 'reveal') {
+        if (!activeGuessQuote) return;
+        activeGuessResolved = true;
+        const author = activeGuessQuote.author;
+
+        const fbEl = document.getElementById('quoteGuessFeedback');
+        const formRow = document.getElementById('quoteGuessFormRow');
+        const helpers = document.getElementById('quoteGuessHelpers');
+        const revealEl = document.getElementById('quoteRevealPanel');
+        const wikiEl = document.getElementById('quoteWikiLink');
+
+        if (formRow) formRow.style.display = 'none';
+        if (helpers) helpers.style.display = 'none';
+        if (fbEl) {
+            if (mode === 'correct') {
+                fbEl.className = 'qg-feedback ok';
+                fbEl.innerText = `✓ Correct — ${author}`;
+            } else {
+                fbEl.className = 'qg-feedback info';
+                fbEl.innerText = `— ${author}`;
+            }
+        }
+        if (wikiEl) {
+            wikiEl.href = getWikipediaUrl(author);
+            wikiEl.innerText = `📖 Open Wikipedia — ${author} ↗`;
+        }
+        if (revealEl) revealEl.classList.add('show');
+
+        document.querySelectorAll('#quoteChoicesGrid .qg-choice-btn').forEach(btn => {
+            if (btn.innerText === author) btn.classList.add('correct');
+            btn.disabled = true;
+        });
+    }
+
+    function loadAnotherGuessQuote() {
+        const pool = [...quotesList, ...restQuotes, markTwainQuote].filter(
+            q => !activeGuessQuote || q.text !== activeGuessQuote.text
+        );
+        const pick = pool[Math.floor(Math.random() * pool.length)] || quotesList[0];
+        renderQuoteGuessModalState(pick);
+        const inp = document.getElementById('quoteGuessInput');
+        if (inp) inp.focus();
+    }
+
     document.addEventListener('keydown', (e) => { 
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || (e.target.tagName === 'DIV' && e.target.isContentEditable)) return; 
         if (e.key.toLowerCase() === 'f') { 
@@ -1839,7 +2140,7 @@
         } else if (e.key.toLowerCase() === 'n') { 
             e.preventDefault(); document.getElementById('habitInput').focus(); 
         } else if (e.key === 'Escape') { 
-            closeSyncModal(); closeGoalModal(); closeGoalVaultModal(); closeRichTextModal(); closeMilestoneModal(); closeRoutineModal(); closeCustomTimerModal(); closeStatsModal(); closeStudyModal(); closeSweepModal(); closeBacklogModal();
+            closeSyncModal(); closeGoalModal(); closeGoalVaultModal(); closeRichTextModal(); closeMilestoneModal(); closeRoutineModal(); closeCustomTimerModal(); closeStatsModal(); closeStudyModal(); closeSweepModal(); closeBacklogModal(); closeQuoteGuessModal();
             if (window.FrogSyncMerge) window.FrogSyncMerge.closeMergePreview();
         } 
     });
@@ -1851,6 +2152,25 @@
     applyUIState();
     saveAndRender();
     ensureDailySnapshot();
+
+    if (window.FrogLiveSync) {
+        window.FrogLiveSync.registerPage({
+            onRemoteUpdate: (newState) => {
+                state = newState || {};
+                if (!state.dailyData) state.dailyData = {};
+                if (!state.longTermGoals) state.longTermGoals = [];
+                if (!state.dailyRoutine) state.dailyRoutine = [];
+                if (!state.monthNotes) state.monthNotes = {};
+                if (!state.studyNotes) state.studyNotes = {};
+                if (!state.flashcards) state.flashcards = [];
+                if (!state.backlog) state.backlog = [];
+                if (!state.fcStudyDays) state.fcStudyDays = [];
+                if (!state.ui) state.ui = { goals: true, calendar: true };
+                applyUIState();
+                saveAndRender(true, true, true);
+            }
+        });
+    }
 </script>
 
 <script>

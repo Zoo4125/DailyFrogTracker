@@ -514,6 +514,7 @@
         window.dispatchEvent(new Event('firebase-ready'));
     </script>
     <script src="sync-merge.js"></script>
+    <script src="live-sync.js"></script>
     <script src="top-nav.js"></script>
 </head>
 <body>
@@ -2287,6 +2288,15 @@
         if (activeMainTab === 'lifting') renderBigLiftChart();
         else renderClimbingChart();
     });
+
+    if (window.FrogLiveSync) {
+        window.FrogLiveSync.registerPage({
+            onRemoteUpdate: () => {
+                state = loadMasterState();
+                renderAll();
+            }
+        });
+    }
 
     // Init
     document.getElementById('climbDateInput').value = getDateKey(new Date());

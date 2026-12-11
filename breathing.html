@@ -346,6 +346,31 @@
             .custom-grid { grid-template-columns: repeat(2, 1fr); }
         }
     </style>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
+        import { getFirestore, doc, setDoc, getDoc, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDeIWa3ioRcFTa6yQAEfFmBXWgrB6h1Ohs",
+            authDomain: "daily-frog-8505e.firebaseapp.com",
+            projectId: "daily-frog-8505e",
+            storageBucket: "daily-frog-8505e.firebasestorage.app",
+            messagingSenderId: "296231619691",
+            appId: "1:296231619691:web:b5611d537be4d6a103b52e"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        window.fbDb = getFirestore(app);
+        window.fbDoc = doc;
+        window.fbSetDoc = setDoc;
+        window.fbGetDoc = getDoc;
+        window.fbOnSnapshot = onSnapshot;
+        window.fbDeleteDoc = deleteDoc;
+
+        window.dispatchEvent(new Event('firebase-ready'));
+    </script>
+    <script src="sync-merge.js"></script>
+    <script src="live-sync.js"></script>
     <script src="top-nav.js"></script>
 </head>
 <body>
@@ -1403,6 +1428,14 @@
     window.addEventListener('storage', (e) => {
         if (e.key === 'discipline_v12') renderDeepHistory();
     });
+
+    if (window.FrogLiveSync) {
+        window.FrogLiveSync.registerPage({
+            onRemoteUpdate: () => {
+                renderDeepHistory();
+            }
+        });
+    }
 
     // Init
     updatePatternLabels();

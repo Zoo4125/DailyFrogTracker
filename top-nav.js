@@ -65,7 +65,7 @@
                 display: none;
             }
             .fdn-inner {
-                width: 100%; padding: 8px 56px;
+                width: 100%; padding: 8px 116px;
                 display: flex; align-items: center; justify-content: center;
             }
             .fdn-links {
@@ -93,6 +93,70 @@
             }
             .fdn-hide-btn:hover { color: #fff; transform: translateY(calc(-50% - 1px)); }
 
+            /* Far-Left Desktop Sync Indicator */
+            #frogDesktopSyncBtn {
+                position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+                background: transparent; border: 1px solid transparent; border-radius: 999px;
+                padding: 5px 10px; display: inline-flex; align-items: center; gap: 7px;
+                color: #a1a1aa; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.6px;
+                text-transform: uppercase; cursor: pointer; transition: 0.16s;
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            }
+            #frogDesktopSyncBtn:hover, #frogDesktopSyncBtn.open {
+                color: #fff; background: #18181b; border-color: #3f3f46;
+            }
+            .fsync-dot {
+                width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+                background: #facc15; transition: background 0.2s, box-shadow 0.2s;
+            }
+            .fsync-dot.state-synced { background: #22c55e; box-shadow: 0 0 8px rgba(34, 197, 94, 0.55); }
+            .fsync-dot.state-syncing, .fsync-dot.state-connecting {
+                background: #facc15; animation: frogSyncPulse 1.3s ease-in-out infinite;
+            }
+            .fsync-dot.state-offline, .fsync-dot.state-paused { background: #71717a; }
+            .fsync-dot.state-error { background: #ef4444; box-shadow: 0 0 8px rgba(239, 68, 68, 0.55); }
+            @keyframes frogSyncPulse {
+                0%, 100% { opacity: 1; transform: scale(1); }
+                50% { opacity: 0.45; transform: scale(0.85); }
+            }
+
+            #frogSyncPopover {
+                position: fixed; top: 52px; left: 16px; width: 272px; z-index: 3650;
+                background: rgba(24, 24, 27, 0.98); border: 1px solid #3f3f46;
+                border-radius: 14px; padding: 14px; display: none; flex-direction: column; gap: 11px;
+                box-shadow: 0 18px 44px rgba(0, 0, 0, 0.78); color: #fafafa;
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                text-align: left;
+            }
+            #frogSyncPopover.open { display: flex; }
+            .fsp-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+            .fsp-status-wrap { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: 800; }
+            .fsp-time { font-size: 0.68rem; color: #71717a; font-family: monospace; }
+            .fsp-size-box {
+                background: #111; border: 1px solid #27272a; border-radius: 10px;
+                padding: 9px 10px; display: flex; flex-direction: column; gap: 6px;
+            }
+            .fsp-size-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; color: #a1a1aa; }
+            .fsp-size-val { color: #fafafa; font-weight: 700; font-family: monospace; }
+            .fsp-bar-track { width: 100%; height: 6px; background: #27272a; border-radius: 999px; overflow: hidden; }
+            .fsp-bar-fill { height: 100%; width: 0%; background: #22c55e; border-radius: 999px; transition: width 0.25s, background 0.25s; }
+            .fsp-toggle-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; color: #d4d4d8; font-weight: 600; }
+            .fsp-switch-btn {
+                padding: 4px 11px; border-radius: 999px; font-size: 0.68rem; font-weight: 800;
+                text-transform: uppercase; letter-spacing: 0.7px; cursor: pointer;
+                border: 1px solid #3f3f46; background: #18181b; color: #a1a1aa; transition: 0.16s;
+            }
+            .fsp-switch-btn.on { background: rgba(34, 197, 94, 0.16); border-color: #22c55e; color: #22c55e; }
+            .fsp-actions { display: flex; gap: 8px; }
+            .fsp-btn {
+                flex: 1; padding: 7px 10px; border-radius: 8px; font-size: 0.7rem; font-weight: 700;
+                text-transform: uppercase; letter-spacing: 0.6px; cursor: pointer; text-align: center;
+                text-decoration: none; border: 1px solid #3f3f46; background: #111; color: #e4e4e7;
+                transition: 0.16s;
+            }
+            .fsp-btn:hover { border-color: #3b82f6; color: #fff; background: #18181b; }
+            .fsp-btn-primary { border-color: rgba(59, 130, 246, 0.5); color: #60a5fa; }
+
             #frogDesktopPullTab {
                 position: fixed; top: 6px; left: 50%; transform: translateX(-50%);
                 z-index: 3500; background: rgba(24, 24, 27, 0.88); border: 1px solid #27272a;
@@ -113,14 +177,28 @@
             #frogMobileMenuBtn {
                 position: fixed; top: 12px; left: 12px; z-index: 3600;
                 width: 44px; height: 44px; border-radius: 12px;
-                background: rgba(24, 24, 27, 0.88); border: 1px solid #3f3f46; color: #e4e4e7;
+                background: rgba(250, 204, 21, 0.25); border: 1px solid rgba(250, 204, 21, 0.5); color: #e4e4e7;
                 font-size: 1.15rem; font-weight: 800; cursor: pointer;
                 display: none; align-items: center; justify-content: center;
                 backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
                 box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); transition: 0.18s; padding: 0;
             }
+            #frogMobileMenuBtn[data-sync="synced"] {
+                background: rgba(34, 197, 94, 0.25); border-color: rgba(34, 197, 94, 0.5);
+            }
+            #frogMobileMenuBtn[data-sync="syncing"],
+            #frogMobileMenuBtn[data-sync="connecting"] {
+                background: rgba(250, 204, 21, 0.25); border-color: rgba(250, 204, 21, 0.5);
+            }
+            #frogMobileMenuBtn[data-sync="offline"],
+            #frogMobileMenuBtn[data-sync="paused"] {
+                background: rgba(113, 113, 122, 0.25); border-color: rgba(113, 113, 122, 0.5);
+            }
+            #frogMobileMenuBtn[data-sync="error"] {
+                background: rgba(239, 68, 68, 0.25); border-color: rgba(239, 68, 68, 0.5);
+            }
             #frogMobileMenuBtn:hover, #frogMobileMenuBtn.open {
-                border-color: #3b82f6; color: #fff; background: #18181b;
+                border-color: #3b82f6; color: #fff;
             }
             #frogMobileMenuBackdrop {
                 position: fixed; inset: 0; z-index: 3590; background: rgba(0, 0, 0, 0.45);
@@ -143,9 +221,15 @@
             }
             .fmn-item:hover { background: #27272a; color: #fff; }
             .fmn-item.active { background: rgba(59, 130, 246, 0.18); color: #60a5fa; }
+            #frogMobileSyncRow {
+                margin-top: 4px; padding: 10px; border-top: 1px solid #27272a;
+                display: flex; flex-direction: column; gap: 7px; font-size: 0.72rem; color: #a1a1aa;
+            }
+            .fmn-sync-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+            .fmn-sync-label { display: flex; align-items: center; gap: 6px; font-weight: 700; color: #e4e4e7; }
 
             @media (max-width: 768px) {
-                #frogDesktopBarWrap, #frogDesktopPullTab { display: none !important; }
+                #frogDesktopBarWrap, #frogDesktopPullTab, #frogSyncPopover { display: none !important; }
                 body, body.frog-has-desktop-bar { padding-top: 66px !important; }
                 #frogMobileMenuBtn { display: inline-flex; }
             }
@@ -157,12 +241,45 @@
         barWrap.id = 'frogDesktopBarWrap';
         barWrap.setAttribute('aria-label', 'App navigation');
         barWrap.innerHTML = `
+            <button type="button" id="frogDesktopSyncBtn" title="Live Cloud Sync Status" aria-label="Live Cloud Sync Status">
+                <span id="frogDesktopSyncDot" class="fsync-dot state-connecting"></span>
+                <span id="frogDesktopSyncText">Live</span>
+            </button>
             <div class="fdn-inner">
                 <div class="fdn-links">
                     ${PAGES.map(p => `<a href="${p.file}" class="fdn-link ${p.file === currentFile ? 'active' : ''}">${p.short}</a>`).join('')}
                 </div>
             </div>
             <button type="button" id="frogDesktopHideBtn" class="fdn-hide-btn" title="Hide Top Bar" aria-label="Hide Top Bar">▲</button>
+        `;
+
+        const syncPopover = document.createElement('div');
+        syncPopover.id = 'frogSyncPopover';
+        syncPopover.setAttribute('role', 'dialog');
+        syncPopover.setAttribute('aria-label', 'Live Sync Details');
+        syncPopover.innerHTML = `
+            <div class="fsp-head">
+                <div class="fsp-status-wrap">
+                    <span id="fspDot" class="fsync-dot state-connecting"></span>
+                    <span id="fspLabel">Connecting...</span>
+                </div>
+                <span class="fsp-time" id="fspTime">--</span>
+            </div>
+            <div class="fsp-size-box">
+                <div class="fsp-size-top">
+                    <span>Cloud Size</span>
+                    <span class="fsp-size-val" id="fspSizeVal">-- / 1,024 KB</span>
+                </div>
+                <div class="fsp-bar-track"><div class="fsp-bar-fill" id="fspBarFill"></div></div>
+            </div>
+            <div class="fsp-toggle-row">
+                <span>Live Auto-Sync</span>
+                <button type="button" id="fspToggleBtn" class="fsp-switch-btn on">On</button>
+            </div>
+            <div class="fsp-actions">
+                <button type="button" id="fspSyncNowBtn" class="fsp-btn fsp-btn-primary">Sync Now</button>
+                <a href="data.html" class="fsp-btn">Cloud Saves →</a>
+            </div>
         `;
 
         const pullTab = document.createElement('button');
@@ -175,10 +292,11 @@
         const mobBtn = document.createElement('button');
         mobBtn.type = 'button';
         mobBtn.id = 'frogMobileMenuBtn';
+        mobBtn.dataset.sync = 'connecting';
         mobBtn.title = 'Navigation Menu';
         mobBtn.setAttribute('aria-label', 'Open Navigation Menu');
         mobBtn.setAttribute('aria-expanded', 'false');
-        mobBtn.textContent = '☰';
+        mobBtn.innerHTML = `<span id="frogMobileMenuIcon">☰</span>`;
 
         const mobBackdrop = document.createElement('div');
         mobBackdrop.id = 'frogMobileMenuBackdrop';
@@ -186,11 +304,23 @@
         const mobPanel = document.createElement('nav');
         mobPanel.id = 'frogMobileMenuPanel';
         mobPanel.setAttribute('aria-label', 'Mobile navigation');
-        mobPanel.innerHTML = PAGES.map(p => `<a href="${p.file}" class="fmn-item ${p.file === currentFile ? 'active' : ''}">${p.label}</a>`).join('');
+        mobPanel.innerHTML = PAGES.map(p => `<a href="${p.file}" class="fmn-item ${p.file === currentFile ? 'active' : ''}">${p.label}</a>`).join('') + `
+            <div id="frogMobileSyncRow">
+                <div class="fmn-sync-top">
+                    <span class="fmn-sync-label"><span id="fmnSyncDot" class="fsync-dot state-connecting"></span><span id="fmnSyncText">Live Sync</span></span>
+                    <button type="button" id="fmnToggleBtn" class="fsp-switch-btn on">Live: On</button>
+                </div>
+                <div style="display:flex; justify-content:space-between; font-family:monospace; font-size:0.68rem;">
+                    <span>Cloud Size</span>
+                    <span id="fmnSizeVal">-- / 1 MB</span>
+                </div>
+            </div>
+        `;
 
         document.body.prepend(mobPanel);
         document.body.prepend(mobBackdrop);
         document.body.prepend(mobBtn);
+        document.body.prepend(syncPopover);
         document.body.prepend(pullTab);
         document.body.prepend(barWrap);
 
@@ -198,6 +328,7 @@
             barWrap.classList.toggle('is-hidden', isHidden);
             pullTab.classList.toggle('show', isHidden);
             document.body.classList.toggle('frog-has-desktop-bar', !isHidden);
+            if (isHidden) syncPopover.classList.remove('open');
             try { localStorage.setItem(HIDDEN_KEY, isHidden ? '1' : '0'); } catch (e) {}
         }
 
@@ -209,18 +340,126 @@
         document.getElementById('frogDesktopHideBtn').addEventListener('click', () => applyDesktopBarState(true));
         pullTab.addEventListener('click', () => applyDesktopBarState(false));
 
+        const deskSyncBtn = document.getElementById('frogDesktopSyncBtn');
+        function setPopoverOpen(open) {
+            syncPopover.classList.toggle('open', open);
+            deskSyncBtn.classList.toggle('open', open);
+        }
+        deskSyncBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setPopoverOpen(!syncPopover.classList.contains('open'));
+        });
+        document.addEventListener('click', (e) => {
+            if (syncPopover.classList.contains('open') && !syncPopover.contains(e.target) && !deskSyncBtn.contains(e.target)) {
+                setPopoverOpen(false);
+            }
+        });
+
+        function formatSyncBytesText(bytes, maxBytes) {
+            const b = Number(bytes) || 0;
+            const max = Number(maxBytes) || 1048576;
+            const kb = (b / 1024).toFixed(1);
+            const pct = Math.min(100, (b / max) * 100);
+            return {
+                kbText: b >= max ? ((b / 1048576).toFixed(2) + ' MB') : (kb + ' KB'),
+                pct: pct,
+                pctText: pct.toFixed(1) + '%'
+            };
+        }
+
+        function renderSyncStatusUI(st) {
+            if (!st) return;
+            const state = st.state || 'connecting';
+            const cls = 'fsync-dot state-' + state;
+            const labels = {
+                synced: ['Live', 'Synced'],
+                syncing: ['Syncing', 'Syncing...'],
+                connecting: ['Syncing', 'Connecting...'],
+                offline: ['Offline', 'Offline (queued)'],
+                paused: ['Paused', 'Paused'],
+                error: ['Error', 'Sync Error']
+            };
+            const pair = labels[state] || ['Live', state];
+
+            const dDot = document.getElementById('frogDesktopSyncDot');
+            const dTxt = document.getElementById('frogDesktopSyncText');
+            const pDot = document.getElementById('fspDot');
+            const pLbl = document.getElementById('fspLabel');
+            const pTime = document.getElementById('fspTime');
+            const pSize = document.getElementById('fspSizeVal');
+            const pBar = document.getElementById('fspBarFill');
+            const pToggle = document.getElementById('fspToggleBtn');
+
+            const mPanelDot = document.getElementById('fmnSyncDot');
+            const mTxt = document.getElementById('fmnSyncText');
+            const mSize = document.getElementById('fmnSizeVal');
+            const mToggle = document.getElementById('fmnToggleBtn');
+
+            if (dDot) dDot.className = cls;
+            if (dTxt) dTxt.textContent = pair[0];
+            if (pDot) pDot.className = cls;
+            if (pLbl) pLbl.textContent = pair[1];
+            mobBtn.dataset.sync = state;
+            if (mPanelDot) mPanelDot.className = cls;
+            if (mTxt) mTxt.textContent = pair[1];
+
+            if (pTime) {
+                const ts = st.lastSyncedAt || st.cloudUpdatedAt;
+                pTime.textContent = ts ? new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '--';
+            }
+
+            const sz = formatSyncBytesText(st.cloudBytes, st.maxBytes);
+            if (pSize) pSize.textContent = st.cloudBytes > 0 ? `${sz.kbText} / 1,024 KB (${sz.pctText})` : '-- / 1,024 KB';
+            if (pBar) {
+                pBar.style.width = (st.cloudBytes > 0 ? Math.max(2, sz.pct) : 0) + '%';
+                pBar.style.background = sz.pct > 85 ? '#ef4444' : (sz.pct > 70 ? '#f59e0b' : '#22c55e');
+            }
+            if (mSize) mSize.textContent = st.cloudBytes > 0 ? `${sz.kbText} (${sz.pctText})` : '-- / 1 MB';
+
+            const enabled = st.enabled !== false;
+            if (pToggle) {
+                pToggle.textContent = enabled ? 'On' : 'Off';
+                pToggle.classList.toggle('on', enabled);
+            }
+            if (mToggle) {
+                mToggle.textContent = enabled ? 'Live: On' : 'Live: Off';
+                mToggle.classList.toggle('on', enabled);
+            }
+        }
+
+        function handleToggleLiveSync() {
+            if (!window.FrogLiveSync) return;
+            window.FrogLiveSync.setEnabled(!window.FrogLiveSync.isEnabled());
+        }
+
+        const pToggleEl = document.getElementById('fspToggleBtn');
+        const mToggleEl = document.getElementById('fmnToggleBtn');
+        const pSyncNowEl = document.getElementById('fspSyncNowBtn');
+        if (pToggleEl) pToggleEl.addEventListener('click', handleToggleLiveSync);
+        if (mToggleEl) mToggleEl.addEventListener('click', handleToggleLiveSync);
+        if (pSyncNowEl) pSyncNowEl.addEventListener('click', () => {
+            if (window.FrogLiveSync) window.FrogLiveSync.syncNow();
+        });
+
+        window.addEventListener('frog-live-sync-status', (e) => renderSyncStatusUI(e.detail));
+        if (window.FrogLiveSync) renderSyncStatusUI(window.FrogLiveSync.getStatus());
+
         function setMobileOpen(open) {
             mobBtn.classList.toggle('open', open);
             mobPanel.classList.toggle('open', open);
             mobBackdrop.classList.toggle('open', open);
             mobBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-            mobBtn.textContent = open ? '✕' : '☰';
+            const mobIcon = document.getElementById('frogMobileMenuIcon');
+            if (mobIcon) mobIcon.textContent = open ? '✕' : '☰';
         }
 
         mobBtn.addEventListener('click', () => setMobileOpen(!mobPanel.classList.contains('open')));
         mobBackdrop.addEventListener('click', () => setMobileOpen(false));
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && mobPanel.classList.contains('open')) setMobileOpen(false);
+            if (e.key === 'Escape') {
+                if (mobPanel.classList.contains('open')) setMobileOpen(false);
+                if (syncPopover.classList.contains('open')) setPopoverOpen(false);
+            }
         });
     }
 

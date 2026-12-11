@@ -226,6 +226,7 @@
         window.dispatchEvent(new Event('firebase-ready'));
     </script>
     <script src="sync-merge.js"></script>
+    <script src="live-sync.js"></script>
     <script src="top-nav.js"></script>
 </head>
 <body>
@@ -1525,6 +1526,16 @@
                 closeSyncModal(); closeEditModal(); closeFavModal(); closeDefaultsModal(); closeCsvImportModal();
             }
         });
+
+        if (window.FrogLiveSync) {
+            window.FrogLiveSync.registerPage({
+                onRemoteUpdate: () => {
+                    state = loadLocalState();
+                    render();
+                    renderFavs();
+                }
+            });
+        }
 
         window.onload = () => { 
             setInputsToDefault(); 

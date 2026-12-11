@@ -186,6 +186,44 @@
             color: #a1a1aa;
         }
         .cloud-strip strong { color: var(--text); }
+        .live-sync-row {
+            background: #111; border: 1px solid var(--border); border-radius: 10px;
+            padding: 13px 16px; display: flex; justify-content: space-between;
+            align-items: center; gap: 12px; flex-wrap: wrap;
+        }
+        .live-sync-desc { display: flex; flex-direction: column; gap: 3px; }
+        .live-sync-desc strong { font-size: 0.88rem; color: var(--text); }
+        .live-sync-desc span { font-size: 0.76rem; color: #a1a1aa; }
+        .live-toggle-btn {
+            padding: 8px 16px; border-radius: 999px; font-size: 0.75rem; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.8px; cursor: pointer;
+            border: 1px solid #3f3f46; background: #18181b; color: #a1a1aa; transition: 0.2s;
+        }
+        .live-toggle-btn.on { background: rgba(34, 197, 94, 0.16); border-color: var(--success); color: var(--success); }
+        .cloud-size-card {
+            background: #111; border: 1px solid var(--border); border-radius: 10px;
+            padding: 13px 16px; display: flex; flex-direction: column; gap: 8px;
+        }
+        .cloud-size-top {
+            display: flex; justify-content: space-between; align-items: center;
+            gap: 10px; flex-wrap: wrap; font-size: 0.82rem;
+        }
+        .cloud-size-track {
+            width: 100%; height: 8px; background: #27272a; border-radius: 999px; overflow: hidden;
+        }
+        .cloud-size-fill {
+            height: 100%; width: 0%; background: var(--success); border-radius: 999px;
+            transition: width 0.25s ease, background 0.25s ease;
+        }
+        .slot-create-row {
+            display: flex; gap: 10px; align-items: center; flex-wrap: wrap; width: 100%;
+        }
+        .slot-input {
+            flex: 1; min-width: 200px; background: #111; border: 1px solid var(--border);
+            color: var(--text); border-radius: 10px; padding: 10px 14px; font-size: 0.85rem;
+            outline: none; transition: border-color 0.2s;
+        }
+        .slot-input:focus { border-color: var(--primary); }
         #syncPulse {
             display: inline-block; width: 7px; height: 7px; border-radius: 50%;
             background: var(--success); margin-right: 6px; opacity: 0; transition: opacity 0.3s;
@@ -319,7 +357,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
-        import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, getDoc, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDeIWa3ioRcFTa6yQAEfFmBXWgrB6h1Ohs",
@@ -336,10 +374,12 @@
         window.fbSetDoc = setDoc;
         window.fbGetDoc = getDoc;
         window.fbOnSnapshot = onSnapshot;
+        window.fbDeleteDoc = deleteDoc;
 
         window.dispatchEvent(new Event('firebase-ready'));
     </script>
     <script src="sync-merge.js"></script>
+    <script src="live-sync.js"></script>
     <script src="top-nav.js"></script>
 </head>
 <body>
@@ -410,6 +450,27 @@
             </div>
         </div>
 
+        <div class="live-sync-row">
+            <div class="live-sync-desc">
+                <strong>Live Auto-Sync</strong>
+                <span>Automatically syncs adds, edits, check-offs, and deletes between PC and mobile.</span>
+            </div>
+            <button type="button" id="liveAutoSyncToggle" class="live-toggle-btn on" onclick="toggleLiveAutoSync()">Live: On</button>
+        </div>
+
+        <div class="cloud-size-card">
+            <div class="cloud-size-top">
+                <span style="color:#a1a1aa; font-weight:700;">Live Cloud Size</span>
+                <span>
+                    <strong id="liveCloudSizeText" style="font-family:monospace;">Checking...</strong>
+                    <span id="liveCloudSizePct" style="color:#a1a1aa; font-family:monospace; margin-left:6px;">--</span>
+                </span>
+            </div>
+            <div class="cloud-size-track">
+                <div class="cloud-size-fill" id="liveCloudSizeBar"></div>
+            </div>
+        </div>
+
         <div class="cloud-strip" id="cloudSummaryStrip">
             <span>Checking Firebase cloud save...</span>
         </div>
@@ -428,6 +489,27 @@
                 <div style="opacity:0.5; text-align:center;">No actions logged yet.</div>
             </div>
         </details>
+    </div>
+
+    <!-- 2b. Cloud Save Slots -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">☁️ Cloud Save Slots</h2>
+            <span class="meta-pill" id="cloudSlotCountPill">0 / 6 Slots</span>
+        </div>
+
+        <div style="font-size: 0.8rem; color: #a1a1aa; margin-top: -8px;">
+            Synced across PC and phone. Stored separately from your live save so slots don't use your 1 MB live limit.
+        </div>
+
+        <div class="slot-create-row">
+            <input type="text" id="cloudSlotLabelInput" class="slot-input" placeholder="Optional label (e.g. Before weekly reset)" maxlength="60" onkeydown="if(event.key==='Enter') handleCreateCloudSlot()">
+            <button type="button" class="btn" id="createCloudSlotBtn" onclick="handleCreateCloudSlot()">+ Save Cloud Slot</button>
+        </div>
+
+        <div class="backup-list" id="cloudSlotList">
+            <div style="color:#71717a; text-align:center; font-size:0.85rem; padding:12px 0;">Connecting to cloud save slots...</div>
+        </div>
     </div>
 
     <!-- 3. Local Backups & Snapshots -->
@@ -987,6 +1069,7 @@
         const pulse = document.getElementById('syncPulse');
         if (pulse) pulse.classList.add('pulsing');
         refreshCloudSummary();
+        renderCloudSlots();
 
         const stateRef = window.fbDoc(window.fbDb, 'appData', 'masterState');
         const signalRef = window.fbDoc(window.fbDb, 'appData', 'syncSignal');
@@ -1078,11 +1161,15 @@
                 const local = loadLocalState();
                 local.lastUpdated = Date.now();
                 localStorage.setItem('discipline_v12', JSON.stringify(local));
-                await window.fbSetDoc(stateRef, {
-                    ...sanitizeForFirestore(local),
-                    _source: DEVICE_ID,
-                    _timestamp: Date.now()
-                });
+                if (window.FrogLiveSync) {
+                    await window.FrogLiveSync.pushImmediate();
+                } else {
+                    await window.fbSetDoc(stateRef, {
+                        ...sanitizeForFirestore(local),
+                        _source: DEVICE_ID,
+                        _timestamp: Date.now()
+                    });
+                }
                 updateSyncStatus('Synced');
                 renderLocalSummary();
                 refreshCloudSummary();
@@ -1117,11 +1204,15 @@
 
                         if (action === 'merge-upload') {
                             updateSyncStatus('Uploading Merge...');
-                            await window.fbSetDoc(stateRef, {
-                                ...sanitizeForFirestore(clean),
-                                _source: DEVICE_ID,
-                                _timestamp: Date.now()
-                            });
+                            if (window.FrogLiveSync) {
+                                await window.FrogLiveSync.pushImmediate();
+                            } else {
+                                await window.fbSetDoc(stateRef, {
+                                    ...sanitizeForFirestore(clean),
+                                    _source: DEVICE_ID,
+                                    _timestamp: Date.now()
+                                });
+                            }
                             updateSyncStatus('Synced');
                             refreshCloudSummary();
                             addSyncLog(isAutoFromRemote ? 'Remote Merge & Upload completed.' : 'Merge & Upload completed.');
@@ -1197,6 +1288,184 @@
             addSyncLog('Signal error: ' + e.message);
             showToast('Signal Error: ' + e.message);
         }
+    }
+
+    // --- Live Auto-Sync UI, Live Cloud Size & Cloud Save Slots ---
+    let slotRestoreTimers = {};
+    let slotDeleteTimers = {};
+
+    function updateLiveSyncPanel(st) {
+        if (!st) return;
+        const toggleBtn = document.getElementById('liveAutoSyncToggle');
+        if (toggleBtn) {
+            const enabled = st.enabled !== false;
+            toggleBtn.classList.toggle('on', enabled);
+            toggleBtn.innerText = enabled ? 'Live: On' : 'Live: Off';
+        }
+        const sizeEl = document.getElementById('liveCloudSizeText');
+        const pctEl = document.getElementById('liveCloudSizePct');
+        const barEl = document.getElementById('liveCloudSizeBar');
+        const maxBytes = st.maxBytes || 1048576;
+        const bytes = Number(st.cloudBytes) || 0;
+        const pct = Math.min(100, (bytes / maxBytes) * 100);
+        if (sizeEl) {
+            sizeEl.innerText = bytes > 0 && window.FrogLiveSync
+                ? `${window.FrogLiveSync.formatBytes(bytes)} / 1,024 KB`
+                : '0.0 KB / 1,024 KB';
+        }
+        if (pctEl) pctEl.innerText = `(${pct.toFixed(1)}%)`;
+        if (barEl) {
+            barEl.style.width = (bytes > 0 ? Math.max(2, pct) : 0) + '%';
+            barEl.style.background = pct > 85 ? '#ef4444' : (pct > 70 ? '#f59e0b' : '#22c55e');
+        }
+    }
+
+    function toggleLiveAutoSync() {
+        if (!window.FrogLiveSync) return;
+        const next = !window.FrogLiveSync.isEnabled();
+        window.FrogLiveSync.setEnabled(next);
+        showToast(next ? 'Live Auto-Sync turned On' : 'Live Auto-Sync paused');
+    }
+
+    async function renderCloudSlots() {
+        const container = document.getElementById('cloudSlotList');
+        const countPill = document.getElementById('cloudSlotCountPill');
+        if (!container) return;
+        if (!window.fbDb || !window.FrogLiveSync) {
+            container.innerHTML = `<div style="color:#71717a; text-align:center; font-size:0.85rem; padding:12px 0;">Connecting to cloud save slots...</div>`;
+            return;
+        }
+        try {
+            const slots = await window.FrogLiveSync.listCloudSlots();
+            if (countPill) countPill.innerText = `${slots.length} / ${window.FrogLiveSync.MAX_CLOUD_SLOTS} Slots`;
+            if (slots.length === 0) {
+                container.innerHTML = `<div style="color:#71717a; text-align:center; font-size:0.85rem; padding:12px 0;">No cloud save slots yet. Click "+ Save Cloud Slot" above to store a cross-device restore point.</div>`;
+                return;
+            }
+            container.innerHTML = slots.map(sl => {
+                const safeId = escapeHtml(sl.id);
+                const stats = sl.stats || {};
+                const sizeText = window.FrogLiveSync.formatBytes(sl.bytes || 0);
+                return `
+                    <div class="backup-row">
+                        <div class="backup-info">
+                            <div class="backup-top">
+                                <span class="backup-badge manual">Cloud Slot</span>
+                                <span class="backup-date">${escapeHtml(sl.label || 'Cloud Save')}</span>
+                                <span class="meta-pill" style="font-size:0.68rem;">${escapeHtml(sizeText)}</span>
+                            </div>
+                            <div class="backup-sub">${escapeHtml(formatDateTime(sl.createdAt))} · ${stats.tasks || 0} tasks · ${stats.workouts || 0} workouts · ${stats.habits || 0} habits · ${stats.flashcards || 0} cards · ${stats.mileage || 0} trips</div>
+                        </div>
+                        <div class="backup-actions">
+                            <button class="icon-btn restore-btn" id="cslot-restore-${safeId}" onclick="handleRestoreCloudSlot('${safeId}')">Restore</button>
+                            <button class="icon-btn" onclick="handleExportCloudSlot('${safeId}')" title="Download JSON">⬇️</button>
+                            <button class="icon-btn del-btn" id="cslot-del-${safeId}" onclick="handleDeleteCloudSlot('${safeId}')" title="Delete Cloud Slot">✕</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        } catch (err) {
+            container.innerHTML = `<div style="color:#f59e0b; text-align:center; font-size:0.82rem; padding:12px 0;">Could not load cloud save slots: ${escapeHtml(err.message)}</div>`;
+        }
+    }
+
+    async function handleCreateCloudSlot() {
+        if (!window.fbDb || !window.FrogLiveSync) { showToast('Firebase not ready yet.'); return; }
+        const btn = document.getElementById('createCloudSlotBtn');
+        const input = document.getElementById('cloudSlotLabelInput');
+        const label = input ? input.value.trim() : '';
+        if (btn) { btn.disabled = true; btn.innerText = 'Saving...'; }
+        try {
+            await window.FrogLiveSync.createCloudSlot(label);
+            if (input) input.value = '';
+            addSyncLog(`Created cloud save slot${label ? ': ' + label : '.'}`);
+            showToast('Saved to Cloud Slot!');
+            await renderCloudSlots();
+        } catch (err) {
+            showToast('Cloud Slot Error: ' + err.message, 4000);
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerText = '+ Save Cloud Slot'; }
+        }
+    }
+
+    async function handleRestoreCloudSlot(slotId) {
+        const btn = document.getElementById(`cslot-restore-${slotId}`);
+        if (!btn || !window.FrogLiveSync) return;
+        if (btn.classList.contains('restore-confirm')) {
+            clearTimeout(slotRestoreTimers[slotId]);
+            btn.disabled = true;
+            btn.innerText = 'Restoring...';
+            try {
+                await window.FrogLiveSync.restoreCloudSlot(slotId);
+                renderLocalSummary();
+                renderBackups();
+                refreshCloudSummary();
+                addSyncLog(`Restored cloud save slot (${slotId}) across devices.`);
+                showToast('Cloud slot restored & synced!');
+            } catch (err) {
+                showToast('Restore Error: ' + err.message, 4000);
+                renderCloudSlots();
+            }
+        } else {
+            btn.classList.add('restore-confirm');
+            btn.innerText = 'Confirm?';
+            slotRestoreTimers[slotId] = setTimeout(() => {
+                btn.classList.remove('restore-confirm');
+                btn.innerText = 'Restore';
+            }, 3500);
+        }
+    }
+
+    async function handleExportCloudSlot(slotId) {
+        if (!window.FrogLiveSync) return;
+        try {
+            const data = await window.FrogLiveSync.getCloudSlotData(slotId);
+            const json = JSON.stringify(data || {}, null, 2);
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+            a.download = `dailyfrog_${slotId}.json`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            showToast('Exported cloud slot!');
+        } catch (err) {
+            showToast('Export Error: ' + err.message, 3500);
+        }
+    }
+
+    async function handleDeleteCloudSlot(slotId) {
+        const btn = document.getElementById(`cslot-del-${slotId}`);
+        if (!btn || !window.FrogLiveSync) return;
+        if (btn.classList.contains('confirm')) {
+            clearTimeout(slotDeleteTimers[slotId]);
+            btn.disabled = true;
+            try {
+                await window.FrogLiveSync.deleteCloudSlot(slotId);
+                addSyncLog(`Deleted cloud save slot (${slotId}).`);
+                showToast('Cloud slot deleted.');
+                await renderCloudSlots();
+            } catch (err) {
+                showToast('Delete Error: ' + err.message, 3500);
+            }
+        } else {
+            btn.classList.add('confirm');
+            btn.innerText = '✓';
+            slotDeleteTimers[slotId] = setTimeout(() => {
+                btn.classList.remove('confirm');
+                btn.innerText = '✕';
+            }, 3000);
+        }
+    }
+
+    window.addEventListener('frog-live-sync-status', (e) => updateLiveSyncPanel(e.detail));
+    if (window.FrogLiveSync) {
+        updateLiveSyncPanel(window.FrogLiveSync.getStatus());
+        window.FrogLiveSync.registerPage({
+            onRemoteUpdate: () => {
+                renderLocalSummary();
+                renderBackups();
+                refreshCloudSummary();
+            }
+        });
     }
 
     window.addEventListener('storage', (e) => {
