@@ -174,13 +174,24 @@
         .today-section { text-align: center; margin-top: 10px; }
         
         .quote-wrapper { position: relative; display: inline-block; max-width: 600px; min-height: 3em; margin-bottom: 20px; }
-        .quote-text { font-size: 1.1rem; color: #a1a1aa; font-style: italic; cursor: pointer; user-select: none; transition: color 0.3s, opacity 0.18s; }
-        .quote-text:hover { color: #fff; }
-        .quote-text:hover::after { 
-            content: attr(data-author); position: absolute; top: 100%; left: 50%; transform: translateX(-50%); 
-            margin-top: 10px; padding: 6px 12px; background: #000; border: 1px solid var(--primary); 
-            color: var(--primary); font-size: 0.8rem; border-radius: 6px; white-space: nowrap; 
-            font-style: normal; box-shadow: 0 4px 15px rgba(0,0,0,0.5); z-index: 100; pointer-events: none; 
+        .quote-text { font-size: 1.1rem; color: #a1a1aa; font-style: italic; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; transition: color 0.3s, opacity 0.18s; }
+        @media (min-width: 769px) and (hover: hover) and (pointer: fine) {
+            .quote-text:hover { color: #fff; }
+            .quote-text:hover::after { 
+                content: attr(data-author); position: absolute; top: 100%; left: 50%; transform: translateX(-50%); 
+                margin-top: 10px; padding: 6px 12px; background: #000; border: 1px solid var(--primary); 
+                color: var(--primary); font-size: 0.8rem; border-radius: 6px; white-space: nowrap; 
+                max-width: 90vw; overflow: hidden; text-overflow: ellipsis;
+                font-style: normal; box-shadow: 0 4px 15px rgba(0,0,0,0.5); z-index: 100; pointer-events: none; 
+            }
+        }
+        .quote-text.show-author { color: #fff; }
+        .quote-text.show-author::after {
+            content: attr(data-author) "  ·  tap again →"; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+            margin-top: 10px; padding: 6px 12px; background: #000; border: 1px solid var(--primary);
+            color: var(--primary); font-size: 0.8rem; border-radius: 6px; white-space: nowrap;
+            max-width: 90vw; overflow: hidden; text-overflow: ellipsis;
+            font-style: normal; box-shadow: 0 4px 15px rgba(0,0,0,0.5); z-index: 100; pointer-events: none;
         }
 
         .main-percent { font-size: 6rem; font-weight: 800; color: var(--primary); line-height: 1; transition: 0.5s; pointer-events: none; }
@@ -961,7 +972,27 @@
         { text: "I fear not the man who has practiced 10,000 kicks once, but I fear the man who has practiced one kick 10,000 times.", author: "Bruce Lee" },
         { text: "Mistakes are always forgivable, if one has the courage to admit them.", author: "Bruce Lee" },
         { text: "He who is not courageous enough to take risks will accomplish nothing in life.", author: "Muhammad Ali" },
-        { text: "Don't count the days, make the days count.", author: "Muhammad Ali" }
+        { text: "Don't count the days, make the days count.", author: "Muhammad Ali" },
+        { text: "Be here now.", author: "Ram Dass" },
+        { text: "We're all just walking each other home.", author: "Ram Dass" },
+        { text: "It is important to expect nothing, to take every experience, including the negative ones, as merely steps on the path, and to proceed.", author: "Ram Dass" },
+        { text: "If you think you're enlightened, go spend a week with your family.", author: "Ram Dass" },
+        { text: "The next message you need is always right where you are.", author: "Ram Dass" },
+        { text: "You can do nothing to change the past, and the future will never be exactly as you plan or hope for.", author: "Ram Dass" },
+        { text: "Information is just bits of data. Knowledge is putting them together. Wisdom is transcending them.", author: "Ram Dass" },
+        { text: "As long as you have certain desires about how it ought to be, you can't see how it is.", author: "Ram Dass" },
+        { text: "Your problem is you're too busy holding onto your unworthiness.", author: "Ram Dass" },
+        { text: "When you go out into the woods, and you look at trees, you see all these different trees. You appreciate them just as they are.", author: "Ram Dass" },
+        { text: "Realize deeply that the present moment is all you ever have.", author: "Eckhart Tolle" },
+        { text: "Whatever the present moment contains, accept it as if you had chosen it.", author: "Eckhart Tolle" },
+        { text: "Worry pretends to be necessary but serves no useful purpose.", author: "Eckhart Tolle" },
+        { text: "Acknowledging the good that you already have in your life is the foundation for all abundance.", author: "Eckhart Tolle" },
+        { text: "Where there is anger, there is always pain underneath.", author: "Eckhart Tolle" },
+        { text: "Life is the dancer and you are the dance.", author: "Eckhart Tolle" },
+        { text: "Give whatever you are doing and whoever you are with the gift of your attention.", author: "Eckhart Tolle" },
+        { text: "Stress is caused by being 'here' but wanting to be 'there'.", author: "Eckhart Tolle" },
+        { text: "Unease, anxiety, tension, stress, worry - all forms of fear - are caused by too much future, and not enough presence.", author: "Eckhart Tolle" },
+        { text: "The primary cause of unhappiness is never the situation, but your thoughts about it.", author: "Eckhart Tolle" }
     ];
     const restQuotes = [
         { text: "Take rest; a field that has rested gives a bountiful crop.", author: "Ovid" },
@@ -973,7 +1004,9 @@
         { text: "Adopt the pace of nature: her secret is patience.", author: "Ralph Waldo Emerson" },
         { text: "An early-morning walk is a blessing for the whole day.", author: "Henry David Thoreau" },
         { text: "Within you, there is a stillness and a sanctuary to which you can retreat at any time.", author: "Hermann Hesse" },
-        { text: "Calm mind brings inner strength and self-confidence.", author: "Dalai Lama" }
+        { text: "Calm mind brings inner strength and self-confidence.", author: "Dalai Lama" },
+        { text: "The quieter you become, the more you can hear.", author: "Ram Dass" },
+        { text: "Stillness is where creativity and solutions to problems are found.", author: "Eckhart Tolle" }
     ];
     const firstVictoryQuote = "The frog is eaten. The day is won.";
     const randomVictoryQuotes = [
@@ -2466,8 +2499,15 @@
         return `${year}-${month}-${day}`; 
     }
     
+    function clearQuoteAuthorReveal() {
+        const el = document.getElementById('quoteText');
+        if (el) el.classList.remove('show-author');
+    }
+
     function changeDate(d) { 
         viewingDate = new Date(viewingDate.getFullYear(), viewingDate.getMonth(), viewingDate.getDate() + d); 
+        clearQuoteAuthorReveal();
+        advanceActiveQuoteMode();
         applyAutoRoutineIfEligible();
         saveAndRender(); 
     }
@@ -2475,6 +2515,8 @@
     function jumpToToday() { 
         const _n = new Date(); 
         viewingDate = new Date(_n.getFullYear(), _n.getMonth(), _n.getDate()); 
+        clearQuoteAuthorReveal();
+        advanceActiveQuoteMode();
         applyAutoRoutineIfEligible();
         saveAndRender(); 
     }
@@ -2482,6 +2524,8 @@
     function jumpToDate(s) { 
         const parts = s.split('-'); 
         viewingDate = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2])); 
+        clearQuoteAuthorReveal();
+        advanceActiveQuoteMode();
         applyAutoRoutineIfEligible();
         saveAndRender(); 
     }
@@ -2568,22 +2612,108 @@
     }
 
     let quoteOffsets = { normal: 0, rest: 0, victory: 0 };
+    const quoteDecks = { normal: [], rest: [], victory: [] };
+    const quoteCursors = { normal: 0, rest: 0, victory: 0 };
     let lastQuoteState = { isComplete: false, isDayOff: false };
 
-    function getDayOfYear(d) {
-        const start = new Date(d.getFullYear(), 0, 0);
-        return Math.floor((d - start) / 86400000);
+    function buildShuffledQuoteDeck(sourceList, avoidFirstAuthor = '') {
+        const arr = Array.isArray(sourceList) ? sourceList.slice() : [];
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const tmp = arr[i];
+            arr[i] = arr[j];
+            arr[j] = tmp;
+        }
+        const hasAuthors = arr.length > 1 && arr.every(q => q && typeof q === 'object' && q.author);
+        if (!hasAuthors) return arr;
+
+        if (avoidFirstAuthor && arr[0].author === avoidFirstAuthor) {
+            const idx = arr.findIndex((q, k) => k > 0 && q.author !== avoidFirstAuthor && (k + 1 >= arr.length || arr[0].author !== arr[k + 1].author));
+            const pick = idx !== -1 ? idx : arr.findIndex((q, k) => k > 0 && q.author !== avoidFirstAuthor);
+            if (pick > 0) {
+                const tmp = arr[0]; arr[0] = arr[pick]; arr[pick] = tmp;
+            }
+        }
+
+        for (let i = 1; i < arr.length; i++) {
+            if (arr[i].author !== arr[i - 1].author) continue;
+            let swapped = false;
+            for (let j = i + 1; j < arr.length; j++) {
+                const okTarget = arr[j].author !== arr[i - 1].author;
+                const okPrev = j - 1 === i || arr[i].author !== arr[j - 1].author;
+                const okNext = j + 1 >= arr.length || arr[i].author !== arr[j + 1].author;
+                if (okTarget && okPrev && okNext) {
+                    const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+                    swapped = true;
+                    break;
+                }
+            }
+            if (!swapped) {
+                for (let k = 1; k < i - 1; k++) {
+                    if (arr[k].author !== arr[i - 1].author && arr[i].author !== arr[k - 1].author && arr[i].author !== arr[k + 1].author) {
+                        const tmp = arr[i]; arr[i] = arr[k]; arr[k] = tmp;
+                        swapped = true;
+                        break;
+                    }
+                }
+            }
+            if (!swapped) {
+                const [item] = arr.splice(i, 1);
+                let placed = false;
+                for (let k = 1; k < arr.length; k++) {
+                    if (arr[k - 1].author !== item.author && arr[k].author !== item.author) {
+                        arr.splice(k, 0, item);
+                        placed = true;
+                        break;
+                    }
+                }
+                if (!placed) arr.unshift(item);
+            }
+        }
+        return arr;
+    }
+
+    function getSourceForQuoteMode(mode) {
+        if (mode === 'rest') return restQuotes;
+        if (mode === 'victory') return randomVictoryQuotes;
+        return quotesList;
+    }
+
+    function ensureQuoteDeck(mode) {
+        const src = getSourceForQuoteMode(mode);
+        if (!Array.isArray(quoteDecks[mode]) || quoteDecks[mode].length !== src.length) {
+            quoteDecks[mode] = buildShuffledQuoteDeck(src);
+            quoteCursors[mode] = 0;
+        }
+        return quoteDecks[mode];
+    }
+
+    function advanceQuoteDeck(mode) {
+        quoteOffsets[mode] += 1;
+        const deck = ensureQuoteDeck(mode);
+        const prevItem = deck[quoteCursors[mode]];
+        const prevAuthor = prevItem && typeof prevItem === 'object' ? prevItem.author : '';
+        quoteCursors[mode] += 1;
+        if (quoteCursors[mode] >= deck.length) {
+            quoteDecks[mode] = buildShuffledQuoteDeck(getSourceForQuoteMode(mode), prevAuthor);
+            quoteCursors[mode] = 0;
+        }
+    }
+
+    function advanceActiveQuoteMode() {
+        if (lastQuoteState.isDayOff) advanceQuoteDeck('rest');
+        else if (lastQuoteState.isComplete) advanceQuoteDeck('victory');
+        else advanceQuoteDeck('normal');
     }
 
     function updateQuote(isComplete, isDayOff) {
         const textEl = document.getElementById('quoteText');
         if (!textEl) return;
         lastQuoteState = { isComplete: Boolean(isComplete), isDayOff: Boolean(isDayOff) };
-        const daySeed = getDayOfYear(viewingDate);
 
         if (isDayOff) {
-            const idx = (daySeed + quoteOffsets.rest) % restQuotes.length;
-            const selectedQuote = restQuotes[idx];
+            const deck = ensureQuoteDeck('rest');
+            const selectedQuote = deck[quoteCursors.rest] || restQuotes[0];
             textEl.innerText = `"${selectedQuote.text}"`;
             textEl.dataset.author = selectedQuote.author;
         } else if (isComplete) {
@@ -2592,8 +2722,8 @@
                 textEl.innerText = `"${firstVictoryQuote}"`;
                 localStorage.setItem('victory_first_done', 'true');
             } else {
-                const idx = (daySeed + quoteOffsets.victory) % randomVictoryQuotes.length;
-                textEl.innerText = `"${randomVictoryQuotes[idx]}"`;
+                const deck = ensureQuoteDeck('victory');
+                textEl.innerText = `"${deck[quoteCursors.victory] || firstVictoryQuote}"`;
             }
             textEl.dataset.author = "You";
         } else {
@@ -2603,20 +2733,42 @@
                 selectedQuote = markTwainQuote;
                 localStorage.setItem('frog_first_visit_done', 'true');
             } else {
-                const idx = (daySeed + quoteOffsets.normal) % quotesList.length;
-                selectedQuote = quotesList[idx];
+                const deck = ensureQuoteDeck('normal');
+                selectedQuote = deck[quoteCursors.normal] || quotesList[0];
             }
             textEl.innerText = `"${selectedQuote.text}"`;
             textEl.dataset.author = selectedQuote.author;
         }
     }
 
+    let lastQuotePointerType = '';
+    (function wireQuotePointerTracking() {
+        const textEl = document.getElementById('quoteText');
+        if (textEl) {
+            textEl.addEventListener('pointerdown', (e) => {
+                lastQuotePointerType = e.pointerType || '';
+            });
+        }
+        document.addEventListener('click', (e) => {
+            if (!e.target || !e.target.closest || !e.target.closest('.quote-wrapper')) {
+                clearQuoteAuthorReveal();
+            }
+        });
+    })();
+
     function cycleQuote() {
         const textEl = document.getElementById('quoteText');
         if (!textEl) return;
-        if (lastQuoteState.isDayOff) quoteOffsets.rest += 1;
-        else if (lastQuoteState.isComplete) quoteOffsets.victory += 1;
-        else quoteOffsets.normal += 1;
+        const pType = lastQuotePointerType;
+        lastQuotePointerType = '';
+        const isTouchOrMobile = pType === 'touch' || pType === 'pen' || window.innerWidth <= 768 || (window.matchMedia && !window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+        if (isTouchOrMobile && !textEl.classList.contains('show-author')) {
+            textEl.classList.add('show-author');
+            return;
+        }
+        textEl.classList.remove('show-author');
+
+        advanceActiveQuoteMode();
 
         textEl.style.opacity = '0.25';
         setTimeout(() => {
@@ -2690,9 +2842,8 @@
                 author: textEl.dataset.author
             };
         }
-        const daySeed = getDayOfYear(viewingDate);
-        const idx = (daySeed + quoteOffsets.normal) % quotesList.length;
-        return quotesList[idx];
+        const deck = ensureQuoteDeck('normal');
+        return deck[quoteCursors.normal] || quotesList[0];
     }
 
     function renderQuoteGuessModalState(q) {

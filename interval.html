@@ -528,6 +528,21 @@
         .preset-name { font-weight: 800; font-size: 0.94rem; }
         .preset-sub { font-size: 0.76rem; color: var(--muted); font-family: monospace; }
         .preset-actions { display: flex; gap: 8px; align-items: center; }
+        .preset-hdr-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .import-drawer {
+            display: none; flex-direction: column; gap: 10px; background: #111;
+            border: 1px solid #3f3f46; border-radius: 12px; padding: 14px; margin-bottom: 4px;
+        }
+        .import-drawer.open { display: flex; }
+        .import-top-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+        .import-hint { font-size: 0.75rem; color: var(--muted); }
+        .import-textarea {
+            width: 100%; background: #09090b; border: 1px solid var(--border); color: #fff;
+            border-radius: 10px; padding: 10px 12px; font-size: 0.8rem; font-family: monospace;
+            outline: none; resize: vertical; min-height: 88px;
+        }
+        .import-textarea:focus { border-color: var(--primary); }
+        .import-actions { display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
 
         .toast {
             position: fixed;
@@ -700,7 +715,23 @@
     <div class="card">
         <div class="card-header">
             <h2 class="card-title">💾 My Saved Presets</h2>
-            <span class="meta-pill" id="savedPresetsCountPill">0 Saved</span>
+            <div class="preset-hdr-right">
+                <span class="meta-pill" id="savedPresetsCountPill">0 Saved</span>
+                <button type="button" id="toggleImportDrawerBtn" class="mini-btn" onclick="togglePresetImportDrawer()">📥 Import</button>
+                <button type="button" class="mini-btn" onclick="exportSavedPresets()">📤 Export</button>
+            </div>
+        </div>
+        <div id="presetImportDrawer" class="import-drawer">
+            <div class="import-top-row">
+                <button type="button" class="btn btn-outline" onclick="document.getElementById('presetFileInput').click()">📂 Choose .json File</button>
+                <input type="file" id="presetFileInput" accept=".json,application/json" style="display:none;" onchange="importPresetsFromFile(this)">
+                <span class="import-hint">Supports exported <code>.json</code> presets or quick text lines</span>
+            </div>
+            <textarea id="presetPasteInput" class="import-textarea" placeholder="Paste preset JSON here (or simple lines like:&#10;Warmup - 10s&#10;Plank - 45s&#10;Rest - 15s)"></textarea>
+            <div class="import-actions">
+                <button type="button" class="mini-btn" onclick="togglePresetImportDrawer(false)">Cancel</button>
+                <button type="button" class="btn" onclick="importPresetsFromTextarea()">✓ Import Pasted</button>
+            </div>
         </div>
         <div class="preset-list" id="savedPresetsList"></div>
     </div>
@@ -1665,6 +1696,211 @@
                 btn.innerText = '✕';
             }, 3000);
         }
+    }
+
+    // --- Import / Export Presets ---
+    function togglePresetImportDrawer(forceOpen) {
+        const drawer = document.getElementById('presetImportDrawer');
+        if (!drawer) return;
+        const nextOpen = typeof forceOpen === 'boolean' ? forceOpen : !drawer.classList.contains('open');
+        drawer.classList.toggle('open', nextOpen);
+        if (nextOpen) {
+            const ta = document.getElementById('presetPasteInput');
+            if (ta) ta.focus();
+        }
+    }
+
+    function sanitizeImportedPreset(raw, idx) {
+        if (!raw || typeof raw !== 'object') return null;
+        const name = String(raw.name || `Imported Timer ${idx + 1}`).trim().slice(0, 80);
+        if (!name) return null;
+
+        if (raw.mode === 'custom' || Array.isArray(raw.customSteps)) {
+            const validPhases = new Set(['warmup', 'work', 'rest', 'cooldown']);
+            const steps = (Array.isArray(raw.customSteps) ? raw.customSteps : [])
+                .filter(s => s && typeof s === 'object')
+                .map((s, sIdx) => {
+                    const phase = validPhases.has(String(s.phase || '').toLowerCase())
+                        ? String(s.phase).toLowerCase()
+                        : 'work';
+                    const label = String(s.label || s.name || phase).trim().slice(0, 100);
+                    const duration = Math.max(1, Math.min(3600, Math.round(Number(s.duration) || 0)));
+                    if (!label || !Number.isFinite(duration) || duration <= 0) return null;
+                    return {
+                        id: String(s.id || `cs-${Date.now()}-${idx}-${sIdx}`),
+                        phase,
+                        label,
+                        duration
+                    };
+                })
+                .filter(Boolean);
+            if (steps.length === 0) return null;
+            return {
+                id: 'int-' + Date.now() + '-' + idx + '-' + Math.random().toString(36).slice(2, 6),
+                name,
+                mode: 'custom',
+                customCycles: Math.max(1, Math.min(99, parseInt(raw.customCycles, 10) || 1)),
+                customSteps: steps,
+                createdAt: Date.now()
+            };
+        }
+
+        if (raw.simple && typeof raw.simple === 'object') {
+            const s = raw.simple;
+            return {
+                id: 'int-' + Date.now() + '-' + idx + '-' + Math.random().toString(36).slice(2, 6),
+                name,
+                mode: 'simple',
+                simple: {
+                    warmup: Math.max(0, Math.min(3600, parseInt(s.warmup, 10) || 0)),
+                    work: Math.max(1, Math.min(3600, parseInt(s.work, 10) || 20)),
+                    rest: Math.max(0, Math.min(3600, parseInt(s.rest, 10) || 10)),
+                    rounds: Math.max(1, Math.min(99, parseInt(s.rounds, 10) || 8)),
+                    cycles: Math.max(1, Math.min(20, parseInt(s.cycles, 10) || 1)),
+                    cycleRest: Math.max(0, Math.min(3600, parseInt(s.cycleRest, 10) || 60)),
+                    cooldown: Math.max(0, Math.min(3600, parseInt(s.cooldown, 10) || 0))
+                },
+                createdAt: Date.now()
+            };
+        }
+        return null;
+    }
+
+    function parseDurationToken(token) {
+        const t = String(token || '').trim().toLowerCase();
+        const mmss = t.match(/^(\d{1,2}):(\d{2})$/);
+        if (mmss) return parseInt(mmss[1], 10) * 60 + parseInt(mmss[2], 10);
+        const minM = t.match(/^(\d+(?:\.\d+)?)\s*(?:m|min|mins|minute|minutes)$/);
+        if (minM) return Math.round(parseFloat(minM[1]) * 60);
+        const secM = t.match(/^(\d+)\s*(?:s|sec|secs|second|seconds)?$/);
+        if (secM) return parseInt(secM[1], 10);
+        return 0;
+    }
+
+    function parseQuickTextToPreset(text) {
+        const lines = String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (lines.length === 0) return null;
+        let name = 'Imported Timer';
+        const steps = [];
+
+        lines.forEach((line, idx) => {
+            if (idx === 0 && (/^#\s+/.test(line) || /^name\s*:/i.test(line))) {
+                name = line.replace(/^#\s+|^name\s*:/i, '').trim() || name;
+                return;
+            }
+            const m = line.match(/^(.+?)[\s:\-–—]+(\d{1,2}:\d{2}|\d+(?:\.\d+)?\s*(?:m|min|mins|minute|minutes|s|sec|secs|second|seconds)?)$/i)
+                || line.match(/^(\d{1,2}:\d{2}|\d+\s*(?:m|min|s|sec))\s+(.+)$/i);
+            if (!m) return;
+
+            const firstIsTime = /^\d/.test(m[1]);
+            const rawLabel = (firstIsTime ? m[2] : m[1]).trim();
+            const dur = parseDurationToken(firstIsTime ? m[1] : m[2]);
+            if (!rawLabel || dur <= 0) return;
+
+            const lower = rawLabel.toLowerCase();
+            let phase = 'work';
+            if (/\b(warm\s*up|warmup|prep|prepare)\b/.test(lower)) phase = 'warmup';
+            else if (/\b(rest|recover|recovery|break|pause)\b/.test(lower)) phase = 'rest';
+            else if (/\b(cool\s*down|cooldown|release|finish)\b/.test(lower)) phase = 'cooldown';
+
+            steps.push({ id: `qt-${Date.now()}-${steps.length}`, phase, label: rawLabel, duration: dur });
+        });
+
+        if (steps.length === 0) return null;
+        return { name, mode: 'custom', customCycles: 1, customSteps: steps };
+    }
+
+    function importPresetsPayload(rawText) {
+        const cleaned = String(rawText || '').replace(/^\uFEFF/, '').trim();
+        if (!cleaned) {
+            showToast('Nothing to import.');
+            return { added: 0, skipped: 0 };
+        }
+
+        let candidates = [];
+        try {
+            const parsed = JSON.parse(cleaned);
+            if (Array.isArray(parsed)) {
+                candidates = parsed;
+            } else if (parsed && typeof parsed === 'object') {
+                if (Array.isArray(parsed.intervalPresets)) candidates = parsed.intervalPresets;
+                else candidates = [parsed];
+            }
+        } catch (e) {
+            const quick = parseQuickTextToPreset(cleaned);
+            if (quick) candidates = [quick];
+        }
+
+        const valid = candidates.map((c, idx) => sanitizeImportedPreset(c, idx)).filter(Boolean);
+        if (valid.length === 0) {
+            showToast('Could not find valid timer preset data.');
+            return { added: 0, skipped: 0 };
+        }
+
+        const existing = loadMasterState().intervalPresets || [];
+        const existingNames = new Set(existing.map(p => String(p.name || '').trim().toLowerCase()));
+        const toAdd = [];
+        let skipped = 0;
+
+        valid.forEach(p => {
+            const norm = p.name.toLowerCase();
+            if (existingNames.has(norm)) {
+                skipped += 1;
+            } else {
+                existingNames.add(norm);
+                toAdd.push(p);
+            }
+        });
+
+        if (toAdd.length > 0) {
+            savePresetsToMaster([...toAdd, ...existing]);
+            renderSavedPresets();
+            const dupNote = skipped > 0 ? ` (${skipped} duplicate skipped)` : '';
+            showToast(`📥 Imported ${toAdd.length} preset${toAdd.length === 1 ? '' : 's'}${dupNote}!`, 3000);
+        } else {
+            showToast('All imported presets already exist in Saved Presets.');
+        }
+        return { added: toAdd.length, skipped };
+    }
+
+    function importPresetsFromFile(input) {
+        if (!input || !input.files || !input.files[0]) return;
+        const file = input.files[0];
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            const res = importPresetsPayload(ev.target && ev.target.result);
+            if (res.added > 0) togglePresetImportDrawer(false);
+        };
+        reader.readAsText(file);
+        input.value = '';
+    }
+
+    function importPresetsFromTextarea() {
+        const ta = document.getElementById('presetPasteInput');
+        if (!ta) return;
+        const res = importPresetsPayload(ta.value);
+        if (res.added > 0) {
+            ta.value = '';
+            togglePresetImportDrawer(false);
+        }
+    }
+
+    function exportSavedPresets() {
+        const presets = loadMasterState().intervalPresets || [];
+        if (presets.length === 0) {
+            showToast('No saved presets to export yet.');
+            return;
+        }
+        const blob = new Blob([JSON.stringify(presets, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'dailyfrog-timers.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast(`📤 Exported ${presets.length} preset${presets.length === 1 ? '' : 's'}!`);
     }
 
     // --- Keyboard Shortcuts ---
