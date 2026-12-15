@@ -18,6 +18,17 @@
     const SESSION_KEY = 'frog_nav_session_active';
     const HIDDEN_KEY = 'frog_topnav_hidden';
     const ORDER_KEY = 'frog_nav_order';
+    const CHILL_PLAYLIST_ID = 'PLWGC5pHwnCsrfo7aIeWRw-taMn79IBfdl';
+    const CHILL_POPUP_URL = 'https://www.youtube.com/watch?v=mw4k1tCnAuE&list=PLWGC5pHwnCsrfo7aIeWRw-taMn79IBfdl';
+    const CHILL_PREFS_KEY = 'frog_chill_prefs';
+
+    const isEmbeddedInShell = (function () {
+        try {
+            return window.self !== window.top && new URLSearchParams(window.location.search || '').get('frog_shell') === '1';
+        } catch (e) {
+            return false;
+        }
+    })();
 
     function normalizePageOrder(files) {
         const result = [];
@@ -72,7 +83,7 @@
             const isSameOriginNav = Boolean(document.referrer && document.referrer.startsWith(window.location.origin));
             const sessionActive = sessionStorage.getItem(SESSION_KEY) === '1';
 
-            if (currentFile === 'index.html' && !sessionActive && !isSameOriginNav && !forceHome) {
+            if (!isEmbeddedInShell && currentFile === 'index.html' && !sessionActive && !isSameOriginNav && !forceHome) {
                 const savedPage = localStorage.getItem(LAST_PAGE_KEY);
                 if (savedPage && savedPage !== 'index.html' && VALID_FILES.has(savedPage)) {
                     sessionStorage.setItem(SESSION_KEY, '1');
@@ -86,8 +97,74 @@
         } catch (e) {}
     })();
 
+    function parseInternalLink(anchor) {
+        if (!anchor || typeof anchor.getAttribute !== 'function') return null;
+        const href = anchor.getAttribute('href');
+        if (!href || href.startsWith('#') || href.startsWith('javascript:')) return null;
+        const targetAttr = (anchor.getAttribute('target') || '').toLowerCase();
+        if (targetAttr && targetAttr !== '_self') return null;
+        try {
+            const url = new URL(href, window.location.href);
+            if (url.origin !== window.location.origin) return null;
+            const seg = (url.pathname || '').split('/').pop() || 'index.html';
+            if (!VALID_FILES.has(seg)) return null;
+            return { file: seg, hash: url.hash || '' };
+        } catch (e) {
+            return null;
+        }
+    }
+
     function injectTopNav() {
         if (!document.body || document.getElementById('frogAdaptiveNavStyles')) return;
+
+        if (isEmbeddedInShell) {
+            const shellChildStyle = document.createElement('style');
+            shellChildStyle.id = 'frogAdaptiveNavStyles';
+            shellChildStyle.textContent = `
+                body.frog-has-desktop-bar { padding-top: 66px !important; }
+                @media (max-width: 768px) {
+                    body, body.frog-has-desktop-bar { padding-top: 66px !important; }
+                }
+            `;
+            document.head.appendChild(shellChildStyle);
+
+            const applyChildTopPad = (hidden) => {
+                document.body.classList.toggle('frog-has-desktop-bar', !hidden);
+            };
+            try { applyChildTopPad(localStorage.getItem(HIDDEN_KEY) === '1'); } catch (e) { applyChildTopPad(false); }
+
+            const postScroll = () => {
+                const y = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+                try { window.parent.postMessage({ type: 'frog-scroll', scrolled: y > 0 }, window.location.origin); } catch (e) {}
+            };
+            window.addEventListener('scroll', postScroll, { passive: true });
+            postScroll();
+
+            try { window.parent.postMessage({ type: 'frog-title', title: document.title }, window.location.origin); } catch (e) {}
+
+            window.addEventListener('message', (e) => {
+                if (e.origin !== window.location.origin || !e.data || typeof e.data !== 'object') return;
+                if (e.data.type === 'frog-bar-state') {
+                    applyChildTopPad(Boolean(e.data.hidden));
+                }
+            });
+
+            document.addEventListener('click', (e) => {
+                if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+                const parsed = parseInternalLink(a);
+                if (!parsed) return;
+                e.preventDefault();
+                try { window.parent.postMessage({ type: 'frog-nav', file: parsed.file, hash: parsed.hash }, window.location.origin); } catch (err) {}
+            });
+
+            window.FrogChillPlayer = {
+                open: () => { try { window.parent.postMessage({ type: 'frog-chill-cmd', cmd: 'open' }, window.location.origin); } catch (e) {} },
+                toggle: () => { try { window.parent.postMessage({ type: 'frog-chill-cmd', cmd: 'toggle' }, window.location.origin); } catch (e) {} },
+                close: () => { try { window.parent.postMessage({ type: 'frog-chill-cmd', cmd: 'close' }, window.location.origin); } catch (e) {} }
+            };
+            return;
+        }
 
         const style = document.createElement('style');
         style.id = 'frogAdaptiveNavStyles';
@@ -143,6 +220,17 @@
                 transition: color 0.16s, transform 0.16s; padding: 0;
             }
             .fdn-hide-btn:hover { color: #fff; transform: translateY(calc(-50% - 1px)); }
+
+            #frogDesktopMusicBtn {
+                position: absolute; right: 54px; top: 50%; transform: translateY(-50%);
+                width: 34px; height: 34px; border-radius: 999px; border: 1px solid transparent;
+                background: transparent; color: #a1a1aa; cursor: pointer; font-size: 0.92rem;
+                display: inline-flex; align-items: center; justify-content: center;
+                transition: 0.16s; padding: 0;
+            }
+            #frogDesktopMusicBtn:hover { color: #fff; background: #18181b; border-color: #3f3f46; }
+            #frogDesktopMusicBtn.is-open { color: #fff; background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.55); }
+            #frogDesktopMusicBtn.is-playing { color: #38bdf8; border-color: rgba(56, 189, 248, 0.8); box-shadow: 0 0 12px rgba(56, 189, 248, 0.35); }
 
             /* Far-Left Desktop Sync Indicator */
             #frogDesktopSyncBtn {
@@ -317,6 +405,88 @@
                 body, body.frog-has-desktop-bar { padding-top: 66px !important; }
                 #frogMobileMenuBtn { display: inline-flex; }
             }
+
+            /* Persistent Audio Shell + Floating Chill Mini-Player */
+            #frogShellFrame {
+                position: fixed; inset: 0; width: 100%; height: 100%; border: none;
+                background: #09090b; z-index: 1;
+            }
+            .fmn-chill-btn {
+                width: 100%; text-align: left; background: rgba(56, 189, 248, 0.1);
+                border: 1px solid rgba(56, 189, 248, 0.35); color: #7dd3fc;
+                padding: 10px 12px; min-height: 42px; border-radius: 10px;
+                font-size: 0.84rem; font-weight: 700; display: flex; align-items: center;
+                justify-content: space-between; cursor: pointer; margin-top: 4px; transition: 0.15s;
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            }
+            .fmn-chill-btn:hover { background: rgba(56, 189, 248, 0.18); color: #fff; }
+            .fmn-chill-btn.is-playing { border-color: #38bdf8; box-shadow: 0 0 12px rgba(56, 189, 248, 0.28); color: #fff; }
+
+            #frogChillPlayer {
+                position: fixed; bottom: 16px; right: 16px; z-index: 3700;
+                width: 312px; max-width: calc(100vw - 24px);
+                background: rgba(20, 20, 24, 0.97); backdrop-filter: blur(12px);
+                -webkit-backdrop-filter: blur(12px);
+                border: 1px solid #3f3f46; border-radius: 16px; padding: 12px;
+                box-shadow: 0 18px 48px rgba(0, 0, 0, 0.86); color: #fafafa;
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                display: none; flex-direction: column; gap: 10px; box-sizing: border-box;
+            }
+            #frogChillPlayer.open { display: flex; }
+            #frogChillPlayer.is-mini {
+                width: auto; min-width: 228px; max-width: calc(100vw - 24px);
+                padding: 8px 12px; border-radius: 999px; gap: 8px;
+            }
+            #frogChillPlayer.is-mini .fcp-full { display: none; }
+            #frogChillPlayer:not(.is-mini) .fcp-mini { display: none; }
+            .fcp-full { display: flex; flex-direction: column; gap: 10px; }
+            .fcp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+            .fcp-title-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+            .fcp-dot { width: 8px; height: 8px; border-radius: 50%; background: #71717a; flex-shrink: 0; }
+            .fcp-dot.playing { background: #38bdf8; box-shadow: 0 0 8px rgba(56, 189, 248, 0.8); animation: frogSyncPulse 1.5s ease-in-out infinite; }
+            .fcp-title {
+                font-size: 0.78rem; font-weight: 700; color: #f4f4f5; white-space: nowrap;
+                overflow: hidden; text-overflow: ellipsis;
+            }
+            .fcp-head-btns { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+            .fcp-icon-btn {
+                min-width: 28px; height: 28px; padding: 0 6px; border-radius: 8px;
+                border: 1px solid #27272a; background: #111; color: #a1a1aa;
+                cursor: pointer; font-size: 0.76rem; font-weight: 700;
+                display: inline-flex; align-items: center; justify-content: center; transition: 0.15s;
+            }
+            .fcp-icon-btn:hover { color: #fff; border-color: #52525b; background: #18181b; }
+            .fcp-icon-btn.active { color: #38bdf8; border-color: rgba(56, 189, 248, 0.65); background: rgba(56, 189, 248, 0.14); }
+            #frogChillVideoWrap {
+                position: absolute; left: -9999px; top: 0; width: 200px; height: 112px;
+                opacity: 0.01; pointer-events: none; overflow: hidden;
+            }
+            #frogChillPlayer.show-video:not(.is-mini) #frogChillVideoWrap {
+                position: relative; left: auto; width: 100%; height: auto; aspect-ratio: 16 / 9;
+                opacity: 1; pointer-events: auto; border-radius: 10px;
+                background: #000; border: 1px solid #27272a;
+            }
+            #frogChillYtMount, #frogChillVideoWrap iframe {
+                width: 100%; height: 100%; border: 0; display: block;
+            }
+            .fcp-controls { display: flex; align-items: center; gap: 6px; }
+            .fcp-play-btn {
+                min-width: 36px; height: 34px; border-radius: 10px;
+                border: 1px solid rgba(56, 189, 248, 0.6); background: rgba(56, 189, 248, 0.16);
+                color: #fff; cursor: pointer; font-size: 0.9rem; font-weight: 800;
+                display: inline-flex; align-items: center; justify-content: center; transition: 0.15s;
+            }
+            .fcp-play-btn:hover { background: rgba(56, 189, 248, 0.3); }
+            .fcp-vol {
+                flex: 1; min-width: 60px; accent-color: #38bdf8; cursor: pointer;
+                background: transparent; margin: 0 0 0 2px; padding: 0; border: none;
+            }
+            .fcp-mini { display: flex; align-items: center; gap: 6px; min-width: 0; }
+            .fcp-mini .fcp-title { max-width: 120px; font-size: 0.74rem; }
+            @media (max-width: 768px) {
+                #frogChillPlayer { bottom: 12px; right: 12px; left: 12px; width: auto; max-width: none; }
+                #frogChillPlayer.is-mini { left: auto; right: 12px; width: auto; max-width: calc(100vw - 24px); }
+            }
         `;
         document.head.appendChild(style);
 
@@ -332,6 +502,7 @@
             <div class="fdn-inner">
                 <div class="fdn-links" id="frogDesktopLinks"></div>
             </div>
+            <button type="button" id="frogDesktopMusicBtn" title="Chill YouTube Playlist" aria-label="Chill YouTube Playlist">🎵</button>
             <button type="button" id="frogDesktopHideBtn" class="fdn-hide-btn" title="Hide Top Bar" aria-label="Hide Top Bar">▲</button>
         `;
 
@@ -391,6 +562,7 @@
         mobPanel.id = 'frogMobileMenuPanel';
         mobPanel.setAttribute('aria-label', 'Mobile navigation');
         mobPanel.innerHTML = `<div id="frogMobileLinks"></div>` + `
+            <button type="button" id="fmnChillBtn" class="fmn-chill-btn"><span>🎵 Chill Radio</span><span id="fmnChillBadge" style="font-size:0.68rem;opacity:0.8;">Open</span></button>
             <div id="frogMobileSyncRow">
                 <div class="fmn-sync-top">
                     <span class="fmn-sync-label"><span id="fmnSyncDot" class="fsync-dot state-connecting"></span><span id="fmnSyncText">Live Sync</span></span>
@@ -407,6 +579,45 @@
             </div>
         `;
 
+        const chillPlayerEl = document.createElement('aside');
+        chillPlayerEl.id = 'frogChillPlayer';
+        chillPlayerEl.setAttribute('aria-label', 'Chill Playlist Player');
+        chillPlayerEl.innerHTML = `
+            <div class="fcp-full">
+                <div class="fcp-head">
+                    <div class="fcp-title-wrap">
+                        <span id="frogChillDot" class="fcp-dot"></span>
+                        <span id="frogChillTitle" class="fcp-title">Chill Playlist</span>
+                    </div>
+                    <div class="fcp-head-btns">
+                        <button type="button" id="frogChillVideoBtn" class="fcp-icon-btn" title="Toggle Video Preview">🎬</button>
+                        <button type="button" id="frogChillMinBtn" class="fcp-icon-btn" title="Minimize">─</button>
+                        <button type="button" id="frogChillPopBtn" class="fcp-icon-btn" title="Pop-out YouTube Window">↗</button>
+                        <button type="button" id="frogChillCloseBtn" class="fcp-icon-btn" title="Close Player">✕</button>
+                    </div>
+                </div>
+            </div>
+            <div id="frogChillVideoWrap"><div id="frogChillYtMount"></div></div>
+            <div class="fcp-full">
+                <div class="fcp-controls">
+                    <button type="button" id="frogChillPrevBtn" class="fcp-icon-btn" title="Previous Track">⏮</button>
+                    <button type="button" id="frogChillPlayBtn" class="fcp-play-btn" title="Play / Pause">▶</button>
+                    <button type="button" id="frogChillNextBtn" class="fcp-icon-btn" title="Next Track">⏭</button>
+                    <button type="button" id="frogChillShuffleBtn" class="fcp-icon-btn active" title="Toggle Shuffle">🔀</button>
+                    <input type="range" id="frogChillVol" class="fcp-vol" min="0" max="100" value="65" aria-label="Chill Playlist Volume">
+                </div>
+            </div>
+            <div class="fcp-mini">
+                <span id="frogChillMiniDot" class="fcp-dot"></span>
+                <span id="frogChillMiniTitle" class="fcp-title">Chill Playlist</span>
+                <button type="button" id="frogChillMiniPlayBtn" class="fcp-icon-btn" title="Play / Pause">▶</button>
+                <button type="button" id="frogChillMiniNextBtn" class="fcp-icon-btn" title="Next Track">⏭</button>
+                <button type="button" id="frogChillExpandBtn" class="fcp-icon-btn" title="Expand">▢</button>
+                <button type="button" id="frogChillMiniCloseBtn" class="fcp-icon-btn" title="Close Player">✕</button>
+            </div>
+        `;
+
+        document.body.prepend(chillPlayerEl);
         document.body.prepend(mobPanel);
         document.body.prepend(mobBackdrop);
         document.body.prepend(mobBtn);
@@ -417,17 +628,22 @@
         const linksWrap = document.getElementById('frogDesktopLinks');
         const mobileLinksWrap = document.getElementById('frogMobileLinks');
 
+        let activeFile = currentFile;
+        let shellActive = false;
+        let shellFrame = null;
+        let suppressClickUntil = 0;
+
         function renderDesktopLinks() {
             if (!linksWrap) return;
             linksWrap.innerHTML = getOrderedPages()
-                .map(p => `<a href="${p.file}" class="fdn-link ${p.file === currentFile ? 'active' : ''}" draggable="true" data-file="${p.file}" title="Click to open · Drag to reorder">${p.short}</a>`)
+                .map(p => `<a href="${p.file}" class="fdn-link ${p.file === activeFile ? 'active' : ''}" draggable="true" data-file="${p.file}" title="Click to open · Drag to reorder">${p.short}</a>`)
                 .join('');
         }
 
         function renderMobileLinks() {
             if (!mobileLinksWrap) return;
             mobileLinksWrap.innerHTML = getOrderedPages()
-                .map(p => `<a href="${p.file}" class="fmn-item ${p.file === currentFile ? 'active' : ''}">${p.label}</a>`)
+                .map(p => `<a href="${p.file}" class="fmn-item ${p.file === activeFile ? 'active' : ''}">${p.label}</a>`)
                 .join('');
         }
 
@@ -452,7 +668,6 @@
         if (linksWrap) {
             let draggedEl = null;
             let startOrder = [];
-            let suppressClickUntil = 0;
 
             linksWrap.addEventListener('dragstart', (e) => {
                 const link = e.target && e.target.closest ? e.target.closest('.fdn-link') : null;
@@ -517,6 +732,9 @@
             document.body.classList.toggle('frog-has-desktop-bar', !isHidden);
             if (isHidden) syncPopover.classList.remove('open');
             try { localStorage.setItem(HIDDEN_KEY, isHidden ? '1' : '0'); } catch (e) {}
+            if (shellActive && shellFrame && shellFrame.contentWindow) {
+                try { shellFrame.contentWindow.postMessage({ type: 'frog-bar-state', hidden: isHidden }, window.location.origin); } catch (e) {}
+            }
         }
 
         const initialHidden = (function () {
@@ -637,16 +855,21 @@
 
         function handleQuickAuthClick() {
             const st = window.FrogLiveSync ? window.FrogLiveSync.getStatus() : null;
+            const goTarget = () => {
+                if (shellActive || chillOpen) {
+                    navigateInShell('data.html', '#cloudAuthBox', true);
+                } else {
+                    window.location.href = 'data.html#cloudAuthBox';
+                }
+            };
             if (st && st.authUser) {
-                window.location.href = 'data.html#cloudAuthBox';
+                goTarget();
                 return;
             }
             if (window.FrogLiveSync && typeof window.FrogLiveSync.signInWithGoogle === 'function') {
-                window.FrogLiveSync.signInWithGoogle().catch(() => {
-                    window.location.href = 'data.html#cloudAuthBox';
-                });
+                window.FrogLiveSync.signInWithGoogle().catch(goTarget);
             } else {
-                window.location.href = 'data.html#cloudAuthBox';
+                goTarget();
             }
         }
 
@@ -697,6 +920,340 @@
                 if (syncPopover.classList.contains('open')) setPopoverOpen(false);
             }
         });
+
+        // --- Persistent Shell Navigation + Floating YouTube Chill Player ---
+        let chillPrefs = (function () {
+            const defaults = { volume: 65, shuffle: true, minimized: false, showVideo: false };
+            try {
+                const s = JSON.parse(localStorage.getItem(CHILL_PREFS_KEY));
+                if (s && typeof s === 'object') {
+                    return {
+                        volume: Math.max(0, Math.min(100, Number.isFinite(Number(s.volume)) ? Number(s.volume) : 65)),
+                        shuffle: s.shuffle !== false,
+                        minimized: Boolean(s.minimized),
+                        showVideo: Boolean(s.showVideo)
+                    };
+                }
+            } catch (e) {}
+            return defaults;
+        })();
+
+        function saveChillPrefs() {
+            try { localStorage.setItem(CHILL_PREFS_KEY, JSON.stringify(chillPrefs)); } catch (e) {}
+        }
+
+        let chillOpen = false;
+        let chillPlaying = false;
+        let ytPlayer = null;
+        let ytApiLoading = false;
+        let ytReady = false;
+        let consecutiveErrors = 0;
+
+        function setChillTitle(txt) {
+            const clean = String(txt || '').trim() || 'Chill Playlist';
+            const t1 = document.getElementById('frogChillTitle');
+            const t2 = document.getElementById('frogChillMiniTitle');
+            if (t1) t1.textContent = clean;
+            if (t2) t2.textContent = clean;
+        }
+
+        function syncChillUI() {
+            chillPlayerEl.classList.toggle('open', chillOpen);
+            chillPlayerEl.classList.toggle('is-mini', Boolean(chillPrefs.minimized));
+            chillPlayerEl.classList.toggle('show-video', Boolean(chillPrefs.showVideo));
+
+            const dBtn = document.getElementById('frogDesktopMusicBtn');
+            if (dBtn) {
+                dBtn.classList.toggle('is-open', chillOpen);
+                dBtn.classList.toggle('is-playing', chillOpen && chillPlaying);
+            }
+            const mChillBtn = document.getElementById('fmnChillBtn');
+            const mChillBadge = document.getElementById('fmnChillBadge');
+            if (mChillBtn) mChillBtn.classList.toggle('is-playing', chillOpen && chillPlaying);
+            if (mChillBadge) mChillBadge.textContent = chillOpen ? (chillPlaying ? 'Playing' : 'Open') : 'Open';
+
+            const dot1 = document.getElementById('frogChillDot');
+            const dot2 = document.getElementById('frogChillMiniDot');
+            if (dot1) dot1.classList.toggle('playing', chillPlaying);
+            if (dot2) dot2.classList.toggle('playing', chillPlaying);
+
+            const pBtn1 = document.getElementById('frogChillPlayBtn');
+            const pBtn2 = document.getElementById('frogChillMiniPlayBtn');
+            const pIcon = chillPlaying ? '⏸' : '▶';
+            if (pBtn1) pBtn1.textContent = pIcon;
+            if (pBtn2) pBtn2.textContent = pIcon;
+
+            const vBtn = document.getElementById('frogChillVideoBtn');
+            if (vBtn) vBtn.classList.toggle('active', Boolean(chillPrefs.showVideo));
+            const sBtn = document.getElementById('frogChillShuffleBtn');
+            if (sBtn) sBtn.classList.toggle('active', Boolean(chillPrefs.shuffle));
+            const volEl = document.getElementById('frogChillVol');
+            if (volEl) volEl.value = String(chillPrefs.volume);
+        }
+
+        function createYtPlayerInstance() {
+            if (ytPlayer || !(window.YT && window.YT.Player)) return;
+            try {
+                ytPlayer = new window.YT.Player('frogChillYtMount', {
+                    width: '280',
+                    height: '158',
+                    playerVars: {
+                        listType: 'playlist',
+                        list: CHILL_PLAYLIST_ID,
+                        autoplay: 1,
+                        controls: 0,
+                        modestbranding: 1,
+                        rel: 0,
+                        playsinline: 1,
+                        origin: window.location.origin
+                    },
+                    events: {
+                        onReady: (ev) => {
+                            ytReady = true;
+                            try { ev.target.setVolume(chillPrefs.volume); } catch (e) {}
+                            try { ev.target.setLoop(true); } catch (e) {}
+                            if (chillPrefs.shuffle) {
+                                try { ev.target.setShuffle(true); } catch (e) {}
+                            }
+                            try { ev.target.playVideo(); } catch (e) {}
+                        },
+                        onStateChange: (ev) => {
+                            const YTState = window.YT && window.YT.PlayerState;
+                            if (!YTState) return;
+                            if (ev.data === YTState.PLAYING) {
+                                chillPlaying = true;
+                                consecutiveErrors = 0;
+                            } else if (ev.data === YTState.PAUSED || ev.data === YTState.ENDED) {
+                                chillPlaying = false;
+                            }
+                            try {
+                                const info = ev.target && typeof ev.target.getVideoData === 'function' ? ev.target.getVideoData() : null;
+                                if (info && info.title) setChillTitle(info.title);
+                            } catch (e) {}
+                            syncChillUI();
+                        },
+                        onError: (ev) => {
+                            consecutiveErrors += 1;
+                            if (consecutiveErrors < 8 && ev.target && typeof ev.target.nextVideo === 'function') {
+                                setChillTitle('Skipping blocked track...');
+                                try { ev.target.nextVideo(); } catch (e) {}
+                            } else {
+                                chillPlaying = false;
+                                setChillTitle('Embed unavailable — tap ↗ Pop-out');
+                                syncChillUI();
+                            }
+                        }
+                    }
+                });
+            } catch (e) {
+                setChillTitle('Tap ↗ Pop-out to listen');
+            }
+        }
+
+        function ensureYouTubeApiAndPlayer() {
+            if (window.YT && window.YT.Player) {
+                createYtPlayerInstance();
+                return;
+            }
+            if (ytApiLoading) return;
+            ytApiLoading = true;
+            const prevReady = window.onYouTubeIframeAPIReady;
+            window.onYouTubeIframeAPIReady = function () {
+                if (typeof prevReady === 'function') {
+                    try { prevReady(); } catch (e) {}
+                }
+                createYtPlayerInstance();
+            };
+            const tag = document.createElement('script');
+            tag.src = 'https://www.youtube.com/iframe_api';
+            tag.async = true;
+            tag.onerror = () => {
+                setChillTitle('Offline / blocked — tap ↗ Pop-out');
+            };
+            document.head.appendChild(tag);
+        }
+
+        function openChillPlayer() {
+            chillOpen = true;
+            setMobileOpen(false);
+            syncChillUI();
+            ensureYouTubeApiAndPlayer();
+            if (ytReady && ytPlayer && typeof ytPlayer.playVideo === 'function') {
+                try { ytPlayer.playVideo(); } catch (e) {}
+            }
+        }
+
+        function closeChillPlayer() {
+            chillOpen = false;
+            chillPlaying = false;
+            if (ytReady && ytPlayer) {
+                try {
+                    if (typeof ytPlayer.stopVideo === 'function') ytPlayer.stopVideo();
+                    else if (typeof ytPlayer.pauseVideo === 'function') ytPlayer.pauseVideo();
+                } catch (e) {}
+            }
+            syncChillUI();
+        }
+
+        function toggleChillPlayer() {
+            if (chillOpen) closeChillPlayer();
+            else openChillPlayer();
+        }
+
+        function toggleChillPlayPause() {
+            if (!chillOpen) { openChillPlayer(); return; }
+            if (!ytReady || !ytPlayer) { ensureYouTubeApiAndPlayer(); return; }
+            try {
+                if (chillPlaying) ytPlayer.pauseVideo();
+                else ytPlayer.playVideo();
+            } catch (e) {}
+        }
+
+        function navigateInShell(targetFile, hash, pushHistory) {
+            if (!VALID_FILES.has(targetFile)) return false;
+            if (!shellActive) {
+                if (window.history && (!history.state || !history.state.frogShellFile)) {
+                    try { history.replaceState({ frogShellFile: currentFile, frogShellHash: window.location.hash || '' }, '', window.location.href); } catch (e) {}
+                }
+                const keepIds = new Set([
+                    'frogShellFrame',
+                    'frogDesktopBarWrap',
+                    'frogDesktopPullTab',
+                    'frogSyncPopover',
+                    'frogMobileMenuBtn',
+                    'frogMobileMenuBackdrop',
+                    'frogMobileMenuPanel',
+                    'frogChillPlayer'
+                ]);
+                Array.from(document.body.children).forEach(el => {
+                    if (!keepIds.has(el.id)) el.style.display = 'none';
+                });
+                document.documentElement.style.overflow = 'hidden';
+                document.body.style.overflow = 'hidden';
+
+                shellFrame = document.createElement('iframe');
+                shellFrame.id = 'frogShellFrame';
+                shellFrame.title = 'Daily Frog Workspace';
+                shellFrame.setAttribute('allow', 'autoplay; fullscreen; screen-wake-lock');
+                shellFrame.addEventListener('load', () => {
+                    mobBtn.classList.remove('is-scrolled');
+                    barWrap.classList.remove('is-scrolled');
+                    if (shellFrame.contentWindow) {
+                        try {
+                            shellFrame.contentWindow.postMessage({ type: 'frog-bar-state', hidden: barWrap.classList.contains('is-hidden') }, window.location.origin);
+                        } catch (e) {}
+                    }
+                });
+                document.body.prepend(shellFrame);
+                shellActive = true;
+            }
+
+            activeFile = targetFile;
+            renderDesktopLinks();
+            renderMobileLinks();
+            setMobileOpen(false);
+            setPopoverOpen(false);
+            try { localStorage.setItem(LAST_PAGE_KEY, targetFile); } catch (e) {}
+
+            shellFrame.src = targetFile + '?frog_shell=1' + (hash || '');
+            if (pushHistory) {
+                try { history.pushState({ frogShellFile: targetFile, frogShellHash: hash || '' }, '', targetFile + (hash || '')); } catch (e) {}
+            }
+            return true;
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!(shellActive || chillOpen)) return;
+            if (Date.now() < suppressClickUntil) { e.preventDefault(); return; }
+            if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+            const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+            const parsed = parseInternalLink(a);
+            if (!parsed) return;
+            e.preventDefault();
+            navigateInShell(parsed.file, parsed.hash, true);
+        });
+
+        window.addEventListener('message', (e) => {
+            if (e.origin !== window.location.origin || !e.data || typeof e.data !== 'object') return;
+            if (e.data.type === 'frog-nav') {
+                navigateInShell(e.data.file, e.data.hash, true);
+            } else if (e.data.type === 'frog-scroll') {
+                const scrolled = Boolean(e.data.scrolled);
+                mobBtn.classList.toggle('is-scrolled', scrolled);
+                barWrap.classList.toggle('is-scrolled', scrolled);
+            } else if (e.data.type === 'frog-title' && e.data.title) {
+                document.title = String(e.data.title);
+            } else if (e.data.type === 'frog-chill-cmd') {
+                if (e.data.cmd === 'open') openChillPlayer();
+                else if (e.data.cmd === 'close') closeChillPlayer();
+                else toggleChillPlayer();
+            }
+        });
+
+        window.addEventListener('popstate', (e) => {
+            if (!shellActive) return;
+            const target = (e.state && VALID_FILES.has(e.state.frogShellFile)) ? e.state.frogShellFile : getCurrentFile();
+            const hash = (e.state && e.state.frogShellHash) || window.location.hash || '';
+            navigateInShell(target, hash, false);
+        });
+
+        document.getElementById('frogDesktopMusicBtn').addEventListener('click', toggleChillPlayer);
+        document.getElementById('fmnChillBtn').addEventListener('click', toggleChillPlayer);
+        document.getElementById('frogChillPlayBtn').addEventListener('click', toggleChillPlayPause);
+        document.getElementById('frogChillMiniPlayBtn').addEventListener('click', toggleChillPlayPause);
+        document.getElementById('frogChillPrevBtn').addEventListener('click', () => {
+            if (ytReady && ytPlayer && typeof ytPlayer.previousVideo === 'function') {
+                try { ytPlayer.previousVideo(); } catch (e) {}
+            }
+        });
+        const handleNextTrack = () => {
+            if (ytReady && ytPlayer && typeof ytPlayer.nextVideo === 'function') {
+                try { ytPlayer.nextVideo(); } catch (e) {}
+            }
+        };
+        document.getElementById('frogChillNextBtn').addEventListener('click', handleNextTrack);
+        document.getElementById('frogChillMiniNextBtn').addEventListener('click', handleNextTrack);
+        document.getElementById('frogChillShuffleBtn').addEventListener('click', () => {
+            chillPrefs.shuffle = !chillPrefs.shuffle;
+            saveChillPrefs();
+            if (ytReady && ytPlayer && typeof ytPlayer.setShuffle === 'function') {
+                try { ytPlayer.setShuffle(chillPrefs.shuffle); } catch (e) {}
+            }
+            syncChillUI();
+        });
+        document.getElementById('frogChillVol').addEventListener('input', (e) => {
+            chillPrefs.volume = Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0));
+            saveChillPrefs();
+            if (ytReady && ytPlayer && typeof ytPlayer.setVolume === 'function') {
+                try { ytPlayer.setVolume(chillPrefs.volume); } catch (err) {}
+            }
+        });
+        document.getElementById('frogChillVideoBtn').addEventListener('click', () => {
+            chillPrefs.showVideo = !chillPrefs.showVideo;
+            saveChillPrefs();
+            syncChillUI();
+        });
+        document.getElementById('frogChillMinBtn').addEventListener('click', () => {
+            chillPrefs.minimized = true;
+            saveChillPrefs();
+            syncChillUI();
+        });
+        document.getElementById('frogChillExpandBtn').addEventListener('click', () => {
+            chillPrefs.minimized = false;
+            saveChillPrefs();
+            syncChillUI();
+        });
+        document.getElementById('frogChillPopBtn').addEventListener('click', () => {
+            if (ytReady && ytPlayer && typeof ytPlayer.pauseVideo === 'function') {
+                try { ytPlayer.pauseVideo(); chillPlaying = false; syncChillUI(); } catch (e) {}
+            }
+            window.open(CHILL_POPUP_URL, 'chillPlayer', 'width=400,height=750,left=50,top=50');
+        });
+        document.getElementById('frogChillCloseBtn').addEventListener('click', closeChillPlayer);
+        document.getElementById('frogChillMiniCloseBtn').addEventListener('click', closeChillPlayer);
+
+        syncChillUI();
+        window.FrogChillPlayer = { open: openChillPlayer, toggle: toggleChillPlayer, close: closeChillPlayer };
     }
 
     if (document.readyState === 'loading') {
