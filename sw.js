@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dailyfrog-offline-v20261215';
+const CACHE_NAME = 'dailyfrog-offline-v20261215b';
 const APP_SHELL = [
     './',
     './index.html',
@@ -44,7 +44,7 @@ self.addEventListener('fetch', (event) => {
     if (reqUrl.origin !== self.location.origin) return;
 
     event.respondWith(
-        fetch(event.request)
+        fetch(event.request, { cache: 'no-cache' })
             .then((networkRes) => {
                 if (networkRes && networkRes.ok) {
                     const copy = networkRes.clone();

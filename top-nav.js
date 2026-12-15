@@ -21,6 +21,7 @@
     const CHILL_PLAYLIST_ID = 'PLWGC5pHwnCsrfo7aIeWRw-taMn79IBfdl';
     const CHILL_POPUP_URL = 'https://www.youtube.com/watch?v=mw4k1tCnAuE&list=PLWGC5pHwnCsrfo7aIeWRw-taMn79IBfdl';
     const CHILL_PREFS_KEY = 'frog_chill_prefs';
+    const CHILL_META_CACHE_KEY = 'frog_chill_track_meta';
 
     const isEmbeddedInShell = (function () {
         try {
@@ -224,9 +225,13 @@
             #frogDesktopMusicBtn {
                 position: absolute; right: 54px; top: 50%; transform: translateY(-50%);
                 width: 34px; height: 34px; border-radius: 999px; border: 1px solid transparent;
-                background: transparent; color: #a1a1aa; cursor: pointer; font-size: 0.92rem;
+                background: transparent; color: #a1a1aa; cursor: pointer; font-size: 0.92rem; line-height: 1;
                 display: inline-flex; align-items: center; justify-content: center;
-                transition: 0.16s; padding: 0;
+                transition: 0.16s; padding: 0; box-sizing: border-box;
+            }
+            .fdn-music-icon {
+                display: inline-flex; align-items: center; justify-content: center;
+                line-height: 1; transform: translate(-0.5px, -0.5px);
             }
             #frogDesktopMusicBtn:hover { color: #fff; background: #18181b; border-color: #3f3f46; }
             #frogDesktopMusicBtn.is-open { color: #fff; background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.55); }
@@ -424,7 +429,7 @@
 
             #frogChillPlayer {
                 position: fixed; bottom: 16px; right: 16px; z-index: 3700;
-                width: 312px; max-width: calc(100vw - 24px);
+                width: 336px; max-width: calc(100vw - 24px); max-height: calc(100vh - 80px);
                 background: rgba(20, 20, 24, 0.97); backdrop-filter: blur(12px);
                 -webkit-backdrop-filter: blur(12px);
                 border: 1px solid #3f3f46; border-radius: 16px; padding: 12px;
@@ -441,12 +446,22 @@
             #frogChillPlayer:not(.is-mini) .fcp-mini { display: none; }
             .fcp-full { display: flex; flex-direction: column; gap: 10px; }
             .fcp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-            .fcp-title-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+            .fcp-head-left { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+            .fcp-head-left .fcp-dot { margin-right: 2px; }
             .fcp-dot { width: 8px; height: 8px; border-radius: 50%; background: #71717a; flex-shrink: 0; }
             .fcp-dot.playing { background: #38bdf8; box-shadow: 0 0 8px rgba(56, 189, 248, 0.8); animation: frogSyncPulse 1.5s ease-in-out infinite; }
             .fcp-title {
                 font-size: 0.78rem; font-weight: 700; color: #f4f4f5; white-space: nowrap;
                 overflow: hidden; text-overflow: ellipsis;
+            }
+            .fcp-title-centered {
+                width: 100%; text-align: center; padding: 0 4px; box-sizing: border-box;
+                cursor: pointer; user-select: none; -webkit-user-select: none; transition: color 0.15s;
+            }
+            .fcp-title-centered:hover { color: #fff; }
+            .fcp-title-centered.is-expanded {
+                white-space: normal; overflow: visible; text-overflow: clip;
+                line-height: 1.4; padding: 2px 6px; word-break: break-word;
             }
             .fcp-head-btns { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
             .fcp-icon-btn {
@@ -469,6 +484,8 @@
             #frogChillYtMount, #frogChillVideoWrap iframe {
                 width: 100%; height: 100%; border: 0; display: block;
             }
+            #frogChillPlayer.show-video.is-playing #frogChillVideoWrap { cursor: pointer; }
+            #frogChillPlayer.is-playing #frogChillVideoWrap iframe { pointer-events: none; }
             .fcp-controls { display: flex; align-items: center; gap: 6px; }
             .fcp-play-btn {
                 min-width: 36px; height: 34px; border-radius: 10px;
@@ -477,14 +494,66 @@
                 display: inline-flex; align-items: center; justify-content: center; transition: 0.15s;
             }
             .fcp-play-btn:hover { background: rgba(56, 189, 248, 0.3); }
-            .fcp-vol {
-                flex: 1; min-width: 60px; accent-color: #38bdf8; cursor: pointer;
-                background: transparent; margin: 0 0 0 2px; padding: 0; border: none;
+            .fcp-seek-row { display: flex; align-items: center; gap: 8px; }
+            .fcp-time {
+                font-size: 0.66rem; color: #a1a1aa; font-family: monospace;
+                min-width: 34px; font-variant-numeric: tabular-nums; flex-shrink: 0;
             }
+            .fcp-time.end { text-align: right; }
+            #frogChillPlayer input.fcp-seek {
+                flex: 1; width: auto; min-width: 0; height: 6px; accent-color: #38bdf8;
+                cursor: pointer; background: transparent; margin: 0; padding: 0; border: none; border-radius: 0;
+            }
+            #frogChillPlayer input.fcp-seek:disabled { opacity: 0.35; cursor: default; }
+            #frogChillPlayer input.fcp-vol {
+                flex: 1; width: auto; min-width: 60px; accent-color: #38bdf8; cursor: pointer;
+                background: transparent; margin: 0 0 0 2px; padding: 0; border: none; border-radius: 0;
+            }
+            #frogChillPlaylistWrap {
+                display: none; flex-direction: column; gap: 6px;
+                border-top: 1px solid #27272a; padding-top: 8px;
+            }
+            #frogChillPlayer.show-playlist:not(.is-mini) #frogChillPlaylistWrap { display: flex; }
+            .fcp-pl-head {
+                display: flex; align-items: center; justify-content: space-between;
+                font-size: 0.66rem; font-weight: 800; letter-spacing: 0.8px;
+                text-transform: uppercase; color: #71717a; padding: 0 2px;
+            }
+            #frogChillPlaylistList {
+                display: flex; flex-direction: column; gap: 4px;
+                max-height: min(210px, 28vh); overflow-y: auto; padding-right: 2px;
+                scrollbar-width: thin; scrollbar-color: #3f3f46 transparent;
+            }
+            .fcp-pl-item {
+                width: 100%; display: flex; align-items: center; gap: 8px; padding: 5px 6px;
+                border-radius: 8px; border: 1px solid transparent; background: rgba(255, 255, 255, 0.02);
+                color: #d4d4d8; cursor: pointer; text-align: left; transition: 0.14s; font-family: inherit;
+            }
+            .fcp-pl-item:hover { background: #18181b; border-color: #3f3f46; color: #fff; }
+            .fcp-pl-item.active { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.55); color: #fff; }
+            .fcp-pl-idx {
+                font-size: 0.65rem; font-family: monospace; color: #71717a;
+                width: 18px; text-align: right; flex-shrink: 0;
+            }
+            .fcp-pl-item.active .fcp-pl-idx { color: #38bdf8; font-weight: 800; }
+            .fcp-pl-thumb {
+                width: 38px; height: 22px; border-radius: 4px; object-fit: cover;
+                background: #111; flex-shrink: 0; border: 1px solid #27272a;
+            }
+            .fcp-pl-meta { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
+            .fcp-pl-title {
+                font-size: 0.74rem; font-weight: 600; white-space: nowrap;
+                overflow: hidden; text-overflow: ellipsis; color: inherit;
+            }
+            .fcp-pl-author {
+                font-size: 0.63rem; color: #71717a; white-space: nowrap;
+                overflow: hidden; text-overflow: ellipsis;
+            }
+            .fcp-pl-empty { font-size: 0.74rem; color: #71717a; text-align: center; padding: 14px 8px; }
             .fcp-mini { display: flex; align-items: center; gap: 6px; min-width: 0; }
             .fcp-mini .fcp-title { max-width: 120px; font-size: 0.74rem; }
             @media (max-width: 768px) {
-                #frogChillPlayer { bottom: 12px; right: 12px; left: 12px; width: auto; max-width: none; }
+                #frogChillPlayer { bottom: 12px; right: 12px; left: 12px; width: auto; max-width: none; max-height: calc(100vh - 24px); }
                 #frogChillPlayer.is-mini { left: auto; right: 12px; width: auto; max-width: calc(100vw - 24px); }
             }
         `;
@@ -502,7 +571,7 @@
             <div class="fdn-inner">
                 <div class="fdn-links" id="frogDesktopLinks"></div>
             </div>
-            <button type="button" id="frogDesktopMusicBtn" title="Chill YouTube Playlist" aria-label="Chill YouTube Playlist">🎵</button>
+            <button type="button" id="frogDesktopMusicBtn" title="Chill YouTube Playlist" aria-label="Chill YouTube Playlist"><span class="fdn-music-icon" aria-hidden="true">🎵</span></button>
             <button type="button" id="frogDesktopHideBtn" class="fdn-hide-btn" title="Hide Top Bar" aria-label="Hide Top Bar">▲</button>
         `;
 
@@ -585,12 +654,12 @@
         chillPlayerEl.innerHTML = `
             <div class="fcp-full">
                 <div class="fcp-head">
-                    <div class="fcp-title-wrap">
+                    <div class="fcp-head-left">
                         <span id="frogChillDot" class="fcp-dot"></span>
-                        <span id="frogChillTitle" class="fcp-title">Chill Playlist</span>
+                        <button type="button" id="frogChillVideoBtn" class="fcp-icon-btn" title="Toggle Video Preview">🎬</button>
+                        <button type="button" id="frogChillListBtn" class="fcp-icon-btn" title="Expand Playlist" aria-label="Expand Playlist">☰</button>
                     </div>
                     <div class="fcp-head-btns">
-                        <button type="button" id="frogChillVideoBtn" class="fcp-icon-btn" title="Toggle Video Preview">🎬</button>
                         <button type="button" id="frogChillMinBtn" class="fcp-icon-btn" title="Minimize">─</button>
                         <button type="button" id="frogChillPopBtn" class="fcp-icon-btn" title="Pop-out YouTube Window">↗</button>
                         <button type="button" id="frogChillCloseBtn" class="fcp-icon-btn" title="Close Player">✕</button>
@@ -599,12 +668,27 @@
             </div>
             <div id="frogChillVideoWrap"><div id="frogChillYtMount"></div></div>
             <div class="fcp-full">
+                <div id="frogChillTitle" class="fcp-title fcp-title-centered" role="button" tabindex="0" aria-expanded="false" title="Click to show full title">Chill Playlist</div>
                 <div class="fcp-controls">
                     <button type="button" id="frogChillPrevBtn" class="fcp-icon-btn" title="Previous Track">⏮</button>
                     <button type="button" id="frogChillPlayBtn" class="fcp-play-btn" title="Play / Pause">▶</button>
                     <button type="button" id="frogChillNextBtn" class="fcp-icon-btn" title="Next Track">⏭</button>
                     <button type="button" id="frogChillShuffleBtn" class="fcp-icon-btn active" title="Toggle Shuffle">🔀</button>
                     <input type="range" id="frogChillVol" class="fcp-vol" min="0" max="100" value="65" aria-label="Chill Playlist Volume">
+                </div>
+                <div class="fcp-seek-row">
+                    <span id="frogChillCurTime" class="fcp-time">0:00</span>
+                    <input type="range" id="frogChillSeek" class="fcp-seek" min="0" max="100" value="0" step="1" aria-label="Seek Track Position" disabled>
+                    <span id="frogChillDurTime" class="fcp-time end">--:--</span>
+                </div>
+                <div id="frogChillPlaylistWrap" aria-label="Chill Playlist Tracks">
+                    <div class="fcp-pl-head">
+                        <span>Playlist</span>
+                        <span id="frogChillPlaylistCount">Loading...</span>
+                    </div>
+                    <div id="frogChillPlaylistList">
+                        <div class="fcp-pl-empty">Loading playlist...</div>
+                    </div>
                 </div>
             </div>
             <div class="fcp-mini">
@@ -923,7 +1007,7 @@
 
         // --- Persistent Shell Navigation + Floating YouTube Chill Player ---
         let chillPrefs = (function () {
-            const defaults = { volume: 65, shuffle: true, minimized: false, showVideo: false };
+            const defaults = { volume: 65, shuffle: true, minimized: false, showVideo: false, showPlaylist: false };
             try {
                 const s = JSON.parse(localStorage.getItem(CHILL_PREFS_KEY));
                 if (s && typeof s === 'object') {
@@ -931,7 +1015,8 @@
                         volume: Math.max(0, Math.min(100, Number.isFinite(Number(s.volume)) ? Number(s.volume) : 65)),
                         shuffle: s.shuffle !== false,
                         minimized: Boolean(s.minimized),
-                        showVideo: Boolean(s.showVideo)
+                        showVideo: Boolean(s.showVideo),
+                        showPlaylist: Boolean(s.showPlaylist)
                     };
                 }
             } catch (e) {}
@@ -948,6 +1033,105 @@
         let ytApiLoading = false;
         let ytReady = false;
         let consecutiveErrors = 0;
+        let chillSeekTimer = null;
+        let chillIsSeeking = false;
+        let chillPlaylistIds = [];
+        let chillPlaylistIndex = -1;
+        let renderedPlaylistSig = '';
+        let chillMetaFetching = new Set();
+        let chillMetaSessionSkipped = new Set();
+        let chillMetaQueueRunning = false;
+        const YT_ID_RE = /^[a-zA-Z0-9_-]{6,20}$/;
+
+        let chillTrackMeta = (function () {
+            try {
+                const raw = JSON.parse(localStorage.getItem(CHILL_META_CACHE_KEY));
+                if (raw && typeof raw === 'object' && !Array.isArray(raw)) return raw;
+            } catch (e) {}
+            return {};
+        })();
+
+        function saveChillTrackMeta() {
+            try { localStorage.setItem(CHILL_META_CACHE_KEY, JSON.stringify(chillTrackMeta)); } catch (e) {}
+        }
+
+        function setTrackMeta(vid, title, author) {
+            if (!YT_ID_RE.test(String(vid || ''))) return false;
+            const cleanTitle = String(title || '').trim();
+            const cleanAuthor = String(author || '').trim();
+            if (!cleanTitle) return false;
+            const prev = chillTrackMeta[vid];
+            if (prev && !prev.unavailable && prev.title === cleanTitle && prev.author === cleanAuthor) return false;
+            chillTrackMeta[vid] = { title: cleanTitle, author: cleanAuthor };
+            return true;
+        }
+
+        function setTrackUnavailable(vid) {
+            if (!YT_ID_RE.test(String(vid || ''))) return false;
+            const prev = chillTrackMeta[vid];
+            if (prev && prev.unavailable) return false;
+            chillTrackMeta[vid] = { unavailable: true };
+            return true;
+        }
+
+        function formatChillTime(sec) {
+            const total = Math.max(0, Math.floor(Number(sec) || 0));
+            const h = Math.floor(total / 3600);
+            const m = Math.floor((total % 3600) / 60);
+            const s = total % 60;
+            const sPad = s < 10 ? ('0' + s) : String(s);
+            if (h > 0) {
+                const mPad = m < 10 ? ('0' + m) : String(m);
+                return h + ':' + mPad + ':' + sPad;
+            }
+            return m + ':' + sPad;
+        }
+
+        function updateChillProgress() {
+            const seekEl = document.getElementById('frogChillSeek');
+            const curEl = document.getElementById('frogChillCurTime');
+            const durEl = document.getElementById('frogChillDurTime');
+            if (!seekEl || !curEl || !durEl) return;
+
+            let dur = 0;
+            let cur = 0;
+            if (ytReady && ytPlayer && typeof ytPlayer.getDuration === 'function') {
+                try { dur = Number(ytPlayer.getDuration()) || 0; } catch (e) { dur = 0; }
+                try { cur = typeof ytPlayer.getCurrentTime === 'function' ? (Number(ytPlayer.getCurrentTime()) || 0) : 0; } catch (e) { cur = 0; }
+            }
+
+            if (dur > 0) {
+                const maxSec = Math.floor(dur);
+                seekEl.disabled = false;
+                seekEl.max = String(maxSec);
+                durEl.textContent = formatChillTime(dur);
+                if (!chillIsSeeking) {
+                    const curSec = Math.max(0, Math.min(maxSec, Math.floor(cur)));
+                    seekEl.value = String(curSec);
+                    curEl.textContent = formatChillTime(curSec);
+                }
+            } else {
+                seekEl.disabled = true;
+                seekEl.value = '0';
+                curEl.textContent = chillPlaying ? 'LIVE' : '0:00';
+                durEl.textContent = '--:--';
+            }
+        }
+
+        function startChillProgressTimer() {
+            if (chillSeekTimer) return;
+            updateChillProgress();
+            chillSeekTimer = setInterval(() => {
+                if (chillOpen) updateChillProgress();
+            }, 500);
+        }
+
+        function stopChillProgressTimer() {
+            if (chillSeekTimer) {
+                clearInterval(chillSeekTimer);
+                chillSeekTimer = null;
+            }
+        }
 
         function setChillTitle(txt) {
             const clean = String(txt || '').trim() || 'Chill Playlist';
@@ -957,10 +1141,251 @@
             if (t2) t2.textContent = clean;
         }
 
+        function updatePlaylistItemElement(vid) {
+            const listEl = document.getElementById('frogChillPlaylistList');
+            const meta = chillTrackMeta[vid];
+            if (!listEl || !meta) return;
+            const row = listEl.querySelector(`.fcp-pl-item[data-vid="${vid}"]`);
+            if (!row) return;
+            const titleEl = row.querySelector('.fcp-pl-title');
+            const authorEl = row.querySelector('.fcp-pl-author');
+            if (titleEl && meta.title) titleEl.textContent = meta.title;
+            if (authorEl) authorEl.textContent = meta.author || '';
+        }
+
+        function renderChillPlaylist(scrollActiveIntoView) {
+            const listEl = document.getElementById('frogChillPlaylistList');
+            const countEl = document.getElementById('frogChillPlaylistCount');
+            if (!listEl || !countEl) return;
+
+            if (!chillPlaylistIds.length) {
+                renderedPlaylistSig = '';
+                countEl.textContent = ytReady ? 'Unavailable' : 'Loading...';
+                listEl.textContent = '';
+                const empty = document.createElement('div');
+                empty.className = 'fcp-pl-empty';
+                empty.textContent = ytReady ? 'Playlist unavailable — tap ↗ Pop-out' : 'Loading playlist...';
+                listEl.appendChild(empty);
+                return;
+            }
+
+            const visibleEntries = [];
+            chillPlaylistIds.forEach((vid, rawIdx) => {
+                const meta = chillTrackMeta[vid];
+                if (meta && !meta.unavailable && meta.title) {
+                    visibleEntries.push({ vid, rawIdx, meta });
+                }
+            });
+
+            const suffix = chillMetaQueueRunning ? '…' : '';
+            if (!visibleEntries.length) {
+                renderedPlaylistSig = '';
+                countEl.textContent = chillMetaQueueRunning ? 'Loading...' : '0 tracks';
+                listEl.textContent = '';
+                const empty = document.createElement('div');
+                empty.className = 'fcp-pl-empty';
+                empty.textContent = chillMetaQueueRunning ? 'Loading playable tracks...' : 'No playable tracks — tap ↗ Pop-out';
+                listEl.appendChild(empty);
+                return;
+            }
+
+            const activeDisplayIdx = visibleEntries.findIndex((entry) => entry.rawIdx === chillPlaylistIndex);
+            countEl.textContent = activeDisplayIdx >= 0
+                ? `${activeDisplayIdx + 1} / ${visibleEntries.length}${suffix}`
+                : `${visibleEntries.length} tracks${suffix}`;
+
+            const sig = visibleEntries.map((entry) => entry.rawIdx + ':' + entry.vid).join(',');
+            if (sig !== renderedPlaylistSig) {
+                renderedPlaylistSig = sig;
+                listEl.textContent = '';
+                const frag = document.createDocumentFragment();
+                visibleEntries.forEach((entry, displayIdx) => {
+                    const { vid, rawIdx, meta } = entry;
+                    const isActive = displayIdx === activeDisplayIdx;
+                    const item = document.createElement('button');
+                    item.type = 'button';
+                    item.className = 'fcp-pl-item' + (isActive ? ' active' : '');
+                    item.dataset.index = String(rawIdx);
+                    item.dataset.vid = vid;
+
+                    const idxEl = document.createElement('span');
+                    idxEl.className = 'fcp-pl-idx';
+                    idxEl.textContent = isActive ? '▶' : String(displayIdx + 1);
+
+                    const thumb = document.createElement('img');
+                    thumb.className = 'fcp-pl-thumb';
+                    thumb.src = `https://i.ytimg.com/vi/${vid}/default.jpg`;
+                    thumb.alt = '';
+                    thumb.loading = 'lazy';
+
+                    const metaEl = document.createElement('span');
+                    metaEl.className = 'fcp-pl-meta';
+
+                    const titleEl = document.createElement('span');
+                    titleEl.className = 'fcp-pl-title';
+                    titleEl.textContent = meta.title;
+
+                    const authorEl = document.createElement('span');
+                    authorEl.className = 'fcp-pl-author';
+                    authorEl.textContent = meta.author || '';
+
+                    metaEl.appendChild(titleEl);
+                    metaEl.appendChild(authorEl);
+                    item.appendChild(idxEl);
+                    item.appendChild(thumb);
+                    item.appendChild(metaEl);
+
+                    item.addEventListener('click', () => {
+                        chillPlaylistIndex = rawIdx;
+                        const latestMeta = chillTrackMeta[vid];
+                        if (latestMeta && latestMeta.title) setChillTitle(latestMeta.title);
+                        renderChillPlaylist(false);
+                        if (ytReady && ytPlayer && typeof ytPlayer.playVideoAt === 'function') {
+                            try { ytPlayer.playVideoAt(rawIdx); } catch (e) {}
+                        }
+                    });
+                    frag.appendChild(item);
+                });
+                listEl.appendChild(frag);
+            } else {
+                const items = listEl.querySelectorAll('.fcp-pl-item');
+                items.forEach((row, displayIdx) => {
+                    const active = displayIdx === activeDisplayIdx;
+                    row.classList.toggle('active', active);
+                    const idxEl = row.querySelector('.fcp-pl-idx');
+                    if (idxEl) idxEl.textContent = active ? '▶' : String(displayIdx + 1);
+                });
+            }
+
+            if (scrollActiveIntoView) {
+                const activeEl = listEl.querySelector('.fcp-pl-item.active');
+                if (activeEl && typeof activeEl.scrollIntoView === 'function') {
+                    activeEl.scrollIntoView({ block: 'nearest' });
+                }
+            }
+        }
+
+        async function fetchSingleTrackMeta(vid) {
+            const ytWatchUrl = 'https://www.youtube.com/watch?v=' + encodeURIComponent(vid);
+            const oembedUrl = 'https://www.youtube.com/oembed?url=' + encodeURIComponent(ytWatchUrl) + '&format=json';
+            let transientFailure = false;
+            try {
+                const res = await fetch(oembedUrl);
+                if (res.status === 400 || res.status === 401 || res.status === 403 || res.status === 404) {
+                    return { unavailable: true };
+                }
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && data.title) {
+                        return { title: String(data.title), author: String(data.author_name || ''), unavailable: false };
+                    }
+                    return { unavailable: true };
+                }
+                transientFailure = true;
+            } catch (e) {
+                transientFailure = true;
+            }
+
+            if (transientFailure) {
+                try {
+                    const res2 = await fetch('https://noembed.com/embed?url=' + encodeURIComponent(ytWatchUrl));
+                    if (res2.ok) {
+                        const data2 = await res2.json();
+                        if (data2 && data2.error) return { unavailable: true };
+                        if (data2 && data2.title) {
+                            return { title: String(data2.title), author: String(data2.author_name || ''), unavailable: false };
+                        }
+                    }
+                } catch (e) {}
+            }
+            return null;
+        }
+
+        async function hydrateChillPlaylistTitles() {
+            if (chillMetaQueueRunning || !chillPlaylistIds.length) return;
+            chillMetaQueueRunning = true;
+            renderChillPlaylist(false);
+            try {
+                while (chillPrefs.showPlaylist && chillOpen) {
+                    const ordered = [];
+                    const start = Math.max(0, chillPlaylistIndex);
+                    for (let i = start; i < chillPlaylistIds.length; i++) ordered.push(chillPlaylistIds[i]);
+                    for (let i = 0; i < start; i++) ordered.push(chillPlaylistIds[i]);
+
+                    const batch = ordered.filter((vid) => {
+                        const meta = chillTrackMeta[vid];
+                        return YT_ID_RE.test(vid) && !chillMetaFetching.has(vid) && !chillMetaSessionSkipped.has(vid) && !(meta && (meta.title || meta.unavailable));
+                    }).slice(0, 8);
+
+                    if (!batch.length) break;
+                    batch.forEach((vid) => chillMetaFetching.add(vid));
+
+                    let changed = false;
+                    await Promise.all(batch.map(async (vid) => {
+                        try {
+                            const info = await fetchSingleTrackMeta(vid);
+                            if (info && info.unavailable) {
+                                if (setTrackUnavailable(vid)) changed = true;
+                            } else if (info && info.title) {
+                                if (setTrackMeta(vid, info.title, info.author)) {
+                                    changed = true;
+                                    updatePlaylistItemElement(vid);
+                                }
+                            } else {
+                                chillMetaSessionSkipped.add(vid);
+                            }
+                        } finally {
+                            chillMetaFetching.delete(vid);
+                        }
+                    }));
+                    if (changed) {
+                        saveChillTrackMeta();
+                        renderChillPlaylist(false);
+                    }
+                }
+            } finally {
+                chillMetaQueueRunning = false;
+                renderChillPlaylist(false);
+            }
+        }
+
+        function refreshChillPlaylistFromPlayer(scrollActiveIntoView) {
+            if (ytReady && ytPlayer) {
+                try {
+                    const info = typeof ytPlayer.getVideoData === 'function' ? ytPlayer.getVideoData() : null;
+                    if (info && info.video_id && info.title) {
+                        if (setTrackMeta(info.video_id, info.title, info.author || '')) {
+                            saveChillTrackMeta();
+                            updatePlaylistItemElement(info.video_id);
+                        }
+                    }
+                } catch (e) {}
+
+                try {
+                    const rawList = typeof ytPlayer.getPlaylist === 'function' ? ytPlayer.getPlaylist() : null;
+                    if (Array.isArray(rawList) && rawList.length > 0) {
+                        chillPlaylistIds = rawList.filter((id) => YT_ID_RE.test(String(id || '')));
+                    }
+                } catch (e) {}
+
+                try {
+                    const idx = typeof ytPlayer.getPlaylistIndex === 'function' ? Number(ytPlayer.getPlaylistIndex()) : -1;
+                    chillPlaylistIndex = Number.isInteger(idx) && idx >= 0 && idx < chillPlaylistIds.length ? idx : -1;
+                } catch (e) {}
+            }
+
+            renderChillPlaylist(Boolean(scrollActiveIntoView));
+            if (chillPrefs.showPlaylist && chillOpen && chillPlaylistIds.length > 0) {
+                hydrateChillPlaylistTitles();
+            }
+        }
+
         function syncChillUI() {
             chillPlayerEl.classList.toggle('open', chillOpen);
+            chillPlayerEl.classList.toggle('is-playing', Boolean(chillOpen && chillPlaying));
             chillPlayerEl.classList.toggle('is-mini', Boolean(chillPrefs.minimized));
             chillPlayerEl.classList.toggle('show-video', Boolean(chillPrefs.showVideo));
+            chillPlayerEl.classList.toggle('show-playlist', Boolean(chillPrefs.showPlaylist));
 
             const dBtn = document.getElementById('frogDesktopMusicBtn');
             if (dBtn) {
@@ -983,6 +1408,8 @@
             if (pBtn1) pBtn1.textContent = pIcon;
             if (pBtn2) pBtn2.textContent = pIcon;
 
+            const lBtn = document.getElementById('frogChillListBtn');
+            if (lBtn) lBtn.classList.toggle('active', Boolean(chillPrefs.showPlaylist));
             const vBtn = document.getElementById('frogChillVideoBtn');
             if (vBtn) vBtn.classList.toggle('active', Boolean(chillPrefs.showVideo));
             const sBtn = document.getElementById('frogChillShuffleBtn');
@@ -1002,6 +1429,8 @@
                         list: CHILL_PLAYLIST_ID,
                         autoplay: 1,
                         controls: 0,
+                        iv_load_policy: 3,
+                        fs: 0,
                         modestbranding: 1,
                         rel: 0,
                         playsinline: 1,
@@ -1016,6 +1445,13 @@
                                 try { ev.target.setShuffle(true); } catch (e) {}
                             }
                             try { ev.target.playVideo(); } catch (e) {}
+                            updateChillProgress();
+                            refreshChillPlaylistFromPlayer(chillPrefs.showPlaylist);
+                            if (!chillPlaylistIds.length) {
+                                setTimeout(() => {
+                                    if (!chillPlaylistIds.length) refreshChillPlaylistFromPlayer(chillPrefs.showPlaylist);
+                                }, 900);
+                            }
                         },
                         onStateChange: (ev) => {
                             const YTState = window.YT && window.YT.PlayerState;
@@ -1030,9 +1466,25 @@
                                 const info = ev.target && typeof ev.target.getVideoData === 'function' ? ev.target.getVideoData() : null;
                                 if (info && info.title) setChillTitle(info.title);
                             } catch (e) {}
+                            updateChillProgress();
                             syncChillUI();
+                            refreshChillPlaylistFromPlayer(false);
                         },
                         onError: (ev) => {
+                            if (ev && (ev.data === 100 || ev.data === 101 || ev.data === 150)) {
+                                let badVid = '';
+                                try {
+                                    const info = ev.target && typeof ev.target.getVideoData === 'function' ? ev.target.getVideoData() : null;
+                                    if (info && info.video_id) badVid = info.video_id;
+                                } catch (e) {}
+                                if (!badVid && chillPlaylistIndex >= 0 && chillPlaylistIndex < chillPlaylistIds.length) {
+                                    badVid = chillPlaylistIds[chillPlaylistIndex];
+                                }
+                                if (badVid && setTrackUnavailable(badVid)) {
+                                    saveChillTrackMeta();
+                                    renderChillPlaylist(false);
+                                }
+                            }
                             consecutiveErrors += 1;
                             if (consecutiveErrors < 8 && ev.target && typeof ev.target.nextVideo === 'function') {
                                 setChillTitle('Skipping blocked track...');
@@ -1075,17 +1527,24 @@
 
         function openChillPlayer() {
             chillOpen = true;
+            chillMetaSessionSkipped.clear();
             setMobileOpen(false);
             syncChillUI();
             ensureYouTubeApiAndPlayer();
+            startChillProgressTimer();
             if (ytReady && ytPlayer && typeof ytPlayer.playVideo === 'function') {
                 try { ytPlayer.playVideo(); } catch (e) {}
+            }
+            if (ytReady && chillPrefs.showPlaylist) {
+                refreshChillPlaylistFromPlayer(true);
             }
         }
 
         function closeChillPlayer() {
             chillOpen = false;
             chillPlaying = false;
+            chillIsSeeking = false;
+            stopChillProgressTimer();
             if (ytReady && ytPlayer) {
                 try {
                     if (typeof ytPlayer.stopVideo === 'function') ytPlayer.stopVideo();
@@ -1220,7 +1679,28 @@
                 try { ytPlayer.setShuffle(chillPrefs.shuffle); } catch (e) {}
             }
             syncChillUI();
+            setTimeout(() => refreshChillPlaylistFromPlayer(false), 150);
         });
+        const chillSeekEl = document.getElementById('frogChillSeek');
+        if (chillSeekEl) {
+            const beginSeek = () => { chillIsSeeking = true; };
+            const endSeekSoon = () => { setTimeout(() => { chillIsSeeking = false; }, 0); };
+            ['pointerdown', 'mousedown', 'touchstart'].forEach(evt => chillSeekEl.addEventListener(evt, beginSeek));
+            ['pointerup', 'mouseup', 'touchend', 'blur'].forEach(evt => chillSeekEl.addEventListener(evt, endSeekSoon));
+            chillSeekEl.addEventListener('input', (e) => {
+                chillIsSeeking = true;
+                const curEl = document.getElementById('frogChillCurTime');
+                if (curEl) curEl.textContent = formatChillTime(e.target.value);
+            });
+            chillSeekEl.addEventListener('change', (e) => {
+                const sec = Number(e.target.value) || 0;
+                if (ytReady && ytPlayer && typeof ytPlayer.seekTo === 'function') {
+                    try { ytPlayer.seekTo(sec, true); } catch (err) {}
+                }
+                chillIsSeeking = false;
+                updateChillProgress();
+            });
+        }
         document.getElementById('frogChillVol').addEventListener('input', (e) => {
             chillPrefs.volume = Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0));
             saveChillPrefs();
@@ -1228,11 +1708,40 @@
                 try { ytPlayer.setVolume(chillPrefs.volume); } catch (err) {}
             }
         });
+        const chillTitleEl = document.getElementById('frogChillTitle');
+        if (chillTitleEl) {
+            const toggleTitleExpand = () => {
+                const expanded = chillTitleEl.classList.toggle('is-expanded');
+                chillTitleEl.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+                chillTitleEl.title = expanded ? 'Click to collapse title' : 'Click to show full title';
+            };
+            chillTitleEl.addEventListener('click', toggleTitleExpand);
+            chillTitleEl.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    toggleTitleExpand();
+                }
+            });
+        }
+        document.getElementById('frogChillListBtn').addEventListener('click', () => {
+            chillPrefs.showPlaylist = !chillPrefs.showPlaylist;
+            saveChillPrefs();
+            syncChillUI();
+            if (chillPrefs.showPlaylist) {
+                refreshChillPlaylistFromPlayer(true);
+            }
+        });
         document.getElementById('frogChillVideoBtn').addEventListener('click', () => {
             chillPrefs.showVideo = !chillPrefs.showVideo;
             saveChillPrefs();
             syncChillUI();
         });
+        const chillVideoWrapEl = document.getElementById('frogChillVideoWrap');
+        if (chillVideoWrapEl) {
+            chillVideoWrapEl.addEventListener('click', () => {
+                if (chillOpen && chillPlaying) toggleChillPlayPause();
+            });
+        }
         document.getElementById('frogChillMinBtn').addEventListener('click', () => {
             chillPrefs.minimized = true;
             saveChillPrefs();
