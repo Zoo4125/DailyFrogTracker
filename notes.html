@@ -413,28 +413,162 @@
         .note-check-item {
             display: flex;
             align-items: flex-start;
-            gap: 9px;
-            margin: 5px 0;
-            padding: 3px 4px;
-            border-radius: 6px;
+            gap: 8px;
+            margin: 4px 0;
+            padding: 5px 6px;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            transition: background 0.14s, border-color 0.14s, opacity 0.14s;
         }
-        .note-check-item:hover { background: rgba(255, 255, 255, 0.03); }
+        .note-check-item:hover { background: rgba(255, 255, 255, 0.035); }
+        .note-check-item[data-indent="1"] { margin-left: 22px; }
+        .note-check-item[data-indent="2"] { margin-left: 44px; }
+        .note-check-item[data-indent="3"] { margin-left: 66px; }
+        .note-check-item.dragging {
+            opacity: 0.3;
+            border-color: var(--primary);
+            background: rgba(59, 130, 246, 0.08);
+        }
+        .note-check-drag {
+            cursor: grab;
+            color: #52525b;
+            font-size: 0.78rem;
+            padding: 2px;
+            margin-top: 2px;
+            opacity: 0.35;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+            line-height: 1;
+            flex-shrink: 0;
+            transition: opacity 0.14s, color 0.14s;
+        }
+        .note-check-item:hover .note-check-drag { opacity: 0.85; color: #a1a1aa; }
+        .note-check-drag:hover { opacity: 1 !important; color: #fff !important; }
+        .note-check-drag:active { cursor: grabbing; }
         .note-cb {
-            width: 17px;
-            height: 17px;
-            margin-top: 4px;
-            accent-color: var(--success);
+            appearance: none;
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            margin: 4px 0 0 0;
+            border: 2px solid #52525b;
+            border-radius: 5px;
+            background: #18181b;
             cursor: pointer;
             flex-shrink: 0;
+            display: inline-grid;
+            place-items: center;
+            transition: 0.15s;
+        }
+        .note-cb:hover { border-color: var(--primary); }
+        .note-cb:checked {
+            background: var(--success);
+            border-color: var(--success);
+        }
+        .note-cb:checked::after {
+            content: '✓';
+            font-size: 12px;
+            font-weight: 900;
+            color: #052e16;
+            line-height: 1;
         }
         .note-check-text {
             flex: 1;
-            min-width: 20px;
+            min-width: 24px;
+            min-height: 1.65em;
             outline: none;
+            word-break: break-word;
         }
         .note-check-item[data-checked="true"] .note-check-text {
             text-decoration: line-through;
             color: #71717a;
+        }
+        .note-check-del {
+            color: #71717a;
+            cursor: pointer;
+            font-size: 0.76rem;
+            padding: 2px 5px;
+            border-radius: 5px;
+            opacity: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            flex-shrink: 0;
+            line-height: 1.2;
+            transition: opacity 0.14s, color 0.14s, background 0.14s;
+        }
+        .note-check-item:hover .note-check-del { opacity: 0.75; }
+        .note-check-del:hover { opacity: 1 !important; color: #f87171; background: rgba(239, 68, 68, 0.12); }
+
+        .checklist-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            background: #111114;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 7px 10px;
+        }
+        .cl-progress-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1 1 150px;
+            min-width: 0;
+        }
+        .cl-progress-text {
+            font-size: 0.72rem;
+            font-family: monospace;
+            font-weight: 800;
+            color: #a1a1aa;
+            white-space: nowrap;
+        }
+        .cl-progress-text.all-done { color: var(--success); }
+        .cl-bar-track {
+            flex: 1;
+            min-width: 60px;
+            height: 6px;
+            background: #27272a;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .cl-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--success);
+            border-radius: 999px;
+            transition: width 0.2s ease;
+        }
+        .cl-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .cl-mini-btn {
+            background: #18181b;
+            border: 1px solid #3f3f46;
+            color: #d4d4d8;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.14s;
+            white-space: nowrap;
+        }
+        .cl-mini-btn:hover { border-color: var(--primary); color: #fff; background: #222228; }
+        .cl-mini-btn.danger:hover { border-color: var(--danger); color: #fca5a5; }
+        .note-cl-badge {
+            color: #4ade80;
+            font-family: monospace;
+            font-weight: 700;
+            font-size: 0.66rem;
+        }
+        @media (max-width: 768px) {
+            .note-check-del, .note-check-drag { opacity: 0.7; }
         }
 
         .editor-footer {
@@ -557,17 +691,35 @@
                 </div>
 
                 <div class="editor-toolbar" role="toolbar" aria-label="Formatting toolbar">
-                    <button type="button" class="fmt-btn" onclick="execFmt('bold')" title="Bold"><b>B</b></button>
-                    <button type="button" class="fmt-btn" onclick="execFmt('italic')" title="Italic"><i>I</i></button>
-                    <button type="button" class="fmt-btn" onclick="execFmt('underline')" title="Underline"><u>U</u></button>
-                    <button type="button" class="fmt-btn" onclick="toggleHeading()" title="Heading">H</button>
+                    <button type="button" class="fmt-btn" onmousedown="event.preventDefault()" onclick="execFmt('bold')" title="Bold"><b>B</b></button>
+                    <button type="button" class="fmt-btn" onmousedown="event.preventDefault()" onclick="execFmt('italic')" title="Italic"><i>I</i></button>
+                    <button type="button" class="fmt-btn" onmousedown="event.preventDefault()" onclick="execFmt('underline')" title="Underline"><u>U</u></button>
+                    <button type="button" class="fmt-btn" onmousedown="event.preventDefault()" onclick="toggleHeading()" title="Heading">H</button>
                     <div class="toolbar-sep"></div>
-                    <button type="button" class="fmt-btn" onclick="execFmt('insertUnorderedList')" title="Bullet List">• List</button>
-                    <button type="button" class="fmt-btn" onclick="execFmt('insertOrderedList')" title="Numbered List">1. List</button>
-                    <button type="button" class="fmt-btn" onclick="insertChecklistItem()" title="Insert Checklist Item">☑ Check</button>
+                    <button type="button" class="fmt-btn" onmousedown="event.preventDefault()" onclick="execFmt('justifyLeft')" title="Align Left" aria-label="Align Left"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="1" y1="3" x2="13" y2="3"/><line x1="1" y1="7" x2="9" y2="7"/><line x1="1" y1="11" x2="11" y2="11"/></svg></button>
+                    <button type="button" class="fmt-btn" onmousedown="event.preventDefault()" onclick="execFmt('justifyCenter')" title="Align Center" aria-label="Align Center"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="1" y1="3" x2="13" y2="3"/><line x1="3" y1="7" x2="11" y2="7"/><line x1="2" y1="11" x2="12" y2="11"/></svg></button>
+                    <button type="button" class="fmt-btn" onmousedown="event.preventDefault()" onclick="execFmt('justifyRight')" title="Align Right" aria-label="Align Right"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="1" y1="3" x2="13" y2="3"/><line x1="5" y1="7" x2="13" y2="7"/><line x1="3" y1="11" x2="13" y2="11"/></svg></button>
                     <div class="toolbar-sep"></div>
-                    <button type="button" class="fmt-btn" onclick="insertTimestamp()" title="Insert Timestamp">⏱️ Time</button>
-                    <button type="button" class="fmt-btn" onclick="execFmt('removeFormat')" title="Clear Formatting">Tx</button>
+                    <button type="button" class="fmt-btn" onmousedown="event.preventDefault()" onclick="execFmt('insertUnorderedList')" title="Bullet List">• List</button>
+                    <button type="button" class="fmt-btn" onmousedown="event.preventDefault()" onclick="execFmt('insertOrderedList')" title="Numbered List">1. List</button>
+                    <button type="button" class="fmt-btn" onmousedown="event.preventDefault()" onclick="insertChecklistItem()" title="Toggle or Insert Checklist Item">☑ Check</button>
+                    <button type="button" id="clOutdentBtn" class="fmt-btn" onmousedown="event.preventDefault()" onclick="adjustActiveChecklistIndent(-1)" title="Outdent checklist sub-row (Shift+Tab)" aria-label="Outdent checklist sub-row">⇤</button>
+                    <button type="button" id="clIndentBtn" class="fmt-btn" onmousedown="event.preventDefault()" onclick="adjustActiveChecklistIndent(1)" title="Indent checklist sub-row (Tab)" aria-label="Indent checklist sub-row">⇥</button>
+                    <div class="toolbar-sep"></div>
+                    <button type="button" class="fmt-btn" onmousedown="event.preventDefault()" onclick="insertTimestamp()" title="Insert Timestamp">⏱️ Time</button>
+                    <button type="button" class="fmt-btn" onmousedown="event.preventDefault()" onclick="execFmt('removeFormat')" title="Clear Formatting">Tx</button>
+                </div>
+
+                <div id="checklistBar" class="checklist-bar" style="display:none;">
+                    <div class="cl-progress-wrap">
+                        <span id="clProgressText" class="cl-progress-text">☑ 0 / 0</span>
+                        <div class="cl-bar-track"><div id="clBarFill" class="cl-bar-fill"></div></div>
+                    </div>
+                    <div class="cl-actions">
+                        <button type="button" class="cl-mini-btn" onclick="sortCheckedToBottom()" title="Move completed items to bottom">↓ Sort Done</button>
+                        <button type="button" class="cl-mini-btn" onclick="uncheckAllChecklist()" title="Reset all checkboxes">↺ Uncheck All</button>
+                        <button type="button" class="cl-mini-btn danger" onclick="clearCheckedItems()" title="Delete checked items">✕ Clear Done</button>
+                    </div>
                 </div>
 
                 <div id="noteEditor" class="editor-body" contenteditable="true" data-placeholder="Start writing your note..."></div>
@@ -593,6 +745,7 @@
     let saveTimer = null;
     let deleteConfirmTimer = null;
     let isDirty = false;
+    let lastFocusedCheckRow = null;
 
     function showToast(msg, duration = 2400) {
         const toast = document.getElementById('toast');
@@ -616,7 +769,22 @@
         const spaced = sanitizeNoteHtml(html || '').replace(/<\/?(div|p|li|h[1-6]|br)\b[^>]*>/gi, ' ');
         const tmp = document.createElement('div');
         tmp.innerHTML = spaced;
+        tmp.querySelectorAll('.note-check-drag, .note-check-del').forEach(el => el.remove());
         return (tmp.textContent || tmp.innerText || '').replace(/\s+/g, ' ').trim();
+    }
+
+    function getChecklistCountsFromHtml(html) {
+        const tpl = document.createElement('template');
+        tpl.innerHTML = sanitizeNoteHtml(html || '');
+        const rows = tpl.content.querySelectorAll('.note-check-item');
+        let done = 0;
+        rows.forEach(row => {
+            const cb = row.querySelector('input[type="checkbox"]');
+            if ((cb && cb.hasAttribute('checked')) || row.getAttribute('data-checked') === 'true') {
+                done += 1;
+            }
+        });
+        return { done, total: rows.length };
     }
 
     function sanitizeNoteHtml(rawHtml) {
@@ -647,6 +815,10 @@
                         }
                         node.setAttribute('contenteditable', 'false');
                         node.classList.add('note-cb');
+                    } else if (node.classList && node.classList.contains('note-check-item')) {
+                        node.setAttribute('contenteditable', 'false');
+                    } else if (node.classList && node.classList.contains('note-check-text')) {
+                        node.setAttribute('contenteditable', 'true');
                     }
                     cleanNode(node);
                 }
@@ -660,14 +832,101 @@
         if (!editor) return;
         editor.querySelectorAll('.note-check-item').forEach(row => {
             const cb = row.querySelector('input[type="checkbox"]');
-            if (!cb) return;
-            if (cb.checked) {
-                cb.setAttribute('checked', 'checked');
-                row.setAttribute('data-checked', 'true');
-            } else {
-                cb.removeAttribute('checked');
-                row.setAttribute('data-checked', 'false');
+            if (cb) {
+                if (cb.checked) {
+                    cb.setAttribute('checked', 'checked');
+                    row.setAttribute('data-checked', 'true');
+                } else {
+                    cb.removeAttribute('checked');
+                    row.setAttribute('data-checked', 'false');
+                }
             }
+            const rawIndent = parseInt(row.getAttribute('data-indent') || '0', 10);
+            const indent = Number.isFinite(rawIndent) ? Math.max(0, Math.min(3, rawIndent)) : 0;
+            row.setAttribute('data-indent', String(indent));
+        });
+    }
+
+    function upgradeChecklistRows(editor) {
+        if (!editor) return;
+        editor.querySelectorAll('.note-check-item').forEach(row => {
+            row.setAttribute('contenteditable', 'false');
+            const rawIndent = parseInt(row.getAttribute('data-indent') || '0', 10);
+            const indent = Number.isFinite(rawIndent) ? Math.max(0, Math.min(3, rawIndent)) : 0;
+            row.setAttribute('data-indent', String(indent));
+
+            let dragEl = row.querySelector('.note-check-drag');
+            if (!dragEl) {
+                dragEl = document.createElement('span');
+                dragEl.className = 'note-check-drag';
+                dragEl.textContent = '⋮⋮';
+                dragEl.title = 'Drag to reorder';
+            }
+            dragEl.setAttribute('contenteditable', 'false');
+            dragEl.setAttribute('draggable', 'true');
+
+            let cb = row.querySelector('input[type="checkbox"]');
+            if (!cb) {
+                cb = document.createElement('input');
+                cb.type = 'checkbox';
+            }
+            cb.className = 'note-cb';
+            cb.setAttribute('contenteditable', 'false');
+            const isChecked = cb.hasAttribute('checked') || row.getAttribute('data-checked') === 'true';
+            cb.checked = isChecked;
+            if (isChecked) cb.setAttribute('checked', 'checked');
+            else cb.removeAttribute('checked');
+            row.setAttribute('data-checked', isChecked ? 'true' : 'false');
+
+            const textEls = Array.from(row.querySelectorAll('.note-check-text'));
+            let textEl = textEls[0] || null;
+            if (!textEl) {
+                textEl = document.createElement('div');
+                textEl.className = 'note-check-text';
+            } else if (textEl.tagName !== 'DIV') {
+                const divText = document.createElement('div');
+                divText.className = 'note-check-text';
+                while (textEl.firstChild) divText.appendChild(textEl.firstChild);
+                textEl.replaceWith(divText);
+                textEl = divText;
+            }
+            for (let i = 1; i < textEls.length; i++) {
+                while (textEls[i].firstChild) textEl.appendChild(textEls[i].firstChild);
+                textEls[i].remove();
+            }
+            textEl.setAttribute('contenteditable', 'true');
+
+            let delEl = row.querySelector('.note-check-del');
+            if (!delEl) {
+                delEl = document.createElement('span');
+                delEl.className = 'note-check-del';
+                delEl.textContent = '✕';
+                delEl.title = 'Remove item';
+            }
+            delEl.setAttribute('contenteditable', 'false');
+            delEl.setAttribute('role', 'button');
+
+            Array.from(row.childNodes).forEach(node => {
+                if (node !== dragEl && node !== cb && node !== textEl && node !== delEl) {
+                    textEl.appendChild(node);
+                }
+            });
+            while (textEl.firstChild && textEl.firstChild.nodeType === Node.ELEMENT_NODE && textEl.firstChild.tagName === 'BR') {
+                textEl.firstChild.remove();
+            }
+            Array.from(textEl.children).forEach(ch => {
+                if (ch.tagName === 'DIV' && !(ch.textContent || '').trim() && !ch.querySelector('input')) {
+                    ch.remove();
+                } else if (ch.tagName === 'DIV' && textEl.children.length === 1 && !textEl.childNodes[0].nodeValue) {
+                    while (ch.firstChild) textEl.insertBefore(ch.firstChild, ch);
+                    ch.remove();
+                }
+            });
+
+            row.insertBefore(dragEl, row.firstChild);
+            if (dragEl.nextSibling !== cb) row.insertBefore(cb, dragEl.nextSibling);
+            if (cb.nextSibling !== textEl) row.insertBefore(textEl, cb.nextSibling);
+            if (textEl.nextSibling !== delEl) row.appendChild(delEl);
         });
     }
 
@@ -890,11 +1149,18 @@
             const catTag = document.createElement('span');
             catTag.className = 'note-cat-tag';
             catTag.textContent = n.category || 'General';
+            meta.appendChild(catTag);
+
+            const clCounts = getChecklistCountsFromHtml(n.content || '');
+            if (clCounts.total > 0) {
+                const clBadge = document.createElement('span');
+                clBadge.className = 'note-cl-badge';
+                clBadge.textContent = `☑ ${clCounts.done}/${clCounts.total}`;
+                meta.appendChild(clBadge);
+            }
 
             const dateTag = document.createElement('span');
             dateTag.textContent = formatShortDate(n.updatedAt);
-
-            meta.appendChild(catTag);
             meta.appendChild(dateTag);
 
             btn.appendChild(top);
@@ -933,13 +1199,43 @@
         sel.value = currentCat || 'General';
     }
 
+    function updateChecklistBar() {
+        const bar = document.getElementById('checklistBar');
+        const txt = document.getElementById('clProgressText');
+        const fill = document.getElementById('clBarFill');
+        const editor = document.getElementById('noteEditor');
+        if (!bar || !txt || !fill || !editor) return;
+
+        const rows = editor.querySelectorAll('.note-check-item');
+        const total = rows.length;
+        if (total === 0) {
+            bar.style.display = 'none';
+            return;
+        }
+        let done = 0;
+        rows.forEach(row => {
+            const cb = row.querySelector('.note-cb');
+            if ((cb && cb.checked) || row.getAttribute('data-checked') === 'true') done += 1;
+        });
+        const pct = Math.round((done / total) * 100);
+        bar.style.display = 'flex';
+        txt.textContent = `☑ ${done} / ${total}`;
+        txt.classList.toggle('all-done', done === total);
+        fill.style.width = pct + '%';
+    }
+
     function updateEditorFooterStats() {
         const statsEl = document.getElementById('noteStatsText');
         const datesEl = document.getElementById('noteDatesText');
         const editor = document.getElementById('noteEditor');
         const note = getActiveNote();
         if (statsEl && editor) {
-            const text = (editor.innerText || editor.textContent || '').trim();
+            const clone = editor.cloneNode(true);
+            clone.querySelectorAll('.note-check-drag, .note-check-del').forEach(el => el.remove());
+            clone.querySelectorAll('div, p, li, h1, h2, h3, br').forEach(el => {
+                if (el.tagName === 'BR') el.replaceWith(' ');
+            });
+            const text = (clone.innerText || clone.textContent || '').replace(/\s+/g, ' ').trim();
             const words = text ? text.split(/\s+/).filter(Boolean).length : 0;
             const chars = text.length;
             statsEl.textContent = `${words} word${words === 1 ? '' : 's'} · ${chars} char${chars === 1 ? '' : 's'}`;
@@ -947,9 +1243,11 @@
         if (datesEl && note) {
             datesEl.textContent = `Updated ${formatDateTime(note.updatedAt)}`;
         }
+        updateChecklistBar();
     }
 
     function renderEditor() {
+        lastFocusedCheckRow = null;
         const emptyEl = document.getElementById('editorEmpty');
         const activeEl = document.getElementById('editorActive');
         const titleInput = document.getElementById('noteTitleInput');
@@ -980,14 +1278,7 @@
         }
 
         editor.innerHTML = sanitizeNoteHtml(note.content || '');
-        editor.querySelectorAll('.note-check-item').forEach(row => {
-            const cb = row.querySelector('input[type="checkbox"]');
-            if (cb) {
-                const isChecked = cb.hasAttribute('checked') || row.getAttribute('data-checked') === 'true';
-                cb.checked = isChecked;
-                row.setAttribute('data-checked', isChecked ? 'true' : 'false');
-            }
-        });
+        upgradeChecklistRows(editor);
         updateSaveBadge(false);
         updateEditorFooterStats();
     }
@@ -1136,7 +1427,10 @@
     function execFmt(cmd, val = null) {
         const editor = document.getElementById('noteEditor');
         if (!editor) return;
-        editor.focus();
+        const sel = window.getSelection();
+        if (!sel || !sel.rangeCount || !editor.contains(sel.anchorNode)) {
+            editor.focus();
+        }
         document.execCommand(cmd, false, val);
         scheduleAutosave();
     }
@@ -1150,54 +1444,174 @@
         scheduleAutosave();
     }
 
-    function buildChecklistNode(text = '') {
+    function buildChecklistNode(text = '', checked = false, indent = 0) {
+        const safeIndent = Math.max(0, Math.min(3, parseInt(indent, 10) || 0));
         const row = document.createElement('div');
         row.className = 'note-check-item';
-        row.setAttribute('data-checked', 'false');
+        row.setAttribute('contenteditable', 'false');
+        row.setAttribute('data-checked', checked ? 'true' : 'false');
+        row.setAttribute('data-indent', String(safeIndent));
+
+        const drag = document.createElement('span');
+        drag.className = 'note-check-drag';
+        drag.textContent = '⋮⋮';
+        drag.title = 'Drag to reorder';
+        drag.setAttribute('contenteditable', 'false');
+        drag.setAttribute('draggable', 'true');
 
         const cb = document.createElement('input');
         cb.type = 'checkbox';
         cb.className = 'note-cb';
         cb.setAttribute('contenteditable', 'false');
+        cb.checked = Boolean(checked);
+        if (checked) cb.setAttribute('checked', 'checked');
 
-        const span = document.createElement('span');
-        span.className = 'note-check-text';
-        if (text) span.textContent = text;
-        else span.appendChild(document.createElement('br'));
+        const textBox = document.createElement('div');
+        textBox.className = 'note-check-text';
+        textBox.setAttribute('contenteditable', 'true');
+        if (text) textBox.textContent = text;
 
+        const del = document.createElement('span');
+        del.className = 'note-check-del';
+        del.textContent = '✕';
+        del.title = 'Remove item';
+        del.setAttribute('contenteditable', 'false');
+        del.setAttribute('role', 'button');
+
+        row.appendChild(drag);
         row.appendChild(cb);
-        row.appendChild(span);
+        row.appendChild(textBox);
+        row.appendChild(del);
         return row;
     }
 
-    function placeCaretInside(el) {
+    function placeCaretInside(el, atStart = false) {
+        if (!el) return;
+        const editor = document.getElementById('noteEditor');
+        if (el.getAttribute && el.getAttribute('contenteditable') === 'true') {
+            el.focus();
+        } else if (editor) {
+            editor.focus();
+        }
         const range = document.createRange();
         const sel = window.getSelection();
-        range.selectNodeContents(el);
-        range.collapse(false);
+        if (!el.childNodes.length || (el.childNodes.length === 1 && el.firstChild && el.firstChild.tagName === 'BR')) {
+            range.setStart(el, 0);
+            range.collapse(true);
+        } else {
+            range.selectNodeContents(el);
+            range.collapse(Boolean(atStart));
+        }
         sel.removeAllRanges();
         sel.addRange(range);
+    }
+
+    function setChecklistRowIndent(row, nextIndent) {
+        if (!row) return;
+        const clamped = Math.max(0, Math.min(3, nextIndent));
+        row.setAttribute('data-indent', String(clamped));
+    }
+
+    function adjustActiveChecklistIndent(delta) {
+        const editor = document.getElementById('noteEditor');
+        if (!editor) return;
+        let targetRow = null;
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode)) {
+            const anchorEl = sel.anchorNode.nodeType === Node.TEXT_NODE ? sel.anchorNode.parentElement : sel.anchorNode;
+            if (anchorEl && anchorEl.closest) targetRow = anchorEl.closest('.note-check-item');
+        }
+        if (!targetRow && lastFocusedCheckRow && editor.contains(lastFocusedCheckRow)) {
+            targetRow = lastFocusedCheckRow;
+        }
+        if (!targetRow) {
+            const allRows = editor.querySelectorAll('.note-check-item');
+            if (allRows.length > 0) targetRow = allRows[allRows.length - 1];
+        }
+        if (!targetRow) {
+            showToast('Select a checklist item first');
+            return;
+        }
+        const curIndent = parseInt(targetRow.getAttribute('data-indent') || '0', 10) || 0;
+        const nextIndent = Math.max(0, Math.min(3, curIndent + delta));
+        if (nextIndent !== curIndent) {
+            setChecklistRowIndent(targetRow, nextIndent);
+            scheduleAutosave();
+            flushPendingSave();
+        }
+        lastFocusedCheckRow = targetRow;
+        const textBox = targetRow.querySelector('.note-check-text');
+        if (textBox) {
+            const activeInsideRow = sel && sel.rangeCount > 0 && textBox.contains(sel.anchorNode);
+            if (!activeInsideRow) {
+                placeCaretInside(textBox);
+            } else {
+                textBox.focus();
+            }
+        }
+    }
+
+    function getCaretBlockInEditor(editor, anchorNode) {
+        let cur = anchorNode && anchorNode.nodeType === Node.TEXT_NODE ? anchorNode.parentNode : anchorNode;
+        while (cur && cur.parentNode && cur.parentNode !== editor) {
+            cur = cur.parentNode;
+        }
+        return (cur && cur.parentNode === editor) ? cur : null;
     }
 
     function insertChecklistItem() {
         const editor = document.getElementById('noteEditor');
         if (!editor) return;
         editor.focus();
-        const row = buildChecklistNode();
         const sel = window.getSelection();
         if (sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode)) {
+            const anchorEl = sel.anchorNode.nodeType === Node.TEXT_NODE ? sel.anchorNode.parentElement : sel.anchorNode;
+            const currentItem = anchorEl && anchorEl.closest ? anchorEl.closest('.note-check-item') : null;
+            if (currentItem) {
+                const plain = document.createElement('div');
+                const textEl = currentItem.querySelector('.note-check-text');
+                plain.innerHTML = textEl ? textEl.innerHTML : '<br>';
+                currentItem.replaceWith(plain);
+                placeCaretInside(plain);
+                scheduleAutosave();
+                return;
+            }
+
+            const directBlock = getCaretBlockInEditor(editor, sel.anchorNode);
+            if (directBlock && directBlock.nodeType === Node.ELEMENT_NODE && !directBlock.classList.contains('note-check-item') && ['DIV', 'P'].includes(directBlock.tagName)) {
+                const txt = (directBlock.textContent || '').trim();
+                const row = buildChecklistNode();
+                if (txt) {
+                    const textSpan = row.querySelector('.note-check-text');
+                    textSpan.textContent = '';
+                    while (directBlock.firstChild) textSpan.appendChild(directBlock.firstChild);
+                }
+                directBlock.replaceWith(row);
+                placeCaretInside(row.querySelector('.note-check-text'));
+                scheduleAutosave();
+                return;
+            }
+
+            if (sel.anchorNode.nodeType === Node.TEXT_NODE && sel.anchorNode.parentNode === editor) {
+                const textNode = sel.anchorNode;
+                const row = buildChecklistNode(textNode.textContent || '');
+                textNode.replaceWith(row);
+                placeCaretInside(row.querySelector('.note-check-text'));
+                scheduleAutosave();
+                return;
+            }
+
+            const row = buildChecklistNode();
             const range = sel.getRangeAt(0);
             range.collapse(false);
-            let anchorEl = sel.anchorNode.nodeType === Node.TEXT_NODE ? sel.anchorNode.parentElement : sel.anchorNode;
-            const currentItem = anchorEl && anchorEl.closest ? anchorEl.closest('.note-check-item') : null;
-            if (currentItem && currentItem.parentNode) {
-                currentItem.parentNode.insertBefore(row, currentItem.nextSibling);
-            } else {
-                range.insertNode(row);
-            }
-        } else {
-            editor.appendChild(row);
+            range.insertNode(row);
+            placeCaretInside(row.querySelector('.note-check-text'));
+            scheduleAutosave();
+            return;
         }
+
+        const row = buildChecklistNode();
+        editor.appendChild(row);
         placeCaretInside(row.querySelector('.note-check-text'));
         scheduleAutosave();
     }
@@ -1207,15 +1621,161 @@
         if (!editor) return;
         editor.focus();
         const now = new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount > 0) {
+            const anchorEl = sel.anchorNode.nodeType === Node.TEXT_NODE ? sel.anchorNode.parentElement : sel.anchorNode;
+            const checkRow = anchorEl && anchorEl.closest ? anchorEl.closest('.note-check-item') : null;
+            if (checkRow && (!anchorEl.closest || !anchorEl.closest('.note-check-text'))) {
+                placeCaretInside(checkRow.querySelector('.note-check-text'));
+            }
+        }
         document.execCommand('insertHTML', false, `<span style="color:#60a5fa; font-weight:700;">[${escapeHtml(now)}]</span>&nbsp;`);
         scheduleAutosave();
+    }
+
+    function sortCheckedToBottom() {
+        const editor = document.getElementById('noteEditor');
+        if (!editor) return;
+        const children = Array.from(editor.childNodes);
+        let i = 0;
+        let moved = false;
+        while (i < children.length) {
+            const node = children[i];
+            if (node.nodeType === Node.ELEMENT_NODE && node.classList.contains('note-check-item')) {
+                const run = [];
+                while (i < children.length && children[i].nodeType === Node.ELEMENT_NODE && children[i].classList.contains('note-check-item')) {
+                    run.push(children[i]);
+                    i += 1;
+                }
+                const unchecked = run.filter(r => r.getAttribute('data-checked') !== 'true');
+                const checked = run.filter(r => r.getAttribute('data-checked') === 'true');
+                if (checked.length > 0 && unchecked.length > 0) {
+                    const anchor = run[run.length - 1].nextSibling;
+                    [...unchecked, ...checked].forEach(r => editor.insertBefore(r, anchor));
+                    moved = true;
+                }
+            } else {
+                i += 1;
+            }
+        }
+        if (moved) {
+            scheduleAutosave();
+            flushPendingSave();
+            showToast('Completed items moved to bottom');
+        }
+    }
+
+    function uncheckAllChecklist() {
+        const editor = document.getElementById('noteEditor');
+        if (!editor) return;
+        const rows = editor.querySelectorAll('.note-check-item');
+        if (!rows.length) return;
+        let changed = false;
+        rows.forEach(row => {
+            const cb = row.querySelector('.note-cb');
+            if (cb && cb.checked) {
+                cb.checked = false;
+                cb.removeAttribute('checked');
+                changed = true;
+            }
+            if (row.getAttribute('data-checked') === 'true') {
+                row.setAttribute('data-checked', 'false');
+                changed = true;
+            }
+        });
+        if (changed) {
+            scheduleAutosave();
+            flushPendingSave();
+            showToast('All checklist items unchecked');
+        }
+    }
+
+    function clearCheckedItems() {
+        const editor = document.getElementById('noteEditor');
+        if (!editor) return;
+        const doneRows = Array.from(editor.querySelectorAll('.note-check-item[data-checked="true"]'));
+        if (!doneRows.length) return;
+        doneRows.forEach(r => r.remove());
+        scheduleAutosave();
+        flushPendingSave();
+        showToast(`Cleared ${doneRows.length} completed item${doneRows.length === 1 ? '' : 's'}`);
+    }
+
+    function getCheckDragAfterElement(container, draggingRow, clientY) {
+        const rows = Array.from(container.querySelectorAll('.note-check-item')).filter(r => r !== draggingRow);
+        let closestOffset = Number.NEGATIVE_INFINITY;
+        let closestEl = null;
+        rows.forEach(child => {
+            const box = child.getBoundingClientRect();
+            const offset = clientY - (box.top + box.height / 2);
+            if (offset < 0 && offset > closestOffset) {
+                closestOffset = offset;
+                closestEl = child;
+            }
+        });
+        return closestEl;
+    }
+
+    function tryConvertMarkdownChecklist(editor) {
+        const sel = window.getSelection();
+        if (!sel || !sel.rangeCount || !sel.isCollapsed || !editor.contains(sel.anchorNode)) return false;
+        const anchorEl = sel.anchorNode.nodeType === Node.TEXT_NODE ? sel.anchorNode.parentElement : sel.anchorNode;
+        if (anchorEl && anchorEl.closest && anchorEl.closest('.note-check-item')) return false;
+
+        let targetNode = getCaretBlockInEditor(editor, sel.anchorNode);
+        if (!targetNode && sel.anchorNode.nodeType === Node.TEXT_NODE && sel.anchorNode.parentNode === editor) {
+            targetNode = sel.anchorNode;
+        }
+        if (!targetNode) return false;
+        if (targetNode.nodeType === Node.ELEMENT_NODE && !['DIV', 'P'].includes(targetNode.tagName)) return false;
+
+        const rawText = (targetNode.textContent || '').replace(/\u00a0/g, ' ');
+        const match = rawText.match(/^\[([ xX]?)\]\s(.*)$/);
+        if (!match) return false;
+
+        const isDone = match[1].toLowerCase() === 'x';
+        const row = buildChecklistNode(match[2] || '', isDone, 0);
+        targetNode.replaceWith(row);
+        placeCaretInside(row.querySelector('.note-check-text'));
+        return true;
+    }
+
+    function isCaretAtStartOf(el, range) {
+        if (!el || !range || !range.collapsed || !el.contains(range.startContainer)) return false;
+        try {
+            const pre = document.createRange();
+            pre.selectNodeContents(el);
+            pre.setEnd(range.startContainer, range.startOffset);
+            return pre.toString().length === 0;
+        } catch (e) {
+            return false;
+        }
     }
 
     function bindEditorEvents() {
         const editor = document.getElementById('noteEditor');
         if (!editor) return;
 
-        editor.addEventListener('input', () => scheduleAutosave());
+        let draggingCheckRow = null;
+        let touchCheckRow = null;
+
+        editor.addEventListener('input', () => {
+            tryConvertMarkdownChecklist(editor);
+            scheduleAutosave();
+        });
+
+        editor.addEventListener('click', (e) => {
+            const delBtn = e.target && e.target.closest ? e.target.closest('.note-check-del') : null;
+            if (delBtn) {
+                e.preventDefault();
+                e.stopPropagation();
+                const row = delBtn.closest('.note-check-item');
+                if (row) {
+                    row.remove();
+                    scheduleAutosave();
+                }
+            }
+        });
 
         editor.addEventListener('change', (e) => {
             const cb = e.target && e.target.closest ? e.target.closest('.note-cb') : null;
@@ -1230,27 +1790,185 @@
             }
         });
 
-        editor.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-                const sel = window.getSelection();
-                if (!sel || !sel.anchorNode) return;
-                const el = sel.anchorNode.nodeType === Node.TEXT_NODE ? sel.anchorNode.parentElement : sel.anchorNode;
-                const row = el && el.closest ? el.closest('.note-check-item') : null;
-                if (!row) return;
+        editor.addEventListener('dragstart', (e) => {
+            const dragHandle = e.target && e.target.closest ? e.target.closest('.note-check-drag') : null;
+            if (!dragHandle) return;
+            const row = dragHandle.closest('.note-check-item');
+            if (!row) return;
+            e.stopPropagation();
+            draggingCheckRow = row;
+            if (e.dataTransfer) {
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', 'checklist-row');
+            }
+            setTimeout(() => { if (draggingCheckRow) draggingCheckRow.classList.add('dragging'); }, 0);
+        });
+
+        editor.addEventListener('dragover', (e) => {
+            if (!draggingCheckRow) return;
+            e.preventDefault();
+            if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+            const afterEl = getCheckDragAfterElement(editor, draggingCheckRow, e.clientY);
+            if (afterEl == null) {
+                if (editor.lastElementChild !== draggingCheckRow) editor.appendChild(draggingCheckRow);
+            } else if (afterEl !== draggingCheckRow && afterEl !== draggingCheckRow.nextElementSibling) {
+                editor.insertBefore(draggingCheckRow, afterEl);
+            }
+        });
+
+        editor.addEventListener('drop', (e) => {
+            if (!draggingCheckRow) return;
+            e.preventDefault();
+            draggingCheckRow.classList.remove('dragging');
+            draggingCheckRow = null;
+            scheduleAutosave();
+        });
+
+        editor.addEventListener('dragend', () => {
+            if (!draggingCheckRow) return;
+            draggingCheckRow.classList.remove('dragging');
+            draggingCheckRow = null;
+            scheduleAutosave();
+        });
+
+        editor.addEventListener('touchstart', (e) => {
+            const dragHandle = e.target && e.target.closest ? e.target.closest('.note-check-drag') : null;
+            if (!dragHandle || !e.touches || !e.touches[0]) return;
+            const row = dragHandle.closest('.note-check-item');
+            if (!row) return;
+            e.preventDefault();
+            e.stopPropagation();
+            touchCheckRow = row;
+            touchCheckRow.classList.add('dragging');
+        }, { passive: false });
+
+        editor.addEventListener('touchmove', (e) => {
+            if (!touchCheckRow || !e.touches || !e.touches[0]) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const afterEl = getCheckDragAfterElement(editor, touchCheckRow, e.touches[0].clientY);
+            if (afterEl == null) {
+                if (editor.lastElementChild !== touchCheckRow) editor.appendChild(touchCheckRow);
+            } else if (afterEl !== touchCheckRow && afterEl !== touchCheckRow.nextElementSibling) {
+                editor.insertBefore(touchCheckRow, afterEl);
+            }
+        }, { passive: false });
+
+        const finishCheckTouch = () => {
+            if (!touchCheckRow) return;
+            touchCheckRow.classList.remove('dragging');
+            touchCheckRow = null;
+            scheduleAutosave();
+        };
+        editor.addEventListener('touchend', finishCheckTouch);
+        editor.addEventListener('touchcancel', finishCheckTouch);
+
+        editor.addEventListener('beforeinput', (e) => {
+            if (e.shiftKey) return;
+            const target = e.target && e.target.closest ? e.target.closest('.note-check-text') : null;
+            if (target && (e.inputType === 'insertParagraph' || e.inputType === 'insertLineBreak')) {
                 e.preventDefault();
-                const textEl = row.querySelector('.note-check-text');
-                const txt = textEl ? (textEl.textContent || '').trim() : '';
-                if (!txt) {
-                    const p = document.createElement('div');
-                    p.appendChild(document.createElement('br'));
-                    row.replaceWith(p);
-                    placeCaretInside(p);
-                } else {
-                    const nextRow = buildChecklistNode();
-                    row.parentNode.insertBefore(nextRow, row.nextSibling);
-                    placeCaretInside(nextRow.querySelector('.note-check-text'));
+            }
+        });
+
+        editor.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                const target = e.target && e.target.closest ? e.target.closest('.note-check-text') : null;
+                if (target) e.preventDefault();
+            }
+        });
+
+        editor.addEventListener('keydown', (e) => {
+            const sel = window.getSelection();
+            if (!sel || !sel.rangeCount || !sel.anchorNode) return;
+            const el = sel.anchorNode.nodeType === Node.TEXT_NODE ? sel.anchorNode.parentElement : sel.anchorNode;
+            const row = el && el.closest ? el.closest('.note-check-item') : null;
+            if (!row) return;
+            const textEl = row.querySelector('.note-check-text');
+
+            if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                const sibling = e.key === 'ArrowUp' ? row.previousElementSibling : row.nextElementSibling;
+                if (sibling) {
+                    const target = sibling.classList.contains('note-check-item') ? sibling.querySelector('.note-check-text') : sibling;
+                    if (target) {
+                        e.preventDefault();
+                        placeCaretInside(target, e.key === 'ArrowDown');
+                        return;
+                    }
                 }
+            }
+
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                const cur = parseInt(row.getAttribute('data-indent') || '0', 10) || 0;
+                setChecklistRowIndent(row, e.shiftKey ? cur - 1 : cur + 1);
                 scheduleAutosave();
+                return;
+            }
+
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                e.stopPropagation();
+                const txt = textEl ? (textEl.textContent || '').trim() : '';
+                const curIndent = parseInt(row.getAttribute('data-indent') || '0', 10) || 0;
+                if (!txt) {
+                    if (curIndent > 0) {
+                        setChecklistRowIndent(row, curIndent - 1);
+                    } else {
+                        const p = document.createElement('div');
+                        p.appendChild(document.createElement('br'));
+                        row.replaceWith(p);
+                        placeCaretInside(p);
+                    }
+                    scheduleAutosave();
+                    return;
+                }
+
+                const nextRow = buildChecklistNode('', false, curIndent);
+                const nextTextEl = nextRow.querySelector('.note-check-text');
+                if (textEl && textEl.contains(sel.anchorNode)) {
+                    try {
+                        const range = sel.getRangeAt(0);
+                        const tailRange = document.createRange();
+                        tailRange.setStart(range.endContainer, range.endOffset);
+                        tailRange.setEnd(textEl, textEl.childNodes.length);
+                        const tailFrag = tailRange.extractContents();
+                        if ((tailFrag.textContent || '').trim().length > 0) {
+                            nextTextEl.textContent = '';
+                            nextTextEl.appendChild(tailFrag);
+                        }
+                    } catch (err) {}
+                }
+                row.parentNode.insertBefore(nextRow, row.nextSibling);
+                placeCaretInside(nextTextEl, true);
+                scheduleAutosave();
+                return;
+            }
+
+            if (e.key === 'Backspace' && textEl && isCaretAtStartOf(textEl, sel.getRangeAt(0))) {
+                e.preventDefault();
+                const curIndent = parseInt(row.getAttribute('data-indent') || '0', 10) || 0;
+                if (curIndent > 0) {
+                    setChecklistRowIndent(row, curIndent - 1);
+                    scheduleAutosave();
+                    return;
+                }
+                const txt = (textEl.textContent || '').trim();
+                if (!txt) {
+                    const prev = row.previousElementSibling;
+                    row.remove();
+                    if (prev) {
+                        const prevTarget = prev.classList.contains('note-check-item') ? prev.querySelector('.note-check-text') : prev;
+                        placeCaretInside(prevTarget || prev);
+                    }
+                    scheduleAutosave();
+                } else {
+                    const plain = document.createElement('div');
+                    plain.innerHTML = textEl.innerHTML;
+                    row.replaceWith(plain);
+                    placeCaretInside(plain, true);
+                    scheduleAutosave();
+                }
             }
         });
 
@@ -1269,7 +1987,19 @@
             }
         });
 
-        editor.addEventListener('blur', () => flushPendingSave());
+        editor.addEventListener('focusin', (e) => {
+            const row = e.target && e.target.closest ? e.target.closest('.note-check-item') : null;
+            if (row && editor.contains(row)) lastFocusedCheckRow = row;
+        });
+
+        editor.addEventListener('mousedown', (e) => {
+            const row = e.target && e.target.closest ? e.target.closest('.note-check-item') : null;
+            if (row && editor.contains(row)) lastFocusedCheckRow = row;
+        });
+
+        editor.addEventListener('focusout', (e) => {
+            if (!e.relatedTarget || !editor.contains(e.relatedTarget)) flushPendingSave();
+        });
         const titleEl = document.getElementById('noteTitleInput');
         if (titleEl) titleEl.addEventListener('blur', () => flushPendingSave());
     }
