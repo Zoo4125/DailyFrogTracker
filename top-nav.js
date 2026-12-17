@@ -8,7 +8,8 @@
         { file: 'interval.html', short: 'Timers', label: '⏱️ Interval Timers' },
         { file: 'breathing.html', short: 'Breathing', label: '🌬️ Breathing' },
         { file: 'mileage.html', short: 'Mileage', label: '🚗 Mileage' },
-        { file: 'flashcards.html', short: 'Flashcards', label: '🗂️ Flashcards & Notes' },
+        { file: 'flashcards.html', short: 'Flashcards', label: '🗂️ Flashcards' },
+        { file: 'notes.html', short: 'Notes', label: '📝 Notes' },
         { file: 'data.html', short: 'Data', label: '💾 Data & Backups' }
     ];
 

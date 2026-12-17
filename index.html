@@ -429,9 +429,15 @@
         }
 
         .goals-flex { display: flex; flex-wrap: wrap; justify-content: center; gap: 15px; width: 100%; max-width: 1000px; padding-bottom: 20px; }
-        .goal-card { flex: 0 0 calc(33.333% - 10px); min-width: 0; background: var(--card); border: 1px solid var(--border); padding: 12px; border-radius: 12px; display: flex; flex-direction: column; gap: 10px; position: relative; min-height: 100px; }
+        .goal-card { flex: 0 0 calc(33.333% - 10px); min-width: 0; background: var(--card); border: 1px solid var(--border); padding: 12px; border-radius: 12px; display: flex; flex-direction: column; gap: 10px; position: relative; min-height: 100px; transition: border-color 0.16s, opacity 0.16s, box-shadow 0.16s; }
         @media (max-width: 600px) { .goal-card { flex: 0 0 100%; } }
         .goal-card.done { border-color: var(--success); opacity: 0.7; }
+        .goal-card.dragging { opacity: 0.35; border: 1px dashed var(--primary); }
+        .goal-card.drag-over { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.32); }
+        .goal-drag-handle { cursor: grab; color: #52525b; font-size: 0.85rem; padding: 2px 6px 2px 0; user-select: none; -webkit-user-select: none; touch-action: none; line-height: 1; flex-shrink: 0; transition: color 0.16s; }
+        .goal-card:hover .goal-drag-handle { color: #a1a1aa; }
+        .goal-drag-handle:hover { color: #fff !important; }
+        .goal-drag-handle:active { cursor: grabbing; }
         
         .add-ms-header-btn { width: 14px; height: 14px; border: 1px solid var(--milestone); border-radius: 3px; background: transparent; cursor: pointer; transition: 0.2s; flex-shrink: 0; }
         .add-ms-header-btn:hover { background: var(--milestone); transform: scale(1.25); }
@@ -515,10 +521,14 @@
         .vault-mini-btn.del.confirm { border-color: var(--danger); color: var(--danger); }
 
         .milestone-list { display: flex; flex-direction: column; gap: 6px; width: 100%; align-items: center; min-height: 20px; }
-        .milestone-box { width: 90%; background: #27272a; border: 1px solid #3f3f46; border-radius: 6px; padding: 6px 8px; font-size: 0.7rem; color: #a1a1aa; text-align: center; cursor: pointer; user-select: none; position: relative; white-space: normal; word-wrap: break-word; transition: 0.2s; }
+        .milestone-box { width: 90%; background: #27272a; border: 1px solid #3f3f46; border-radius: 6px; padding: 6px 24px; font-size: 0.7rem; color: #a1a1aa; text-align: center; cursor: pointer; user-select: none; position: relative; white-space: normal; word-wrap: break-word; transition: 0.2s; }
         .milestone-box:hover { color: #fff; border-color: var(--text); z-index: 5; }
         .milestone-box.done { background: var(--success); color: #000; border-color: var(--success); font-weight: bold; opacity: 1; }
-        .milestone-box.dragging { opacity: 0.2; background: var(--milestone); }
+        .milestone-box.dragging { opacity: 0.25; background: var(--milestone); border-color: var(--milestone); }
+        .ms-drag-handle { position: absolute; left: 5px; top: 50%; transform: translateY(-50%); color: #52525b; font-size: 0.72rem; cursor: grab; opacity: 0.55; padding: 2px; touch-action: none; line-height: 1; transition: opacity 0.16s, color 0.16s; }
+        .milestone-box:hover .ms-drag-handle { opacity: 1; color: #e4e4e7; }
+        .milestone-box.done .ms-drag-handle { color: rgba(0,0,0,0.55); }
+        .ms-drag-handle:active { cursor: grabbing; }
         
         .ms-del { position: absolute; top: 50%; right: 5px; transform: translateY(-50%); color: var(--primary); cursor: pointer; font-size: 0.8rem; font-weight: bold; opacity: 0; transition: 0.2s; z-index: 6; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; }
         .milestone-box:hover .ms-del { opacity: 1; } .ms-del:hover { transform: translateY(-50%) scale(1.2); } .ms-del.confirm { color: var(--success); }
@@ -615,9 +625,9 @@
 
         window.dispatchEvent(new Event('firebase-ready'));
     </script>
-    <script src="sync-merge.js?v=20261211b"></script>
-    <script src="live-sync.js?v=20261211b"></script>
-    <script src="top-nav.js?v=20261215c"></script>
+    <script src="sync-merge.js?v=20261217"></script>
+    <script src="live-sync.js?v=20261217"></script>
+    <script src="top-nav.js?v=20261217"></script>
 </head>
 <body>
 
@@ -1033,7 +1043,7 @@
     const BACKUPS_KEY = 'dailyfrog_full_backups';
     const MAX_BACKUPS = 6;
     const SYNC_META_KEYS = ['_source', '_timestamp', '_remoteSignal', '_signalSource', '_signalTime'];
-    const SIBLING_KEYS = ['mileage', 'favStarts', 'favDests', 'favPurps', 'mileageDefaults', 'lifeHabits', 'flashcards', 'fcStudyDays', 'fcNewTracker', 'studyNotes', 'workouts', 'workoutTemplates', 'savedExercises', 'climbingMaxes', 'breathingSessions', 'intervalPresets'];
+    const SIBLING_KEYS = ['mileage', 'favStarts', 'favDests', 'favPurps', 'mileageDefaults', 'lifeHabits', 'flashcards', 'fcStudyDays', 'fcNewTracker', 'studyNotes', 'personalNotes', 'workouts', 'workoutTemplates', 'savedExercises', 'climbingMaxes', 'breathingSessions', 'intervalPresets'];
     const ROLLOVER_DISMISS_KEY = 'frog_rollover_dismissed';
 
     let DEVICE_ID = localStorage.getItem('frog_device_id');
@@ -2345,10 +2355,146 @@
     function deleteMilestone(goalId, msId) { const goal = state.longTermGoals.find(g => g.id == goalId); if (goal) { goal.milestones = goal.milestones.filter(m => m.id != msId); saveAndRender(); } }
 
     let sourceGoalId = null;
-    function handleMsDragStart(e) { sourceGoalId = parseInt(this.closest('.goal-card').dataset.id); e.dataTransfer.effectAllowed = 'move'; setTimeout(() => this.classList.add('dragging'), 0); }
-    function handleMsDragEnd(e) { this.classList.remove('dragging'); sourceGoalId = null; }
-    function handleMsDragOver(e) { e.preventDefault(); const container = e.currentTarget; if (parseInt(container.dataset.goalId) !== sourceGoalId) return; const afterElement = getMsDragAfterElement(container, e.clientY); const draggable = document.querySelector('.milestone-box.dragging'); if (draggable) { if (afterElement == null) container.appendChild(draggable); else container.insertBefore(draggable, afterElement); } }
-    function handleMsDrop(e) { e.preventDefault(); const container = e.currentTarget; if (parseInt(container.dataset.goalId) !== sourceGoalId) return; const goal = state.longTermGoals.find(g => g.id == sourceGoalId); const newMsOrder = []; container.querySelectorAll('.milestone-box').forEach(el => { const msId = parseInt(el.dataset.id); const item = goal.milestones.find(m => m.id == msId); if (item) newMsOrder.push(item); }); goal.milestones = newMsOrder; saveAndRender(); }
+    let draggingMsEl = null;
+    let sourceGoalCard = null;
+    let touchDragGoalCard = null;
+    let touchDragMsEl = null;
+    let touchDragMsList = null;
+
+    function getGoalDragAfterElement(container, clientX, clientY) {
+        const cards = [...container.querySelectorAll('.goal-card:not(.dragging)')];
+        if (!cards.length) return null;
+        const firstBox = cards[0].getBoundingClientRect();
+        if (clientY < firstBox.top - 12) return cards[0];
+        const rowCards = cards.filter(c => {
+            const b = c.getBoundingClientRect();
+            return clientY >= b.top - 12 && clientY <= b.bottom + 12;
+        });
+        if (rowCards.length > 0) {
+            for (let i = 0; i < rowCards.length; i++) {
+                const b = rowCards[i].getBoundingClientRect();
+                if (clientX < b.left + b.width / 2) return rowCards[i];
+            }
+            const lastInRow = rowCards[rowCards.length - 1];
+            const idx = cards.indexOf(lastInRow);
+            return idx >= 0 && idx + 1 < cards.length ? cards[idx + 1] : null;
+        }
+        for (let i = 0; i < cards.length; i++) {
+            const b = cards[i].getBoundingClientRect();
+            if (clientY < b.top + b.height / 2) return cards[i];
+        }
+        return null;
+    }
+
+    function commitGoalOrderFromDom() {
+        const grid = document.getElementById('goalsGrid');
+        if (!grid || !Array.isArray(state.longTermGoals)) return false;
+        const domIds = [...grid.querySelectorAll('.goal-card')].map(el => String(el.dataset.id));
+        if (!domIds.length) return false;
+        const activeGoals = state.longTermGoals.filter(g => getGoalStatus(g) === 'active');
+        const oldOrder = activeGoals.map(g => String(g.id)).join('|');
+        if (domIds.join('|') === oldOrder) return false;
+
+        const byId = new Map(activeGoals.map(g => [String(g.id), g]));
+        const reorderedActive = [];
+        domIds.forEach(id => {
+            const item = byId.get(id);
+            if (item) {
+                reorderedActive.push(item);
+                byId.delete(id);
+            }
+        });
+        byId.forEach(item => reorderedActive.push(item));
+        const nonActiveGoals = state.longTermGoals.filter(g => getGoalStatus(g) !== 'active');
+        state.longTermGoals = [...reorderedActive, ...nonActiveGoals];
+        saveAndRender();
+        return true;
+    }
+
+    function handleGoalDragStart(e) {
+        if (e.target && e.target.closest && e.target.closest('.milestone-box')) {
+            e.preventDefault();
+            return;
+        }
+        sourceGoalCard = this;
+        if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', String(this.dataset.id || ''));
+        }
+        setTimeout(() => { if (sourceGoalCard) sourceGoalCard.classList.add('dragging'); }, 0);
+    }
+
+    function handleGoalDragEnd() {
+        this.classList.remove('dragging');
+        commitGoalOrderFromDom();
+        sourceGoalCard = null;
+    }
+
+    function commitMilestoneOrderFromDom(container, goalId) {
+        if (!container || !goalId) return false;
+        const goal = (state.longTermGoals || []).find(g => String(g.id) === String(goalId));
+        if (!goal || !Array.isArray(goal.milestones)) return false;
+        const domIds = [...container.querySelectorAll('.milestone-box')].map(el => String(el.dataset.id));
+        const oldOrder = goal.milestones.map(m => String(m.id)).join('|');
+        if (!domIds.length || domIds.join('|') === oldOrder) return false;
+
+        const byId = new Map(goal.milestones.map(m => [String(m.id), m]));
+        const newMsOrder = [];
+        domIds.forEach(id => {
+            const item = byId.get(id);
+            if (item) {
+                newMsOrder.push(item);
+                byId.delete(id);
+            }
+        });
+        byId.forEach(item => newMsOrder.push(item));
+        goal.milestones = newMsOrder;
+        saveAndRender();
+        return true;
+    }
+
+    function handleMsDragStart(e) {
+        e.stopPropagation();
+        const card = this.closest('.goal-card');
+        sourceGoalId = card ? String(card.dataset.id) : null;
+        draggingMsEl = this;
+        if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', String(this.dataset.id || ''));
+        }
+        setTimeout(() => { if (draggingMsEl) draggingMsEl.classList.add('dragging'); }, 0);
+    }
+
+    function handleMsDragEnd(e) {
+        e.stopPropagation();
+        this.classList.remove('dragging');
+        const listEl = this.closest('.milestone-list');
+        if (sourceGoalId && listEl) commitMilestoneOrderFromDom(listEl, sourceGoalId);
+        draggingMsEl = null;
+        sourceGoalId = null;
+    }
+
+    function handleMsDragOver(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const container = e.currentTarget;
+        if (!draggingMsEl || String(container.dataset.goalId) !== sourceGoalId) return;
+        const afterElement = getMsDragAfterElement(container, e.clientY);
+        if (afterElement == null) {
+            if (container.lastElementChild !== draggingMsEl) container.appendChild(draggingMsEl);
+        } else if (afterElement !== draggingMsEl && afterElement !== draggingMsEl.nextElementSibling) {
+            container.insertBefore(draggingMsEl, afterElement);
+        }
+    }
+
+    function handleMsDrop(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const container = e.currentTarget;
+        if (String(container.dataset.goalId) !== sourceGoalId) return;
+        commitMilestoneOrderFromDom(container, sourceGoalId);
+    }
+
     function getMsDragAfterElement(container, y) { const draggableElements = [...container.querySelectorAll('.milestone-box:not(.dragging)')]; return draggableElements.reduce((closest, child) => { const box = child.getBoundingClientRect(); const offset = y - box.top - box.height / 2; if (offset < 0 && offset > closest.offset) { return { offset: offset, element: child }; } else { return closest; } }, { offset: Number.NEGATIVE_INFINITY }).element; }
 
     function escapeGoalHtml(str) {
@@ -2422,6 +2568,26 @@
 
     function renderGoals() {
         const grid = document.getElementById('goalsGrid'); grid.innerHTML = ''; if (!state.longTermGoals) state.longTermGoals = [];
+        if (!grid.dataset.goalDragBound) {
+            grid.dataset.goalDragBound = '1';
+            grid.addEventListener('dragover', (e) => {
+                if (!sourceGoalCard) return;
+                e.preventDefault();
+                if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+                const afterEl = getGoalDragAfterElement(grid, e.clientX, e.clientY);
+                if (afterEl == null) {
+                    if (grid.lastElementChild !== sourceGoalCard) grid.appendChild(sourceGoalCard);
+                } else if (afterEl !== sourceGoalCard && afterEl !== sourceGoalCard.nextElementSibling) {
+                    grid.insertBefore(sourceGoalCard, afterEl);
+                }
+            });
+            grid.addEventListener('drop', (e) => {
+                if (!sourceGoalCard) return;
+                e.preventDefault();
+                commitGoalOrderFromDom();
+            });
+        }
+
         const activeGoals = state.longTermGoals.filter(g => getGoalStatus(g) === 'active');
         const achievedCount = state.longTermGoals.filter(g => getGoalStatus(g) === 'achieved').length;
         const backlogCount = state.longTermGoals.filter(g => getGoalStatus(g) === 'backlog').length;
@@ -2432,12 +2598,82 @@
         if (bkEl) bkEl.innerText = backlogCount;
 
         activeGoals.forEach(g => {
-            const card = document.createElement('div'); card.className = 'goal-card'; card.dataset.id = g.id;
-            let html = `<div class="habit-row"><div class="add-ms-header-btn" onclick="addMilestone(${g.id}); event.stopPropagation();" title="Add Milestone"></div><div class="goal-check-btn" onclick="achieveGoal(${g.id}); event.stopPropagation();" title="Mark Goal Achieved">✓</div><div style="flex:1; margin-left:8px; cursor:pointer;" onclick="achieveGoal(${g.id})" title="Click to mark Goal Achieved"><span style="font-weight:bold; font-size:0.9rem; color:#fff;">${escapeGoalHtml(g.text)}</span></div><div class="action-btns"><div class="pen-btn" onclick="openStatsModal(${g.id})" title="Goal Stats">📈</div><div class="pen-btn" onclick="openNotesModal(${g.id})" title="Goal Notes">✎</div><div class="routine-btn" onclick="openRoutineModal(${g.id})" title="Goal Routine">⚡</div><div class="pen-btn" onclick="archiveGoalToBacklog(${g.id})" title="Archive / Move to Goal Backlog">📦</div><div class="delete-btn" onclick="requestDeleteGoal(this, ${g.id})" title="Delete Goal">✕</div></div></div><div class="milestone-list" data-goal-id="${g.id}">`;
-            (g.milestones || []).forEach(m => { html += `<div class="milestone-box ${m.done ? 'done' : ''}" draggable="true" data-id="${m.id}" onclick="toggleMilestone(${g.id}, ${m.id})">${escapeGoalHtml(m.text)}<div class="ms-del" onclick="requestDeleteMilestone(this, ${g.id}, ${m.id}, event)">✕</div></div>`; });
+            const card = document.createElement('div'); card.className = 'goal-card'; card.dataset.id = String(g.id); card.draggable = true;
+            card.addEventListener('dragstart', handleGoalDragStart);
+            card.addEventListener('dragend', handleGoalDragEnd);
+
+            let html = `<div class="habit-row"><div class="goal-drag-handle" title="Drag to reorder goal" onclick="event.stopPropagation()">⋮⋮</div><div class="add-ms-header-btn" onclick="addMilestone(${g.id}); event.stopPropagation();" title="Add Milestone"></div><div class="goal-check-btn" onclick="achieveGoal(${g.id}); event.stopPropagation();" title="Mark Goal Achieved">✓</div><div style="flex:1; margin-left:8px; cursor:pointer;" onclick="achieveGoal(${g.id})" title="Click to mark Goal Achieved"><span style="font-weight:bold; font-size:0.9rem; color:#fff;">${escapeGoalHtml(g.text)}</span></div><div class="action-btns"><div class="pen-btn" onclick="openStatsModal(${g.id})" title="Goal Stats">📈</div><div class="pen-btn" onclick="openNotesModal(${g.id})" title="Goal Notes">✎</div><div class="routine-btn" onclick="openRoutineModal(${g.id})" title="Goal Routine">⚡</div><div class="pen-btn" onclick="archiveGoalToBacklog(${g.id})" title="Archive / Move to Goal Backlog">📦</div><div class="delete-btn" onclick="requestDeleteGoal(this, ${g.id})" title="Delete Goal">✕</div></div></div><div class="milestone-list" data-goal-id="${g.id}">`;
+            (g.milestones || []).forEach(m => { html += `<div class="milestone-box ${m.done ? 'done' : ''}" draggable="true" data-id="${m.id}" onclick="toggleMilestone(${g.id}, ${m.id})"><span class="ms-drag-handle" title="Drag to reorder milestone" onclick="event.stopPropagation()">⋮⋮</span>${escapeGoalHtml(m.text)}<div class="ms-del" onclick="requestDeleteMilestone(this, ${g.id}, ${m.id}, event)">✕</div></div>`; });
             html += `</div>`; card.innerHTML = html; grid.appendChild(card);
-            const msList = card.querySelector('.milestone-list'); msList.addEventListener('dragover', handleMsDragOver); msList.addEventListener('drop', handleMsDrop);
-            card.querySelectorAll('.milestone-box').forEach(box => { box.addEventListener('dragstart', handleMsDragStart); box.addEventListener('dragend', handleMsDragEnd); });
+
+            const goalHandle = card.querySelector('.goal-drag-handle');
+            if (goalHandle) {
+                goalHandle.addEventListener('touchstart', (e) => {
+                    if (!e.touches || !e.touches[0]) return;
+                    e.preventDefault(); e.stopPropagation();
+                    touchDragGoalCard = card;
+                    card.classList.add('dragging');
+                }, { passive: false });
+                goalHandle.addEventListener('touchmove', (e) => {
+                    if (!touchDragGoalCard || touchDragGoalCard !== card || !e.touches || !e.touches[0]) return;
+                    e.preventDefault(); e.stopPropagation();
+                    const t = e.touches[0];
+                    const afterEl = getGoalDragAfterElement(grid, t.clientX, t.clientY);
+                    if (afterEl == null) {
+                        if (grid.lastElementChild !== card) grid.appendChild(card);
+                    } else if (afterEl !== card && afterEl !== card.nextElementSibling) {
+                        grid.insertBefore(card, afterEl);
+                    }
+                }, { passive: false });
+                const endGoalTouch = () => {
+                    if (!touchDragGoalCard || touchDragGoalCard !== card) return;
+                    card.classList.remove('dragging');
+                    touchDragGoalCard = null;
+                    commitGoalOrderFromDom();
+                };
+                goalHandle.addEventListener('touchend', endGoalTouch);
+                goalHandle.addEventListener('touchcancel', endGoalTouch);
+            }
+
+            const msList = card.querySelector('.milestone-list');
+            msList.addEventListener('dragover', handleMsDragOver);
+            msList.addEventListener('drop', handleMsDrop);
+            card.querySelectorAll('.milestone-box').forEach(box => {
+                box.addEventListener('dragstart', handleMsDragStart);
+                box.addEventListener('dragend', handleMsDragEnd);
+                const msHandle = box.querySelector('.ms-drag-handle');
+                if (msHandle) {
+                    msHandle.addEventListener('touchstart', (e) => {
+                        if (!e.touches || !e.touches[0]) return;
+                        e.preventDefault(); e.stopPropagation();
+                        touchDragMsEl = box;
+                        touchDragMsList = msList;
+                        box.classList.add('dragging');
+                    }, { passive: false });
+                    msHandle.addEventListener('touchmove', (e) => {
+                        if (!touchDragMsEl || touchDragMsEl !== box || !touchDragMsList || !e.touches || !e.touches[0]) return;
+                        e.preventDefault(); e.stopPropagation();
+                        const t = e.touches[0];
+                        const afterEl = getMsDragAfterElement(touchDragMsList, t.clientY);
+                        if (afterEl == null) {
+                            if (touchDragMsList.lastElementChild !== box) touchDragMsList.appendChild(box);
+                        } else if (afterEl !== box && afterEl !== box.nextElementSibling) {
+                            touchDragMsList.insertBefore(box, afterEl);
+                        }
+                    }, { passive: false });
+                    const endMsTouch = (e) => {
+                        if (e) e.stopPropagation();
+                        if (!touchDragMsEl || touchDragMsEl !== box) return;
+                        box.classList.remove('dragging');
+                        const targetList = touchDragMsList;
+                        touchDragMsEl = null;
+                        touchDragMsList = null;
+                        if (targetList) commitMilestoneOrderFromDom(targetList, g.id);
+                    };
+                    msHandle.addEventListener('touchend', endMsTouch);
+                    msHandle.addEventListener('touchcancel', endMsTouch);
+                }
+            });
         });
     }
 

@@ -607,9 +607,9 @@
 
         window.dispatchEvent(new Event('firebase-ready'));
     </script>
-    <script src="sync-merge.js?v=20261211b"></script>
-    <script src="live-sync.js?v=20261211b"></script>
-    <script src="top-nav.js?v=20261215c"></script>
+    <script src="sync-merge.js?v=20261217"></script>
+    <script src="live-sync.js?v=20261217"></script>
+    <script src="top-nav.js?v=20261217"></script>
 </head>
 <body>
 
@@ -919,6 +919,7 @@
         const workoutsObj = (obj.workouts && typeof obj.workouts === 'object') ? obj.workouts : {};
         const workoutsCount = Object.values(workoutsObj).filter(w => w && Array.isArray(w.exercises) && w.exercises.length > 0).length;
         const climbingCount = Array.isArray(obj.climbingMaxes) ? obj.climbingMaxes.length : 0;
+        const personalNotesCount = Array.isArray(obj.personalNotes) ? obj.personalNotes.length : 0;
 
         return {
             daysLogged,
@@ -930,7 +931,8 @@
             mileageCount,
             backlogCount,
             workoutsCount,
-            climbingCount
+            climbingCount,
+            personalNotesCount
         };
     }
 
@@ -1051,7 +1053,8 @@
             { val: stats.workoutsCount, lbl: 'Workouts' },
             { val: stats.climbingCount, lbl: 'Climb Maxes' },
             { val: stats.flashcardsCount, lbl: 'Flashcards' },
-            { val: stats.mileageCount, lbl: 'Trips' }
+            { val: stats.mileageCount, lbl: 'Trips' },
+            { val: stats.personalNotesCount, lbl: 'Notes' }
         ];
         grid.innerHTML = boxes.map(b => `
             <div class="stat-box">
@@ -1915,6 +1918,7 @@
                 dailyRoutine: [],
                 monthNotes: {},
                 studyNotes: {},
+                personalNotes: [],
                 flashcards: [],
                 backlog: [],
                 fcStudyDays: [],

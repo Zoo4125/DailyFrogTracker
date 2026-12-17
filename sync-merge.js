@@ -131,6 +131,8 @@
             climbingKeptFromLocal: 0,
             breathingAddedFromIncoming: 0,
             intervalPresetsAddedFromIncoming: 0,
+            personalNotesAddedFromIncoming: 0,
+            personalNotesKeptFromLocal: 0,
             notesMerged: 0,
             totalIncomingChanges: 0,
             totalLocalPreserved: 0,
@@ -824,6 +826,77 @@
             merged.intervalPresets = outPresets;
         }
 
+        // 7b. Notebook Personal Notes (personalNotes)
+        const lNotes = toArray(local.personalNotes).filter(n => n && typeof n === 'object').map(deepClone);
+        const iNotes = toArray(inc.personalNotes).filter(n => n && typeof n === 'object').map(deepClone);
+        if (lNotes.length > 0 || iNotes.length > 0 || Array.isArray(local.personalNotes) || Array.isArray(inc.personalNotes)) {
+            const outNotes = lNotes.map(n => ({ ...n }));
+            const nIds = new Set();
+            const nById = new Map();
+            const matchedNoteIdx = new Set();
+
+            outNotes.forEach((n, idx) => {
+                if (n.id !== undefined && n.id !== null) {
+                    nIds.add(String(n.id));
+                    nById.set(String(n.id), idx);
+                }
+            });
+
+            iNotes.forEach(inNote => {
+                const keyId = (inNote.id !== undefined && inNote.id !== null) ? String(inNote.id) : '';
+                if (keyId && nById.has(keyId)) {
+                    const mIdx = nById.get(keyId);
+                    matchedNoteIdx.add(mIdx);
+                    const target = outNotes[mIdx];
+                    const locTime = Number(target.updatedAt) || 0;
+                    const incTime = Number(inNote.updatedAt) || 0;
+
+                    if (stripHtml(target.content) === stripHtml(inNote.content)) {
+                        if (incTime > locTime && inNote.content !== undefined) {
+                            target.content = String(inNote.content || '');
+                        }
+                    } else {
+                        const res = mergeHtmlNote(target.content, inNote.content);
+                        target.content = res.value;
+                        if (res.merged) summary.notesMerged += 1;
+                    }
+
+                    if (incTime > locTime) {
+                        if (inNote.title !== undefined) target.title = String(inNote.title || '');
+                        if (inNote.category !== undefined) target.category = String(inNote.category || 'General');
+                        if (inNote.pinned !== undefined) target.pinned = Boolean(inNote.pinned);
+                    } else {
+                        if (!target.title && inNote.title) target.title = String(inNote.title);
+                        if (!target.category && inNote.category) target.category = String(inNote.category);
+                    }
+                    target.updatedAt = Math.max(locTime, incTime);
+                    target.createdAt = Math.min(Number(target.createdAt) || Date.now(), Number(inNote.createdAt) || Date.now());
+                } else {
+                    const cloned = deepClone(inNote);
+                    cloned.id = nextUniqueId(nIds, cloned.id);
+                    cloned.title = String(cloned.title || '');
+                    cloned.content = String(cloned.content || '');
+                    cloned.category = String(cloned.category || 'General');
+                    cloned.pinned = Boolean(cloned.pinned);
+                    cloned.createdAt = Number(cloned.createdAt) || Date.now();
+                    cloned.updatedAt = Number(cloned.updatedAt) || cloned.createdAt;
+                    outNotes.push(cloned);
+                    summary.personalNotesAddedFromIncoming += 1;
+                }
+            });
+
+            lNotes.forEach((_, idx) => {
+                if (!matchedNoteIdx.has(idx)) summary.personalNotesKeptFromLocal += 1;
+            });
+
+            outNotes.sort((a, b) => {
+                const pDiff = (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0);
+                if (pDiff !== 0) return pDiff;
+                return (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0);
+            });
+            merged.personalNotes = outNotes;
+        }
+
         // 8. Daily Routine, UI & Any Other Extra Keys
         const lRoutine = toArray(local.dailyRoutine);
         const iRoutine = toArray(inc.dailyRoutine);
@@ -881,6 +954,7 @@
             summary.climbingAddedFromIncoming +
             summary.breathingAddedFromIncoming +
             summary.intervalPresetsAddedFromIncoming +
+            summary.personalNotesAddedFromIncoming +
             summary.notesMerged;
 
         summary.totalLocalPreserved =
@@ -891,7 +965,8 @@
             summary.flashcardsKeptFromLocal +
             summary.mileageKeptFromLocal +
             summary.workoutsKeptFromLocal +
-            summary.climbingKeptFromLocal;
+            summary.climbingKeptFromLocal +
+            summary.personalNotesKeptFromLocal;
 
         summary.hasAnyDifference = summary.totalIncomingChanges > 0 || summary.totalLocalPreserved > 0;
 
@@ -1119,6 +1194,12 @@
         }
         if (summary.intervalPresetsAddedFromIncoming) {
             rows.push({ label: 'Timers', html: `<span class="fm-green">+${summary.intervalPresetsAddedFromIncoming} preset${summary.intervalPresetsAddedFromIncoming === 1 ? '' : 's'}</span>` });
+        }
+        if (summary.personalNotesAddedFromIncoming || summary.personalNotesKeptFromLocal) {
+            const parts = [];
+            if (summary.personalNotesAddedFromIncoming) parts.push(`<span class="fm-green">+${summary.personalNotesAddedFromIncoming} note${summary.personalNotesAddedFromIncoming === 1 ? '' : 's'}</span>`);
+            if (summary.personalNotesKeptFromLocal) parts.push(`<span class="fm-blue">${summary.personalNotesKeptFromLocal} local kept</span>`);
+            rows.push({ label: 'Personal Notes', html: parts.join(' · ') });
         }
         if (summary.notesMerged) {
             rows.push({ label: 'Notes', html: `<span class="fm-yellow">${summary.notesMerged} note${summary.notesMerged === 1 ? '' : 's'} combined</span>` });
