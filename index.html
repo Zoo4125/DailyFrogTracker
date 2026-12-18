@@ -1067,7 +1067,7 @@
             if (!targetState.ui || typeof targetState.ui !== 'object') {
                 targetState.ui = { goals: true, calendar: true };
             }
-            ['hiddenNavTabs', 'playerPlaylists', 'playerLabels', 'playerTitlePos'].forEach(k => {
+            ['hiddenNavTabs', 'playerPlaylists', 'playerPlaylistsTs', 'playerLabels', 'playerTitlePos', 'playerMusicBtnChannel'].forEach(k => {
                 if (latestLocal.ui[k] !== undefined) {
                     targetState.ui[k] = JSON.parse(JSON.stringify(latestLocal.ui[k]));
                 }

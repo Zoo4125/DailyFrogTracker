@@ -653,8 +653,120 @@
         .media-label-input:focus {
             border-color: var(--primary);
         }
+        .media-music-picker-box {
+            background: #111;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .media-music-picker-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .media-music-pill {
+            background: #09090b;
+            border: 1px solid #3f3f46;
+            color: #a1a1aa;
+            padding: 7px 13px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.15s;
+            font-family: inherit;
+        }
+        .media-music-pill:hover { color: #fff; border-color: #71717a; }
+        .media-music-pill.active {
+            background: rgba(59, 130, 246, 0.18);
+            border-color: var(--primary);
+            color: #fff;
+        }
         @media (max-width: 640px) {
             .media-labels-grid { grid-template-columns: 1fr; }
+        }
+
+        /* Cloud Size Breakdown */
+        .storage-breakdown-details {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+        }
+        .storage-breakdown-list {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            margin-top: 8px;
+        }
+        .storage-row {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .storage-row-top {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 0.76rem;
+            flex-wrap: wrap;
+        }
+        .storage-row-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: #e4e4e7;
+            font-weight: 700;
+            min-width: 0;
+        }
+        .storage-row-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            flex: 0 0 auto;
+        }
+        .storage-row-sub {
+            color: #71717a;
+            font-weight: 500;
+            font-size: 0.7rem;
+        }
+        .storage-row-val {
+            font-family: ui-monospace, monospace;
+            font-size: 0.73rem;
+            color: #d4d4d8;
+            white-space: nowrap;
+        }
+        .storage-row-pct {
+            color: #71717a;
+            margin-left: 5px;
+        }
+        .storage-row-track {
+            width: 100%;
+            height: 5px;
+            background: #18181b;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .storage-row-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.25s ease;
+        }
+        .storage-breakdown-tip {
+            margin-top: 8px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: rgba(59, 130, 246, 0.08);
+            border: 1px solid rgba(59, 130, 246, 0.22);
+            color: #bfdbfe;
+            font-size: 0.74rem;
+            line-height: 1.45;
         }
     </style>
 
@@ -798,6 +910,17 @@
                 <input type="text" id="mediaLabelChill" class="media-label-input" maxlength="24" placeholder="Chill">
             </label>
         </div>
+        <div class="media-music-picker-box">
+            <div style="display:flex; flex-direction:column; gap:3px;">
+                <span class="media-label-caption" style="color:var(--text); font-size:0.82rem;">Top-Right 🎵 Music Icon Opens</span>
+                <span style="font-size:0.74rem; color:#71717a;">Choose which playlist opens when you click 🎵 in the header (Defaults to Chill).</span>
+            </div>
+            <div class="media-music-picker-row" id="mediaMusicBtnPicker">
+                <button type="button" class="media-music-pill" data-music-ch="stretch" onclick="setDefaultMusicBtnChannel('stretch')">Stretch</button>
+                <button type="button" class="media-music-pill" data-music-ch="meditate" onclick="setDefaultMusicBtnChannel('meditate')">Meditate</button>
+                <button type="button" class="media-music-pill active" data-music-ch="chill" onclick="setDefaultMusicBtnChannel('chill')">Chill</button>
+            </div>
+        </div>
         <div class="action-row" style="justify-content: flex-end;">
             <button type="button" class="btn" onclick="saveMediaButtonLabels()">Save Labels</button>
         </div>
@@ -867,6 +990,11 @@
             <div class="cloud-size-track">
                 <div class="cloud-size-fill" id="liveCloudSizeBar"></div>
             </div>
+            <details class="clean-details storage-breakdown-details" id="storageBreakdownDetails" open>
+                <summary>📊 Size Breakdown by Feature ↓</summary>
+                <div class="storage-breakdown-list" id="storageBreakdownList"></div>
+                <div class="storage-breakdown-tip" id="storageBreakdownTip" style="display:none;"></div>
+            </details>
         </div>
 
         <div class="cloud-strip" id="cloudSummaryStrip">
@@ -1185,7 +1313,233 @@
             </div>
         `).join('');
 
+        renderStorageBreakdown(local);
         renderWeeklyReview();
+    }
+
+    const CLOUD_LIMIT_BYTES = 1048576; // 1,024 KB Firestore 1 MB limit
+
+    function utf8ByteLength(val) {
+        try {
+            const json = JSON.stringify(val || {});
+            if (typeof TextEncoder !== 'undefined') {
+                return new TextEncoder().encode(json).length;
+            }
+            return new Blob([json]).size;
+        } catch (e) {
+            return 0;
+        }
+    }
+
+    function formatKbOrBytes(bytes) {
+        const b = Number(bytes) || 0;
+        return b < 1024 ? `${b} B` : `${(b / 1024).toFixed(1)} KB`;
+    }
+
+    function computeStorageBreakdown(rawState) {
+        const clean = sanitizeForFirestore(rawState || {});
+        const totalBytes = utf8ByteLength(clean);
+        const claimedKeys = new Set();
+
+        const bucketBytesForKeys = (keys) => {
+            const part = {};
+            keys.forEach(k => {
+                claimedKeys.add(k);
+                if (Object.prototype.hasOwnProperty.call(clean, k) && clean[k] !== undefined) {
+                    part[k] = clean[k];
+                }
+            });
+            const partKeys = Object.keys(part);
+            if (partKeys.length === 0) return 0;
+            return Math.max(0, utf8ByteLength(part) - 2);
+        };
+
+        // Split Flashcard inline images vs Flashcard text & SRS metadata without double-counting
+        claimedKeys.add('flashcards');
+        let fcImgBytes = 0;
+        let fcCardsTextBytes = 0;
+        let imgCount = 0;
+        let cardsWithImg = 0;
+        const cardsArr = Array.isArray(clean.flashcards) ? clean.flashcards : [];
+        if (cardsArr.length > 0) {
+            const cardsAllBytes = Math.max(0, utf8ByteLength({ flashcards: cardsArr }) - 2);
+            const cardsNoImg = cardsArr.map(c => {
+                if (!c || typeof c !== 'object') return c;
+                const hasFront = typeof c.frontImg === 'string' && c.frontImg.length > 0;
+                const hasBack = typeof c.backImg === 'string' && c.backImg.length > 0;
+                if (hasFront) imgCount += 1;
+                if (hasBack) imgCount += 1;
+                if (hasFront || hasBack) cardsWithImg += 1;
+                const copy = { ...c };
+                delete copy.frontImg;
+                delete copy.backImg;
+                return copy;
+            });
+            const noImgBytes = Math.max(0, utf8ByteLength({ flashcards: cardsNoImg }) - 2);
+            fcImgBytes = Math.max(0, cardsAllBytes - noImgBytes);
+            fcCardsTextBytes = Math.max(0, cardsAllBytes - fcImgBytes);
+        }
+        const fcMetaBytes = bucketBytesForKeys([
+            'fcCategories', 'fcCategoryLimits', 'fcCategorySettings',
+            'fcHiddenCategories', 'fcActiveCategory', 'fcStudyDays',
+            'fcDailyNew', 'fcPrestige', 'fcBurnedTotal'
+        ]);
+        const fcTextTotalBytes = fcCardsTextBytes + fcMetaBytes;
+
+        const stats = computeStats(clean);
+        const intervalCount = Array.isArray(clean.intervalPresets) ? clean.intervalPresets.length : 0;
+        const breathingCount = Array.isArray(clean.breathingSessions)
+            ? clean.breathingSessions.length
+            : (Array.isArray(clean.deepBreatheHistory) ? clean.deepBreatheHistory.length : 0);
+
+        const mileageSubParts = [`${stats.mileageCount} trip${stats.mileageCount === 1 ? '' : 's'}`];
+        if (breathingCount > 0) {
+            mileageSubParts.push(`${breathingCount} breath`);
+        }
+
+        const bucketDefs = [
+            {
+                id: 'flashcards-images',
+                label: '🖼️ Flashcard Images',
+                color: '#ec4899',
+                bytes: fcImgBytes,
+                detail: `${imgCount} image${imgCount === 1 ? '' : 's'} on ${cardsWithImg} card${cardsWithImg === 1 ? '' : 's'}`
+            },
+            {
+                id: 'flashcards-text',
+                label: '🧠 Flashcards (Text & SRS)',
+                color: '#8b5cf6',
+                bytes: fcTextTotalBytes,
+                detail: `${stats.flashcardsCount} card${stats.flashcardsCount === 1 ? '' : 's'}`
+            },
+            {
+                id: 'interval-timers',
+                label: '⏱️ Interval Timers',
+                color: '#f59e0b',
+                bytes: bucketBytesForKeys(['intervalPresets']),
+                detail: `${intervalCount} routine${intervalCount === 1 ? '' : 's'}`
+            },
+            {
+                id: 'daily-tasks',
+                label: '🐸 Daily Tasks & Backlog',
+                color: '#22c55e',
+                bytes: bucketBytesForKeys(['dailyData', 'backlog', 'dailyRoutine', 'taskTemplates', 'routineTemplates']),
+                detail: `${stats.daysLogged} days · ${stats.tasksCount} tasks`
+            },
+            {
+                id: 'workouts',
+                label: '🏋️ Workouts & Climbing',
+                color: '#ef4444',
+                bytes: bucketBytesForKeys(['workouts', 'workoutTemplates', 'savedExercises', 'climbingMaxes']),
+                detail: `${stats.workoutsCount} log${stats.workoutsCount === 1 ? '' : 's'}`
+            },
+            {
+                id: 'goals',
+                label: '🎯 Goals & Milestones',
+                color: '#3b82f6',
+                bytes: bucketBytesForKeys(['longTermGoals']),
+                detail: `${stats.goalsCount} goal${stats.goalsCount === 1 ? '' : 's'}`
+            },
+            {
+                id: 'habits',
+                label: '🔥 Habits',
+                color: '#10b981',
+                bytes: bucketBytesForKeys(['lifeHabits']),
+                detail: `${stats.habitsCount} habit${stats.habitsCount === 1 ? '' : 's'}`
+            },
+            {
+                id: 'notes',
+                label: '📝 Notes',
+                color: '#a855f7',
+                bytes: bucketBytesForKeys(['personalNotes', 'monthNotes', 'studyNotes', 'notesFolders']),
+                detail: `${stats.personalNotesCount} note${stats.personalNotesCount === 1 ? '' : 's'}`
+            },
+            {
+                id: 'mileage-breathing',
+                label: '🚗 Mileage & Breathing',
+                color: '#06b6d4',
+                bytes: bucketBytesForKeys([
+                    'mileage', 'favStarts', 'favDests', 'favPurps',
+                    'mileageDefaults', 'breathingSessions', 'deepBreatheHistory', 'deepBreatheSettings'
+                ]),
+                detail: mileageSubParts.join(' · ')
+            }
+        ];
+
+        const otherKeys = Object.keys(clean).filter(k => !claimedKeys.has(k));
+        if (otherKeys.length > 0) {
+            const otherPart = {};
+            otherKeys.forEach(k => {
+                if (clean[k] !== undefined) otherPart[k] = clean[k];
+            });
+            const otherBytes = Object.keys(otherPart).length > 0 ? Math.max(0, utf8ByteLength(otherPart) - 2) : 0;
+            bucketDefs.push({
+                id: 'ui-other',
+                label: '⚙️ UI, Playlists & Other',
+                color: '#71717a',
+                bytes: otherBytes,
+                detail: 'Tabs, playlists, timestamps'
+            });
+        }
+
+        const rows = bucketDefs
+            .filter(b => b.bytes > 0)
+            .sort((a, b) => b.bytes - a.bytes);
+
+        return { totalBytes, rows, imgCount, cardsWithImg, fcImgBytes, intervalCount };
+    }
+
+    function renderStorageBreakdown(localObj) {
+        const listEl = document.getElementById('storageBreakdownList');
+        const tipEl = document.getElementById('storageBreakdownTip');
+        if (!listEl) return;
+
+        const data = localObj || loadLocalState();
+        const { totalBytes, rows, imgCount, cardsWithImg, fcImgBytes, intervalCount } = computeStorageBreakdown(data);
+
+        if (rows.length === 0) {
+            listEl.innerHTML = `<div style="color:#71717a; font-size:0.76rem; padding:4px 0;">No local save data yet (0.0 KB / 1,024 KB).</div>`;
+            if (tipEl) tipEl.style.display = 'none';
+            return;
+        }
+
+        const safeTotal = Math.max(totalBytes, 1);
+        listEl.innerHTML = rows.map(row => {
+            const limitPct = (row.bytes / CLOUD_LIMIT_BYTES) * 100;
+            const sharePct = (row.bytes / safeTotal) * 100;
+            const barWidth = Math.max(2, Math.min(100, sharePct));
+            const titleText = `${limitPct.toFixed(1)}% of 1,024 KB cloud limit · ${sharePct.toFixed(1)}% of current save`;
+            return `
+                <div class="storage-row" title="${escapeHtml(titleText)}">
+                    <div class="storage-row-top">
+                        <span class="storage-row-label">
+                            <span class="storage-row-dot" style="background:${escapeHtml(row.color)};"></span>
+                            <span>${escapeHtml(row.label)}</span>
+                            <span class="storage-row-sub">(${escapeHtml(row.detail)})</span>
+                        </span>
+                        <span class="storage-row-val">
+                            ${escapeHtml(formatKbOrBytes(row.bytes))}<span class="storage-row-pct">(${limitPct.toFixed(1)}% of limit)</span>
+                        </span>
+                    </div>
+                    <div class="storage-row-track">
+                        <div class="storage-row-fill" style="width:${barWidth.toFixed(1)}%; background:${escapeHtml(row.color)};"></div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        if (tipEl) {
+            const timerRow = rows.find(r => r.id === 'interval-timers');
+            if (fcImgBytes > 20 * 1024) {
+                tipEl.innerHTML = `💡 <strong>Biggest space saver:</strong> ${imgCount} inline card image${imgCount === 1 ? '' : 's'} across ${cardsWithImg} card${cardsWithImg === 1 ? '' : 's'} use <strong>${escapeHtml(formatKbOrBytes(fcImgBytes))}</strong> (${((fcImgBytes / CLOUD_LIMIT_BYTES) * 100).toFixed(1)}% of limit). Re-compressing or removing large photos saves the most space.`;
+                tipEl.style.display = 'block';
+            } else if (timerRow && timerRow.bytes > 20 * 1024) {
+                tipEl.innerHTML = `⏱️ <strong>Interval Timers:</strong> Your ${intervalCount} saved routine${intervalCount === 1 ? '' : 's'} use <strong>${escapeHtml(formatKbOrBytes(timerRow.bytes))}</strong> (${((timerRow.bytes / CLOUD_LIMIT_BYTES) * 100).toFixed(1)}% of your 1,024 KB cloud limit). Removing unused presets frees that space immediately.`;
+                tipEl.style.display = 'block';
+            } else {
+                tipEl.style.display = 'none';
+            }
+        }
     }
 
     // --- 7-Day Weekly Review Snapshot ---
@@ -2262,6 +2616,9 @@
         const labels = (cfg && typeof cfg.getLabels === 'function')
             ? cfg.getLabels()
             : { stretch: 'Stretch', meditate: 'Meditate', chill: 'Chill' };
+        const musicCh = (cfg && typeof cfg.getMusicBtnChannel === 'function')
+            ? cfg.getMusicBtnChannel()
+            : 'chill';
         const map = {
             stretch: document.getElementById('mediaLabelStretch'),
             meditate: document.getElementById('mediaLabelMeditate'),
@@ -2273,6 +2630,20 @@
                 el.value = labels[ch] || '';
             }
         });
+        document.querySelectorAll('#mediaMusicBtnPicker .media-music-pill').forEach(btn => {
+            const ch = btn.dataset.musicCh;
+            if (labels[ch]) btn.textContent = labels[ch];
+            btn.classList.toggle('active', ch === musicCh);
+        });
+    }
+
+    function setDefaultMusicBtnChannel(ch) {
+        const cfg = window.FrogPlayerConfig;
+        if (!cfg || typeof cfg.setMusicBtnChannel !== 'function') return;
+        const saved = cfg.setMusicBtnChannel(ch);
+        renderMediaButtonsCard();
+        renderLocalSummary();
+        showToast(`Top-right 🎵 button set to ${cfg.getLabel(saved)}`);
     }
 
     function saveMediaButtonLabels() {
@@ -2293,9 +2664,10 @@
         const cfg = window.FrogPlayerConfig;
         if (!cfg || typeof cfg.resetLabels !== 'function') return;
         cfg.resetLabels();
+        if (typeof cfg.setMusicBtnChannel === 'function') cfg.setMusicBtnChannel('chill');
         renderMediaButtonsCard();
         renderLocalSummary();
-        showToast('Playlist button labels reset to defaults');
+        showToast('Playlist buttons reset to defaults');
     }
 
     ['mediaLabelStretch', 'mediaLabelMeditate', 'mediaLabelChill'].forEach(id => {
@@ -2339,7 +2711,7 @@
     }
 
     window.addEventListener('storage', (e) => {
-        if (e.key === 'discipline_v12' || e.key === BACKUPS_KEY || e.key === 'frog_nav_hidden_tabs' || e.key === 'frog_nav_order' || e.key === 'frog_player_labels') {
+        if (e.key === 'discipline_v12' || e.key === BACKUPS_KEY || e.key === 'frog_nav_hidden_tabs' || e.key === 'frog_nav_order' || e.key === 'frog_player_labels' || e.key === 'frog_player_music_btn_channel') {
             renderLocalSummary();
             renderBackups();
             renderHeaderTabsCard();

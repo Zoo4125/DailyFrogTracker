@@ -1120,24 +1120,47 @@
             const playerChannels = ['stretch', 'meditate', 'chill'];
             const lPl = (lUi.playerPlaylists && typeof lUi.playerPlaylists === 'object') ? lUi.playerPlaylists : null;
             const iPl = (iUi.playerPlaylists && typeof iUi.playerPlaylists === 'object') ? iUi.playerPlaylists : null;
+            const lPlTs = (lUi.playerPlaylistsTs && typeof lUi.playerPlaylistsTs === 'object') ? lUi.playerPlaylistsTs : {};
+            const iPlTs = (iUi.playerPlaylistsTs && typeof iUi.playerPlaylistsTs === 'object') ? iUi.playerPlaylistsTs : {};
             if (lPl || iPl) {
                 const mergedPl = {};
+                const mergedPlTs = {};
                 playerChannels.forEach(ch => {
                     const hasL = Boolean(lPl && typeof lPl[ch] === 'string');
                     const hasI = Boolean(iPl && typeof iPl[ch] === 'string');
+                    const lTs = Number(lPlTs[ch]) || 0;
+                    const iTs = Number(iPlTs[ch]) || 0;
                     if (hasL && hasI) {
                         const lv = lPl[ch].trim();
                         const iv = iPl[ch].trim();
-                        if (equalUiTime && !lv && iv) mergedPl[ch] = iv;
-                        else if (equalUiTime && lv && !iv) mergedPl[ch] = lv;
-                        else mergedPl[ch] = incNewerUi ? iv : lv;
+                        if (lTs > 0 || iTs > 0) {
+                            if (iTs > lTs) {
+                                mergedPl[ch] = iv;
+                                mergedPlTs[ch] = iTs;
+                            } else if (lTs > iTs) {
+                                mergedPl[ch] = lv;
+                                mergedPlTs[ch] = lTs;
+                            } else {
+                                if (!lv && iv) mergedPl[ch] = iv;
+                                else if (lv && !iv) mergedPl[ch] = lv;
+                                else mergedPl[ch] = incNewerUi ? iv : lv;
+                                mergedPlTs[ch] = lTs;
+                            }
+                        } else {
+                            if (equalUiTime && !lv && iv) mergedPl[ch] = iv;
+                            else if (equalUiTime && lv && !iv) mergedPl[ch] = lv;
+                            else mergedPl[ch] = incNewerUi ? iv : lv;
+                        }
                     } else if (hasI) {
                         mergedPl[ch] = iPl[ch].trim();
+                        if (iTs > 0) mergedPlTs[ch] = iTs;
                     } else if (hasL) {
                         mergedPl[ch] = lPl[ch].trim();
+                        if (lTs > 0) mergedPlTs[ch] = lTs;
                     }
                 });
                 baseUi.playerPlaylists = mergedPl;
+                if (Object.keys(mergedPlTs).length > 0) baseUi.playerPlaylistsTs = mergedPlTs;
             }
 
             const lLbl = (lUi.playerLabels && typeof lUi.playerLabels === 'object') ? lUi.playerLabels : null;
@@ -1163,6 +1186,17 @@
                 baseUi.playerTitlePos = iPos;
             } else if (lPos) {
                 baseUi.playerTitlePos = lPos;
+            }
+
+            const validChannels = new Set(playerChannels);
+            const lBtnCh = typeof lUi.playerMusicBtnChannel === 'string' && validChannels.has(lUi.playerMusicBtnChannel) ? lUi.playerMusicBtnChannel : '';
+            const iBtnCh = typeof iUi.playerMusicBtnChannel === 'string' && validChannels.has(iUi.playerMusicBtnChannel) ? iUi.playerMusicBtnChannel : '';
+            if (lBtnCh && iBtnCh) {
+                baseUi.playerMusicBtnChannel = incNewerUi ? iBtnCh : lBtnCh;
+            } else if (iBtnCh) {
+                baseUi.playerMusicBtnChannel = iBtnCh;
+            } else if (lBtnCh) {
+                baseUi.playerMusicBtnChannel = lBtnCh;
             }
         }
         merged.ui = baseUi;

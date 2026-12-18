@@ -317,11 +317,54 @@
         .history-row {
             background: var(--card-inner); border: 1px solid var(--border); border-radius: 10px;
             padding: 12px 14px; display: flex; justify-content: space-between; align-items: center;
-            gap: 10px; flex-wrap: wrap;
+            gap: 10px; flex-wrap: wrap; transition: border-color 0.16s, background 0.16s;
+        }
+        .history-row.is-highlighted {
+            border-color: var(--cyan);
+            background: rgba(56, 189, 248, 0.08);
         }
         .history-left { display: flex; flex-direction: column; gap: 4px; }
         .history-title { font-weight: 800; font-size: 0.92rem; color: #fff; }
         .history-sub { font-size: 0.74rem; color: var(--muted); font-family: monospace; }
+
+        .bh-graph-card {
+            background: var(--card-inner); border: 1px solid var(--border); border-radius: 12px;
+            padding: 12px 12px 10px; width: 100%; display: flex; flex-direction: column; gap: 8px;
+        }
+        .bh-graph-top {
+            display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+        }
+        .bh-graph-readout {
+            font-size: 0.76rem; font-family: monospace; color: #e4e4e7; font-weight: 700;
+            min-height: 1.3em; flex: 1 1 220px; min-width: 0;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .bh-graph-readout .bh-hl { color: var(--cyan); }
+        .bh-graph-readout .bh-pr { color: var(--frog); }
+        .bh-graph-toggles { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+        .bh-toggle-btn {
+            background: #09090b; border: 1px solid var(--border); color: var(--muted);
+            padding: 4px 10px; border-radius: 999px; font-size: 0.69rem; font-weight: 700;
+            cursor: pointer; transition: 0.15s; white-space: nowrap;
+        }
+        .bh-toggle-btn:hover { color: #fff; border-color: #52525b; }
+        .bh-toggle-btn.active {
+            background: rgba(56, 189, 248, 0.14); border-color: var(--cyan); color: #fff;
+        }
+        .bh-graph-svg-wrap { width: 100%; overflow: hidden; }
+        .bh-graph-svg { width: 100%; height: auto; display: block; overflow: visible; }
+        .bh-hit-col { fill: transparent; cursor: pointer; outline: none; }
+        .bh-dot-best { transition: r 0.14s ease, filter 0.14s ease; }
+        .bh-dot-round { transition: opacity 0.14s ease; }
+        .bh-graph-legend {
+            display: flex; flex-wrap: wrap; gap: 12px; justify-content: center;
+            align-items: center; font-size: 0.7rem; color: var(--muted); padding-top: 2px;
+        }
+        .bh-leg-item { display: inline-flex; align-items: center; gap: 5px; }
+        .bh-leg-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+        .bh-leg-dash {
+            width: 12px; height: 0; border-top: 2px dashed #94a3b8; display: inline-block; flex-shrink: 0;
+        }
 
         .safety-note {
             font-size: 0.74rem; color: var(--dim); text-align: center; line-height: 1.45;
@@ -389,6 +432,8 @@
             .deep-orb-core { width: 184px; height: 184px; }
             .custom-grid { grid-template-columns: repeat(2, 1fr); }
             .voice-select { min-width: 0; width: 100%; flex: 1 1 100%; }
+            .bh-graph-card { padding: 10px 8px; }
+            .bh-graph-readout { font-size: 0.71rem; flex: 1 1 100%; }
         }
     </style>
     <script type="module">
@@ -668,6 +713,24 @@
             <div class="card-header">
                 <h2 class="card-title">📜 Breath-Hold History</h2>
                 <span class="meta-pill" id="deepAvgHoldPill">Avg Best: --</span>
+            </div>
+            <div id="deepHistoryGraphWrap" class="bh-graph-card" style="display:none;">
+                <div class="bh-graph-top">
+                    <div id="deepGraphReadout" class="bh-graph-readout">Tap or hover a dot to inspect holds</div>
+                    <div class="bh-graph-toggles">
+                        <button type="button" id="deepGraphRoundsBtn" class="bh-toggle-btn active" onclick="toggleDeepGraphRounds()">Rounds: On</button>
+                        <button type="button" id="deepGraphRangeBtn" class="bh-toggle-btn" style="display:none;" onclick="toggleDeepGraphRange()">Last 15</button>
+                    </div>
+                </div>
+                <div class="bh-graph-svg-wrap">
+                    <svg id="deepHistorySvg" class="bh-graph-svg" viewBox="0 0 640 215" role="img" aria-label="Breath-Hold History Dot Graph"></svg>
+                </div>
+                <div class="bh-graph-legend">
+                    <span class="bh-leg-item"><span class="bh-leg-dot" style="background:#22d3ee;"></span>Best Hold</span>
+                    <span class="bh-leg-item"><span class="bh-leg-dot" style="background:rgba(56,189,248,0.5); border:1px solid rgba(56,189,248,0.85);"></span>Round Holds</span>
+                    <span class="bh-leg-item"><span class="bh-leg-dot" style="background:#facc15; box-shadow:0 0 6px rgba(250,204,21,0.7);"></span>All-Time PR</span>
+                    <span class="bh-leg-item"><span class="bh-leg-dash"></span>Avg Best</span>
+                </div>
             </div>
             <div id="deepHistoryList" class="history-list"></div>
         </div>
@@ -1746,6 +1809,290 @@
         }
     }
 
+    let deepGraphShowRounds = true;
+    let deepGraphShowAll = false;
+    let deepGraphSelectedId = null;
+
+    function svgEl(tag, attrs, text) {
+        const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        if (attrs && typeof attrs === 'object') {
+            Object.keys(attrs).forEach(k => el.setAttribute(k, String(attrs[k])));
+        }
+        if (text !== undefined) el.textContent = String(text);
+        return el;
+    }
+
+    function formatShortGraphDate(isoDate, ts) {
+        const m = String(isoDate || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        if (m) {
+            const mo = parseInt(m[2], 10) - 1;
+            const dy = parseInt(m[3], 10);
+            if (mo >= 0 && mo < 12) return `${months[mo]} ${dy}`;
+        }
+        if (ts) {
+            const d = new Date(Number(ts));
+            if (!Number.isNaN(d.getTime())) return `${months[d.getMonth()]} ${d.getDate()}`;
+        }
+        return String(isoDate || 'Session');
+    }
+
+    function setGraphActiveSession(session, isPr) {
+        const readoutEl = document.getElementById('deepGraphReadout');
+        if (!readoutEl || !session) return;
+        deepGraphSelectedId = session.id;
+
+        const dateLabel = formatShortGraphDate(session.date, session.timestamp);
+        const bestTxt = formatMinSec(session.bestHoldSec || 0);
+        const holdsArr = Array.isArray(session.holds) ? session.holds : [];
+        const roundsTxt = holdsArr.map((h, i) => `R${i + 1}: ${formatMinSec(h)}`).join(' · ');
+
+        readoutEl.textContent = '';
+        const dateSpan = document.createElement('span');
+        dateSpan.textContent = `${dateLabel} · `;
+        const bestSpan = document.createElement('span');
+        bestSpan.className = isPr ? 'bh-pr' : 'bh-hl';
+        bestSpan.textContent = `${isPr ? '★ PR ' : 'Best '}${bestTxt}`;
+        readoutEl.appendChild(dateSpan);
+        readoutEl.appendChild(bestSpan);
+        if (roundsTxt) {
+            const rSpan = document.createElement('span');
+            rSpan.style.color = '#a1a1aa';
+            rSpan.textContent = ` · ${roundsTxt}`;
+            readoutEl.appendChild(rSpan);
+        }
+
+        document.querySelectorAll('#deepHistorySvg .bh-point-group').forEach(grp => {
+            const active = grp.dataset.sessionId === String(session.id);
+            const ring = grp.querySelector('.bh-sel-ring');
+            const dot = grp.querySelector('.bh-dot-best');
+            if (ring) ring.setAttribute('opacity', active ? '0.9' : '0');
+            if (dot) dot.setAttribute('r', active ? '6.6' : (grp.dataset.isPr === '1' ? '5.8' : '5'));
+        });
+
+        document.querySelectorAll('#deepHistoryList .history-row').forEach(row => {
+            row.classList.toggle('is-highlighted', row.dataset.sessionId === String(session.id));
+        });
+    }
+
+    function toggleDeepGraphRounds() {
+        deepGraphShowRounds = !deepGraphShowRounds;
+        const btn = document.getElementById('deepGraphRoundsBtn');
+        if (btn) {
+            btn.classList.toggle('active', deepGraphShowRounds);
+            btn.textContent = deepGraphShowRounds ? 'Rounds: On' : 'Rounds: Off';
+        }
+        renderDeepHistory();
+    }
+
+    function toggleDeepGraphRange() {
+        deepGraphShowAll = !deepGraphShowAll;
+        renderDeepHistory();
+    }
+
+    function renderDeepHistoryGraph(sessions, bestEver, avgBest) {
+        const wrap = document.getElementById('deepHistoryGraphWrap');
+        const svg = document.getElementById('deepHistorySvg');
+        const rangeBtn = document.getElementById('deepGraphRangeBtn');
+        const roundsBtn = document.getElementById('deepGraphRoundsBtn');
+        if (!wrap || !svg) return;
+
+        if (!sessions || sessions.length === 0) {
+            wrap.style.display = 'none';
+            svg.textContent = '';
+            return;
+        }
+        wrap.style.display = 'flex';
+
+        if (roundsBtn) {
+            roundsBtn.classList.toggle('active', deepGraphShowRounds);
+            roundsBtn.textContent = deepGraphShowRounds ? 'Rounds: On' : 'Rounds: Off';
+        }
+        if (rangeBtn) {
+            if (sessions.length > 15) {
+                rangeBtn.style.display = 'inline-flex';
+                rangeBtn.classList.toggle('active', deepGraphShowAll);
+                rangeBtn.textContent = deepGraphShowAll ? `All (${sessions.length})` : 'Last 15';
+            } else {
+                rangeBtn.style.display = 'none';
+            }
+        }
+
+        const recentSlice = deepGraphShowAll ? sessions : sessions.slice(0, 15);
+        const plotSessions = recentSlice.slice().reverse();
+
+        let maxSec = Math.max(45, Number(bestEver) || 0, Number(avgBest) || 0);
+        plotSessions.forEach(s => {
+            maxSec = Math.max(maxSec, Number(s.bestHoldSec) || 0);
+            if (deepGraphShowRounds && Array.isArray(s.holds)) {
+                s.holds.forEach(h => { maxSec = Math.max(maxSec, Number(h) || 0); });
+            }
+        });
+        const stepUnit = maxSec <= 120 ? 15 : 30;
+        const yMax = Math.max(60, Math.ceil((maxSec * 1.1) / stepUnit) * stepUnit);
+
+        const W = 640;
+        const H = 215;
+        const padL = 48;
+        const padR = 20;
+        const padT = 16;
+        const padB = 30;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+        const yOf = (sec) => padT + plotH - (Math.max(0, Math.min(yMax, Number(sec) || 0)) / yMax) * plotH;
+        const xOf = (idx) => plotSessions.length <= 1
+            ? (padL + plotW / 2)
+            : (padL + (idx / (plotSessions.length - 1)) * plotW);
+
+        svg.textContent = '';
+
+        // Subtle area gradient under trend line
+        const defs = svgEl('defs');
+        const grad = svgEl('linearGradient', { id: 'bhAreaGrad', x1: '0', y1: '0', x2: '0', y2: '1' });
+        grad.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#22d3ee', 'stop-opacity': '0.22' }));
+        grad.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#22d3ee', 'stop-opacity': '0.01' }));
+        defs.appendChild(grad);
+        svg.appendChild(defs);
+
+        // Horizontal Y gridlines & labels
+        const ticks = [0, 1 / 3, 2 / 3, 1];
+        ticks.forEach(frac => {
+            const valSec = Math.round(yMax * frac);
+            const y = yOf(valSec);
+            svg.appendChild(svgEl('line', {
+                x1: padL, y1: y, x2: W - padR, y2: y,
+                stroke: frac === 0 ? '#3f3f46' : '#27272a',
+                'stroke-width': 1
+            }));
+            svg.appendChild(svgEl('text', {
+                x: padL - 8, y: y + 3.5,
+                'text-anchor': 'end', fill: '#71717a',
+                'font-size': 10.5, 'font-family': 'monospace', 'font-weight': 700
+            }, formatMinSec(valSec)));
+        });
+
+        // Avg Best reference dashed line
+        if (avgBest > 0) {
+            const avgY = yOf(avgBest);
+            svg.appendChild(svgEl('line', {
+                x1: padL, y1: avgY, x2: W - padR, y2: avgY,
+                stroke: '#94a3b8', 'stroke-width': 1.3,
+                'stroke-dasharray': '5 4', opacity: 0.6
+            }));
+            svg.appendChild(svgEl('text', {
+                x: W - padR, y: Math.max(padT + 10, avgY - 4),
+                'text-anchor': 'end', fill: '#94a3b8',
+                'font-size': 9.5, 'font-family': 'monospace', 'font-weight': 700
+            }, `Avg ${formatMinSec(avgBest)}`));
+        }
+
+        // Connecting trend area & polyline
+        if (plotSessions.length > 1) {
+            const linePts = plotSessions.map((s, i) => `${xOf(i).toFixed(1)},${yOf(s.bestHoldSec).toFixed(1)}`).join(' ');
+            const baseBottom = (padT + plotH).toFixed(1);
+            const firstX = xOf(0).toFixed(1);
+            const lastX = xOf(plotSessions.length - 1).toFixed(1);
+            svg.appendChild(svgEl('polygon', {
+                points: `${firstX},${baseBottom} ${linePts} ${lastX},${baseBottom}`,
+                fill: 'url(#bhAreaGrad)'
+            }));
+            svg.appendChild(svgEl('polyline', {
+                points: linePts, fill: 'none',
+                stroke: 'rgba(34, 211, 238, 0.52)', 'stroke-width': 2.2,
+                'stroke-linejoin': 'round', 'stroke-linecap': 'round'
+            }));
+        }
+
+        // X-axis labels (thin cleanly to at most 6 labels)
+        const maxLabels = 6;
+        const labelStep = plotSessions.length <= maxLabels ? 1 : Math.ceil(plotSessions.length / maxLabels);
+        plotSessions.forEach((s, i) => {
+            const showLabel = (i % labelStep === 0) || (i === plotSessions.length - 1);
+            if (!showLabel) return;
+            if (i !== plotSessions.length - 1 && plotSessions.length - 1 - i < Math.ceil(labelStep / 2)) return;
+            svg.appendChild(svgEl('text', {
+                x: xOf(i), y: H - 8,
+                'text-anchor': 'middle', fill: '#71717a',
+                'font-size': 10, 'font-family': 'monospace', 'font-weight': 700
+            }, formatShortGraphDate(s.date, s.timestamp)));
+        });
+
+        // Session dot groups + transparent hit columns
+        const colW = plotSessions.length <= 1 ? 64 : Math.max(24, plotW / plotSessions.length);
+        let defaultActive = plotSessions[plotSessions.length - 1];
+        if (deepGraphSelectedId !== null) {
+            const match = plotSessions.find(s => String(s.id) === String(deepGraphSelectedId));
+            if (match) defaultActive = match;
+        }
+
+        plotSessions.forEach((s, i) => {
+            const cx = xOf(i);
+            const bestSec = Number(s.bestHoldSec) || 0;
+            const cy = yOf(bestSec);
+            const isPr = bestEver > 0 && bestSec === bestEver;
+            const holdsArr = Array.isArray(s.holds) ? s.holds.map(h => Math.max(0, Number(h) || 0)) : [];
+
+            const grp = svgEl('g', {
+                class: 'bh-point-group',
+                'data-session-id': s.id,
+                'data-is-pr': isPr ? '1' : '0'
+            });
+
+            if (deepGraphShowRounds && holdsArr.length > 0) {
+                const minH = Math.min(...holdsArr, bestSec);
+                const maxH = Math.max(...holdsArr, bestSec);
+                if (maxH > minH) {
+                    grp.appendChild(svgEl('line', {
+                        x1: cx, y1: yOf(maxH), x2: cx, y2: yOf(minH),
+                        stroke: 'rgba(56, 189, 248, 0.25)', 'stroke-width': 1.5
+                    }));
+                }
+                holdsArr.forEach(h => {
+                    grp.appendChild(svgEl('circle', {
+                        class: 'bh-dot-round',
+                        cx: cx, cy: yOf(h), r: 3.1,
+                        fill: 'rgba(56, 189, 248, 0.42)',
+                        stroke: 'rgba(56, 189, 248, 0.85)', 'stroke-width': 1
+                    }));
+                });
+            }
+
+            grp.appendChild(svgEl('circle', {
+                class: 'bh-sel-ring',
+                cx: cx, cy: cy, r: 9.5,
+                fill: 'none', stroke: isPr ? '#facc15' : '#22d3ee',
+                'stroke-width': 1.6, opacity: 0
+            }));
+
+            grp.appendChild(svgEl('circle', {
+                class: 'bh-dot-best',
+                cx: cx, cy: cy, r: isPr ? 5.8 : 5,
+                fill: isPr ? '#facc15' : '#22d3ee',
+                stroke: '#09090b', 'stroke-width': 1.6
+            }));
+
+            const hitCol = svgEl('rect', {
+                class: 'bh-hit-col',
+                x: Math.max(padL - 8, cx - colW / 2),
+                y: padT - 4,
+                width: colW,
+                height: plotH + 8,
+                tabindex: 0,
+                role: 'button',
+                'aria-label': `${formatShortGraphDate(s.date, s.timestamp)} Best ${formatMinSec(bestSec)}`
+            });
+            const activate = () => setGraphActiveSession(s, isPr);
+            hitCol.addEventListener('mouseenter', activate);
+            hitCol.addEventListener('focus', activate);
+            hitCol.addEventListener('click', activate);
+            grp.appendChild(hitCol);
+
+            svg.appendChild(grp);
+        });
+
+        setGraphActiveSession(defaultActive, bestEver > 0 && (Number(defaultActive.bestHoldSec) || 0) === bestEver);
+    }
+
     function renderDeepHistory() {
         const sessions = loadMasterState().breathingSessions || [];
         const bestEver = sessions.reduce((m, s) => Math.max(m, Number(s.bestHoldSec) || 0), 0);
@@ -1760,12 +2107,13 @@
         const list = document.getElementById('deepHistoryList');
         if (sessions.length === 0) {
             list.innerHTML = `<div style="color:var(--dim); text-align:center; padding:18px; font-size:0.85rem;">No Deep Breathe sessions logged yet. Finish a session above to track your breath-hold PRs!</div>`;
+            renderDeepHistoryGraph([], 0, 0);
             return;
         }
         list.innerHTML = sessions.slice(0, 20).map(s => {
             const holdsTxt = (s.holds || []).map((h, i) => `R${i + 1}: ${formatMinSec(h)}`).join(' · ');
             return `
-                <div class="history-row">
+                <div class="history-row" data-session-id="${escapeHtml(s.id)}">
                     <div class="history-left">
                         <div class="history-title">🌊 Best Hold: <span style="color:var(--cyan);">${formatMinSec(s.bestHoldSec)}</span> <span style="font-size:0.76rem; color:var(--muted); font-weight:600;">(${s.rounds || (s.holds || []).length} rds × ${s.breathsPerRound || 30})</span></div>
                         <div class="history-sub">${escapeHtml(s.date || '')}${holdsTxt ? ' · ' + escapeHtml(holdsTxt) : ''}</div>
@@ -1774,6 +2122,7 @@
                 </div>
             `;
         }).join('');
+        renderDeepHistoryGraph(sessions, bestEver, avgBest);
     }
 
     document.addEventListener('click', (e) => {
