@@ -1102,15 +1102,67 @@
         const iUi = (inc.ui && typeof inc.ui === 'object' && !Array.isArray(inc.ui)) ? inc.ui : null;
         const baseUi = deepClone(lUi || iUi || { goals: true, calendar: true });
         if (lUi && iUi) {
+            const lUpdated = Number(local.lastUpdated) || 0;
+            const iUpdated = Number(inc.lastUpdated) || 0;
+            const incNewerUi = iUpdated > lUpdated;
+            const equalUiTime = iUpdated === lUpdated;
+
             const lHasHidden = Array.isArray(lUi.hiddenNavTabs);
             const iHasHidden = Array.isArray(iUi.hiddenNavTabs);
             if (lHasHidden && iHasHidden) {
-                const incNewerUi = (Number(inc.lastUpdated) || 0) > (Number(local.lastUpdated) || 0);
                 baseUi.hiddenNavTabs = deepClone(incNewerUi ? iUi.hiddenNavTabs : lUi.hiddenNavTabs);
             } else if (iHasHidden) {
                 baseUi.hiddenNavTabs = deepClone(iUi.hiddenNavTabs);
             } else if (lHasHidden) {
                 baseUi.hiddenNavTabs = deepClone(lUi.hiddenNavTabs);
+            }
+
+            const playerChannels = ['stretch', 'meditate', 'chill'];
+            const lPl = (lUi.playerPlaylists && typeof lUi.playerPlaylists === 'object') ? lUi.playerPlaylists : null;
+            const iPl = (iUi.playerPlaylists && typeof iUi.playerPlaylists === 'object') ? iUi.playerPlaylists : null;
+            if (lPl || iPl) {
+                const mergedPl = {};
+                playerChannels.forEach(ch => {
+                    const hasL = Boolean(lPl && typeof lPl[ch] === 'string');
+                    const hasI = Boolean(iPl && typeof iPl[ch] === 'string');
+                    if (hasL && hasI) {
+                        const lv = lPl[ch].trim();
+                        const iv = iPl[ch].trim();
+                        if (equalUiTime && !lv && iv) mergedPl[ch] = iv;
+                        else if (equalUiTime && lv && !iv) mergedPl[ch] = lv;
+                        else mergedPl[ch] = incNewerUi ? iv : lv;
+                    } else if (hasI) {
+                        mergedPl[ch] = iPl[ch].trim();
+                    } else if (hasL) {
+                        mergedPl[ch] = lPl[ch].trim();
+                    }
+                });
+                baseUi.playerPlaylists = mergedPl;
+            }
+
+            const lLbl = (lUi.playerLabels && typeof lUi.playerLabels === 'object') ? lUi.playerLabels : null;
+            const iLbl = (iUi.playerLabels && typeof iUi.playerLabels === 'object') ? iUi.playerLabels : null;
+            if (lLbl || iLbl) {
+                const mergedLbl = {};
+                playerChannels.forEach(ch => {
+                    const lv = (lLbl && typeof lLbl[ch] === 'string') ? lLbl[ch].trim() : '';
+                    const iv = (iLbl && typeof iLbl[ch] === 'string') ? iLbl[ch].trim() : '';
+                    if (lv && iv) mergedLbl[ch] = incNewerUi ? iv : lv;
+                    else if (iv) mergedLbl[ch] = iv;
+                    else if (lv) mergedLbl[ch] = lv;
+                });
+                baseUi.playerLabels = mergedLbl;
+            }
+
+            const validPos = new Set(['above', 'below', 'hidden']);
+            const lPos = typeof lUi.playerTitlePos === 'string' && validPos.has(lUi.playerTitlePos) ? lUi.playerTitlePos : '';
+            const iPos = typeof iUi.playerTitlePos === 'string' && validPos.has(iUi.playerTitlePos) ? iUi.playerTitlePos : '';
+            if (lPos && iPos) {
+                baseUi.playerTitlePos = incNewerUi ? iPos : lPos;
+            } else if (iPos) {
+                baseUi.playerTitlePos = iPos;
+            } else if (lPos) {
+                baseUi.playerTitlePos = lPos;
             }
         }
         merged.ui = baseUi;

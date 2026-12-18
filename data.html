@@ -614,6 +614,48 @@
         @media (max-width: 640px) {
             .nav-tabs-toggle-grid { grid-template-columns: 1fr; }
         }
+
+        /* Dashboard Playlist Button Labels */
+        .media-labels-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+            width: 100%;
+        }
+        .media-label-field {
+            background: #111;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .media-label-caption {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #a1a1aa;
+            letter-spacing: 0.3px;
+        }
+        .media-label-input {
+            width: 100%;
+            box-sizing: border-box;
+            background: #09090b;
+            border: 1px solid #3f3f46;
+            border-radius: 8px;
+            color: var(--text);
+            padding: 8px 10px;
+            font-size: 0.86rem;
+            font-weight: 700;
+            outline: none;
+            font-family: inherit;
+        }
+        .media-label-input:focus {
+            border-color: var(--primary);
+        }
+        @media (max-width: 640px) {
+            .media-labels-grid { grid-template-columns: 1fr; }
+        }
     </style>
 
     <script type="module">
@@ -731,6 +773,34 @@
             Turn top header &amp; menu tabs on or off. Daily and Data stay visible so you can always get back here.
         </div>
         <div class="nav-tabs-toggle-grid" id="headerTabsToggleGrid"></div>
+    </div>
+
+    <!-- 1c. Dashboard Playlist Buttons -->
+    <div class="card" id="mediaButtonsCard">
+        <div class="card-header">
+            <h2 class="card-title">🎵 Dashboard Playlist Buttons</h2>
+            <button type="button" class="btn btn-outline" style="padding: 6px 12px; font-size: 0.76rem;" onclick="resetMediaButtonLabels()">↺ Reset Defaults</button>
+        </div>
+        <div style="font-size: 0.8rem; color: #a1a1aa; margin-top: -8px;">
+            Rename the 3 quick-launch playlist buttons on Daily &amp; in the mini-player. Leave blank to use the default name.
+        </div>
+        <div class="media-labels-grid">
+            <label class="media-label-field" for="mediaLabelStretch">
+                <span class="media-label-caption">Button 1 (Default: Stretch)</span>
+                <input type="text" id="mediaLabelStretch" class="media-label-input" maxlength="24" placeholder="Stretch">
+            </label>
+            <label class="media-label-field" for="mediaLabelMeditate">
+                <span class="media-label-caption">Button 2 (Default: Meditate)</span>
+                <input type="text" id="mediaLabelMeditate" class="media-label-input" maxlength="24" placeholder="Meditate">
+            </label>
+            <label class="media-label-field" for="mediaLabelChill">
+                <span class="media-label-caption">Button 3 (Default: Chill)</span>
+                <input type="text" id="mediaLabelChill" class="media-label-input" maxlength="24" placeholder="Chill">
+            </label>
+        </div>
+        <div class="action-row" style="justify-content: flex-end;">
+            <button type="button" class="btn" onclick="saveMediaButtonLabels()">Save Labels</button>
+        </div>
     </div>
 
     <!-- 2. Firebase Cloud Sync -->
@@ -2187,6 +2257,63 @@
 
     window.addEventListener('frog-nav-visibility-changed', renderHeaderTabsCard);
 
+    function renderMediaButtonsCard() {
+        const cfg = window.FrogPlayerConfig;
+        const labels = (cfg && typeof cfg.getLabels === 'function')
+            ? cfg.getLabels()
+            : { stretch: 'Stretch', meditate: 'Meditate', chill: 'Chill' };
+        const map = {
+            stretch: document.getElementById('mediaLabelStretch'),
+            meditate: document.getElementById('mediaLabelMeditate'),
+            chill: document.getElementById('mediaLabelChill')
+        };
+        Object.keys(map).forEach(ch => {
+            const el = map[ch];
+            if (el && document.activeElement !== el) {
+                el.value = labels[ch] || '';
+            }
+        });
+    }
+
+    function saveMediaButtonLabels() {
+        const cfg = window.FrogPlayerConfig;
+        if (!cfg || typeof cfg.setLabels !== 'function') return;
+        const next = {
+            stretch: (document.getElementById('mediaLabelStretch')?.value || ''),
+            meditate: (document.getElementById('mediaLabelMeditate')?.value || ''),
+            chill: (document.getElementById('mediaLabelChill')?.value || '')
+        };
+        cfg.setLabels(next);
+        renderMediaButtonsCard();
+        renderLocalSummary();
+        showToast('Playlist button labels saved');
+    }
+
+    function resetMediaButtonLabels() {
+        const cfg = window.FrogPlayerConfig;
+        if (!cfg || typeof cfg.resetLabels !== 'function') return;
+        cfg.resetLabels();
+        renderMediaButtonsCard();
+        renderLocalSummary();
+        showToast('Playlist button labels reset to defaults');
+    }
+
+    ['mediaLabelStretch', 'mediaLabelMeditate', 'mediaLabelChill'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('change', saveMediaButtonLabels);
+        el.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                el.blur();
+                saveMediaButtonLabels();
+            }
+        });
+    });
+
+    window.addEventListener('frog-player-config-changed', renderMediaButtonsCard);
+    window.addEventListener('frog-live-sync-applied', renderMediaButtonsCard);
+
     window.addEventListener('frog-live-sync-status', (e) => updateLiveSyncPanel(e.detail));
     window.addEventListener('frog-auth-changed', (e) => {
         renderCloudAuthUI();
@@ -2204,6 +2331,7 @@
                 renderBackups();
                 refreshCloudSummary();
                 renderHeaderTabsCard();
+                renderMediaButtonsCard();
             }
         });
     } else {
@@ -2211,10 +2339,11 @@
     }
 
     window.addEventListener('storage', (e) => {
-        if (e.key === 'discipline_v12' || e.key === BACKUPS_KEY || e.key === 'frog_nav_hidden_tabs' || e.key === 'frog_nav_order') {
+        if (e.key === 'discipline_v12' || e.key === BACKUPS_KEY || e.key === 'frog_nav_hidden_tabs' || e.key === 'frog_nav_order' || e.key === 'frog_player_labels') {
             renderLocalSummary();
             renderBackups();
             renderHeaderTabsCard();
+            renderMediaButtonsCard();
         }
     });
 
@@ -2228,6 +2357,7 @@
     renderLocalSummary();
     renderBackups();
     renderHeaderTabsCard();
+    renderMediaButtonsCard();
 </script>
 
 <script>

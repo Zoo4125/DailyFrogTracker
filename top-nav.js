@@ -21,11 +21,21 @@
     const ORDER_KEY = 'frog_nav_order';
     const HIDDEN_TABS_KEY = 'frog_nav_hidden_tabs';
     const REQUIRED_TABS = new Set(['index.html', 'data.html']);
-    const CHILL_PLAYLIST_ID = 'PLWGC5pHwnCsrfo7aIeWRw-taMn79IBfdl';
-    const CHILL_POPUP_URL = 'https://www.youtube.com/watch?v=mw4k1tCnAuE&list=PLWGC5pHwnCsrfo7aIeWRw-taMn79IBfdl';
     const CHILL_PREFS_KEY = 'frog_chill_prefs';
     const CHILL_META_CACHE_KEY = 'frog_chill_track_meta';
     const CHILL_LIST_CACHE_KEY = 'frog_chill_playlist_ids';
+    const PLAYER_LIST_CACHE_MAP_KEY = 'frog_chill_playlist_ids_by_list';
+    const PLAYER_PLAYLISTS_KEY = 'frog_player_playlists';
+    const PLAYER_LABELS_KEY = 'frog_player_labels';
+    const PLAYER_TITLE_POS_KEY = 'frog_player_title_pos';
+    const PLAYER_CHANNELS = ['stretch', 'meditate', 'chill'];
+    const DEFAULT_PLAYER_LABELS = { stretch: 'Stretch', meditate: 'Meditate', chill: 'Chill' };
+    const DEFAULT_PLAYER_PLAYLISTS = {
+        stretch: 'https://www.youtube.com/playlist?list=PLWGC5pHwnCsr4tpDxsvUMgXnfHzf26Ezy',
+        meditate: '',
+        chill: 'https://www.youtube.com/watch?v=mw4k1tCnAuE&list=PLWGC5pHwnCsrfo7aIeWRw-taMn79IBfdl'
+    };
+    const VALID_TITLE_POS = new Set(['above', 'below', 'hidden']);
 
     const isEmbeddedInShell = (function () {
         try {
@@ -135,6 +145,270 @@
         return getOrderedPages().filter(p => !hiddenSet.has(p.file));
     }
 
+    function isValidChannel(ch) {
+        return PLAYER_CHANNELS.includes(ch);
+    }
+
+    function normalizeTitlePos(pos) {
+        const clean = String(pos || '').trim().toLowerCase();
+        return VALID_TITLE_POS.has(clean) ? clean : 'below';
+    }
+
+    function parseYouTubeSource(raw) {
+        const trimmed = String(raw || '').trim();
+        if (!trimmed) {
+            return { empty: true, listId: '', videoId: '', url: '' };
+        }
+        if (/^(PL|UU|LL|FL|RD|OLAK5uy_)[A-Za-z0-9_-]{8,}$/.test(trimmed)) {
+            return {
+                empty: false,
+                listId: trimmed,
+                videoId: '',
+                url: 'https://www.youtube.com/playlist?list=' + trimmed
+            };
+        }
+        if (/^[A-Za-z0-9_-]{11}$/.test(trimmed)) {
+            return {
+                empty: false,
+                listId: '',
+                videoId: trimmed,
+                url: 'https://www.youtube.com/watch?v=' + trimmed
+            };
+        }
+        let urlStr = trimmed;
+        if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(urlStr)) {
+            if (/^(?:www\.|m\.|music\.)?(?:youtube\.com|youtu\.be|youtube-nocookie\.com)(?:\/|\?|$)/i.test(urlStr)) {
+                urlStr = 'https://' + urlStr;
+            } else {
+                return null;
+            }
+        }
+        let parsed;
+        try {
+            parsed = new URL(urlStr);
+        } catch (e) {
+            return null;
+        }
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+        const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+        const isYtHost = host === 'youtu.be' || host === 'youtube.com' || host.endsWith('.youtube.com') || host === 'youtube-nocookie.com' || host.endsWith('.youtube-nocookie.com');
+        if (!isYtHost) return null;
+
+        const listParam = String(parsed.searchParams.get('list') || '').trim();
+        const listId = /^[A-Za-z0-9_-]{10,}$/.test(listParam) ? listParam : '';
+
+        let videoId = '';
+        if (host === 'youtu.be') {
+            const seg = parsed.pathname.split('/').filter(Boolean)[0] || '';
+            if (/^[A-Za-z0-9_-]{11}$/.test(seg)) videoId = seg;
+        } else {
+            const vParam = String(parsed.searchParams.get('v') || '').trim();
+            if (/^[A-Za-z0-9_-]{11}$/.test(vParam)) {
+                videoId = vParam;
+            } else {
+                const pathMatch = parsed.pathname.match(/\/(?:shorts|embed|live|v)\/([A-Za-z0-9_-]{11})(?:[/?#]|$)/);
+                if (pathMatch) videoId = pathMatch[1];
+            }
+        }
+
+        if (!listId && !videoId) return null;
+        parsed.protocol = 'https:';
+        return {
+            empty: false,
+            listId: listId,
+            videoId: videoId,
+            url: parsed.href
+        };
+    }
+
+    function normalizePlayerLabels(obj) {
+        const out = { ...DEFAULT_PLAYER_LABELS };
+        if (obj && typeof obj === 'object') {
+            PLAYER_CHANNELS.forEach(ch => {
+                if (typeof obj[ch] === 'string') {
+                    const clean = obj[ch].trim().slice(0, 24);
+                    if (clean) out[ch] = clean;
+                }
+            });
+        }
+        return out;
+    }
+
+    function normalizePlayerPlaylists(obj) {
+        const out = { ...DEFAULT_PLAYER_PLAYLISTS };
+        if (obj && typeof obj === 'object') {
+            PLAYER_CHANNELS.forEach(ch => {
+                if (typeof obj[ch] === 'string') {
+                    out[ch] = obj[ch].trim();
+                }
+            });
+        }
+        return out;
+    }
+
+    function readMasterUi() {
+        try {
+            const stateRaw = JSON.parse(localStorage.getItem('discipline_v12') || '{}');
+            return (stateRaw && stateRaw.ui && typeof stateRaw.ui === 'object') ? stateRaw.ui : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function getPlayerLabels() {
+        try {
+            const ui = readMasterUi();
+            if (ui && ui.playerLabels && typeof ui.playerLabels === 'object') {
+                return normalizePlayerLabels(ui.playerLabels);
+            }
+            const raw = localStorage.getItem(PLAYER_LABELS_KEY);
+            if (raw) return normalizePlayerLabels(JSON.parse(raw));
+        } catch (e) {}
+        return { ...DEFAULT_PLAYER_LABELS };
+    }
+
+    function getPlayerPlaylists() {
+        try {
+            const ui = readMasterUi();
+            if (ui && ui.playerPlaylists && typeof ui.playerPlaylists === 'object') {
+                return normalizePlayerPlaylists(ui.playerPlaylists);
+            }
+            const raw = localStorage.getItem(PLAYER_PLAYLISTS_KEY);
+            if (raw) return normalizePlayerPlaylists(JSON.parse(raw));
+        } catch (e) {}
+        return { ...DEFAULT_PLAYER_PLAYLISTS };
+    }
+
+    function getPlayerTitlePos() {
+        try {
+            const ui = readMasterUi();
+            if (ui && typeof ui.playerTitlePos === 'string') {
+                return normalizeTitlePos(ui.playerTitlePos);
+            }
+            const raw = localStorage.getItem(PLAYER_TITLE_POS_KEY);
+            if (raw) return normalizeTitlePos(raw);
+        } catch (e) {}
+        return 'below';
+    }
+
+    function syncPlayerConfigFromMaster() {
+        try {
+            const ui = readMasterUi();
+            if (!ui) return;
+            if (ui.playerLabels && typeof ui.playerLabels === 'object') {
+                localStorage.setItem(PLAYER_LABELS_KEY, JSON.stringify(normalizePlayerLabels(ui.playerLabels)));
+            }
+            if (ui.playerPlaylists && typeof ui.playerPlaylists === 'object') {
+                localStorage.setItem(PLAYER_PLAYLISTS_KEY, JSON.stringify(normalizePlayerPlaylists(ui.playerPlaylists)));
+            }
+            if (typeof ui.playerTitlePos === 'string') {
+                localStorage.setItem(PLAYER_TITLE_POS_KEY, normalizeTitlePos(ui.playerTitlePos));
+            }
+        } catch (e) {}
+    }
+
+    function notifyPlayerConfigChanged(detail) {
+        try {
+            window.dispatchEvent(new CustomEvent('frog-player-config-changed', { detail: detail || {} }));
+        } catch (e) {}
+        if (isEmbeddedInShell) {
+            try {
+                window.parent.postMessage({ type: 'frog-player-config-changed', detail: detail || {} }, window.location.origin);
+            } catch (e) {}
+        }
+    }
+
+    function savePlayerConfigPatch(patch) {
+        const p = patch && typeof patch === 'object' ? patch : {};
+        let nextLabels = getPlayerLabels();
+        let nextPlaylists = getPlayerPlaylists();
+        let nextTitlePos = getPlayerTitlePos();
+
+        if (p.labels) {
+            nextLabels = normalizePlayerLabels(p.labels);
+            try { localStorage.setItem(PLAYER_LABELS_KEY, JSON.stringify(nextLabels)); } catch (e) {}
+        }
+        if (p.playlists) {
+            nextPlaylists = normalizePlayerPlaylists(p.playlists);
+            try { localStorage.setItem(PLAYER_PLAYLISTS_KEY, JSON.stringify(nextPlaylists)); } catch (e) {}
+        }
+        if (p.titlePos !== undefined) {
+            nextTitlePos = normalizeTitlePos(p.titlePos);
+            try { localStorage.setItem(PLAYER_TITLE_POS_KEY, nextTitlePos); } catch (e) {}
+        }
+
+        try {
+            const stateRaw = JSON.parse(localStorage.getItem('discipline_v12') || '{}');
+            if (!stateRaw.ui || typeof stateRaw.ui !== 'object') stateRaw.ui = { goals: true, calendar: true };
+            if (p.labels) stateRaw.ui.playerLabels = nextLabels;
+            if (p.playlists) stateRaw.ui.playerPlaylists = nextPlaylists;
+            if (p.titlePos !== undefined) stateRaw.ui.playerTitlePos = nextTitlePos;
+            stateRaw.lastUpdated = Date.now();
+            localStorage.setItem('discipline_v12', JSON.stringify(stateRaw));
+        } catch (e) {}
+
+        notifyPlayerConfigChanged({
+            labels: nextLabels,
+            playlists: nextPlaylists,
+            titlePos: nextTitlePos
+        });
+    }
+
+    const FrogPlayerConfigApi = {
+        CHANNELS: PLAYER_CHANNELS.slice(),
+        DEFAULT_LABELS: { ...DEFAULT_PLAYER_LABELS },
+        DEFAULT_PLAYLISTS: { ...DEFAULT_PLAYER_PLAYLISTS },
+        getLabels: getPlayerLabels,
+        getLabel: (ch) => {
+            const key = isValidChannel(ch) ? ch : 'chill';
+            return getPlayerLabels()[key] || DEFAULT_PLAYER_LABELS[key];
+        },
+        setLabels: (partial) => {
+            const merged = { ...getPlayerLabels() };
+            PLAYER_CHANNELS.forEach(ch => {
+                if (partial && Object.prototype.hasOwnProperty.call(partial, ch)) {
+                    const clean = String(partial[ch] || '').trim().slice(0, 24);
+                    merged[ch] = clean || DEFAULT_PLAYER_LABELS[ch];
+                }
+            });
+            savePlayerConfigPatch({ labels: merged });
+            return getPlayerLabels();
+        },
+        resetLabels: () => {
+            savePlayerConfigPatch({ labels: { ...DEFAULT_PLAYER_LABELS } });
+            return getPlayerLabels();
+        },
+        getPlaylists: getPlayerPlaylists,
+        getPlaylist: (ch) => {
+            const key = isValidChannel(ch) ? ch : 'chill';
+            return getPlayerPlaylists()[key] || '';
+        },
+        setPlaylist: (ch, rawUrl) => {
+            const key = isValidChannel(ch) ? ch : 'chill';
+            const parsed = parseYouTubeSource(rawUrl);
+            if (!parsed) return null;
+            const playlists = getPlayerPlaylists();
+            playlists[key] = parsed.url;
+            savePlayerConfigPatch({ playlists });
+            return parsed;
+        },
+        resetPlaylist: (ch) => {
+            const key = isValidChannel(ch) ? ch : 'chill';
+            const playlists = getPlayerPlaylists();
+            playlists[key] = DEFAULT_PLAYER_PLAYLISTS[key];
+            savePlayerConfigPatch({ playlists });
+            return playlists[key];
+        },
+        getTitlePos: getPlayerTitlePos,
+        setTitlePos: (pos) => {
+            const norm = normalizeTitlePos(pos);
+            savePlayerConfigPatch({ titlePos: norm });
+            return norm;
+        },
+        parseYouTubeSource
+    };
+    window.FrogPlayerConfig = FrogPlayerConfigApi;
+
     const FrogTopNavApi = {
         getPages: () => getOrderedPages(),
         getHiddenTabs: () => Array.from(getHiddenTabsSet()),
@@ -243,10 +517,18 @@
             });
 
             window.FrogChillPlayer = {
-                open: () => { try { window.parent.postMessage({ type: 'frog-chill-cmd', cmd: 'open' }, window.location.origin); } catch (e) {} },
-                toggle: () => { try { window.parent.postMessage({ type: 'frog-chill-cmd', cmd: 'toggle' }, window.location.origin); } catch (e) {} },
+                open: (channel) => { try { window.parent.postMessage({ type: 'frog-chill-cmd', cmd: 'open', channel: channel || '' }, window.location.origin); } catch (e) {} },
+                openChannel: (channel) => { try { window.parent.postMessage({ type: 'frog-chill-cmd', cmd: 'channel', channel: channel || '' }, window.location.origin); } catch (e) {} },
+                toggle: (channel) => { try { window.parent.postMessage({ type: 'frog-chill-cmd', cmd: 'toggle', channel: channel || '' }, window.location.origin); } catch (e) {} },
                 close: () => { try { window.parent.postMessage({ type: 'frog-chill-cmd', cmd: 'close' }, window.location.origin); } catch (e) {} }
             };
+            window.addEventListener('message', (e) => {
+                if (e.origin !== window.location.origin || !e.data || typeof e.data !== 'object') return;
+                if (e.data.type === 'frog-player-config-changed') {
+                    syncPlayerConfigFromMaster();
+                    try { window.dispatchEvent(new CustomEvent('frog-player-config-changed', { detail: e.data.detail || {} })); } catch (err) {}
+                }
+            });
             return;
         }
 
@@ -537,14 +819,32 @@
                 font-size: 0.78rem; font-weight: 700; color: #f4f4f5; white-space: nowrap;
                 overflow: hidden; text-overflow: ellipsis;
             }
+            .fcp-top-section { order: 1; }
+            #frogChillVideoWrap {
+                order: 3;
+                position: absolute; left: -9999px; top: 0; width: 200px; height: 112px;
+                opacity: 0.01; pointer-events: none; overflow: hidden;
+            }
+            #frogChillPlayer.show-video:not(.is-mini) #frogChillVideoWrap {
+                position: relative; left: auto; width: 100%; height: auto; aspect-ratio: 16 / 9;
+                opacity: 1; pointer-events: auto; border-radius: 10px;
+                background: #000; border: 1px solid #27272a;
+            }
+            #frogChillTitleWrap { order: 4; }
+            #frogChillPlayer.title-above #frogChillTitleWrap { order: 2; }
+            #frogChillPlayer.title-hidden #frogChillTitleWrap { display: none !important; }
+            .fcp-bottom-section { order: 5; }
+            .fcp-mini { order: 6; display: flex; align-items: center; gap: 6px; min-width: 0; }
             .fcp-title-centered {
                 width: 100%; text-align: center; padding: 0 4px; box-sizing: border-box;
                 cursor: pointer; user-select: none; -webkit-user-select: none; transition: color 0.15s;
             }
             .fcp-title-centered:hover { color: #fff; }
             .fcp-title-centered.is-expanded {
+                width: fit-content; max-width: 86%; margin: 0 auto;
                 white-space: normal; overflow: visible; text-overflow: clip;
-                line-height: 1.4; padding: 2px 6px; word-break: break-word;
+                font-size: 0.74rem; line-height: 1.32; padding: 3px 10px;
+                text-align: center; text-wrap: balance; overflow-wrap: break-word;
             }
             .fcp-head-btns { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
             .fcp-icon-btn {
@@ -555,15 +855,55 @@
             }
             .fcp-icon-btn:hover { color: #fff; border-color: #52525b; background: #18181b; }
             .fcp-icon-btn.active { color: #38bdf8; border-color: rgba(56, 189, 248, 0.65); background: rgba(56, 189, 248, 0.14); }
-            #frogChillVideoWrap {
-                position: absolute; left: -9999px; top: 0; width: 200px; height: 112px;
-                opacity: 0.01; pointer-events: none; overflow: hidden;
+            #frogChillSettingsWrap {
+                display: none; flex-direction: column; gap: 9px;
+                background: #141418; border: 1px solid #27272a; border-radius: 10px;
+                padding: 10px;
             }
-            #frogChillPlayer.show-video:not(.is-mini) #frogChillVideoWrap {
-                position: relative; left: auto; width: 100%; height: auto; aspect-ratio: 16 / 9;
-                opacity: 1; pointer-events: auto; border-radius: 10px;
-                background: #000; border: 1px solid #27272a;
+            #frogChillPlayer.show-settings:not(.is-mini) #frogChillSettingsWrap { display: flex; }
+            .fcp-set-label {
+                font-size: 0.64rem; font-weight: 800; letter-spacing: 0.7px;
+                text-transform: uppercase; color: #71717a;
             }
+            .fcp-seg-row {
+                display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px;
+            }
+            .fcp-seg-btn {
+                padding: 5px 6px; border-radius: 7px; border: 1px solid #27272a;
+                background: #0d0d10; color: #a1a1aa; font-size: 0.69rem; font-weight: 700;
+                cursor: pointer; text-align: center; transition: 0.14s; font-family: inherit;
+                white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            }
+            .fcp-seg-btn:hover { color: #fff; border-color: #52525b; }
+            .fcp-seg-btn.active {
+                color: #38bdf8; border-color: rgba(56, 189, 248, 0.65);
+                background: rgba(56, 189, 248, 0.14);
+            }
+            .fcp-url-row { display: flex; gap: 5px; align-items: center; }
+            #frogChillPlayer input.fcp-url-input {
+                flex: 1; min-width: 0; width: 100%; box-sizing: border-box;
+                background: #09090b; border: 1px solid #3f3f46; border-radius: 8px;
+                color: #f4f4f5; padding: 6px 8px; font-size: 0.72rem; margin: 0;
+                font-family: inherit; outline: none;
+            }
+            #frogChillPlayer input.fcp-url-input:focus { border-color: #38bdf8; }
+            .fcp-mini-action-btn {
+                height: 28px; padding: 0 9px; border-radius: 8px;
+                border: 1px solid rgba(56, 189, 248, 0.5); background: rgba(56, 189, 248, 0.15);
+                color: #e0f2fe; font-size: 0.69rem; font-weight: 700; cursor: pointer;
+                flex-shrink: 0; transition: 0.14s; font-family: inherit;
+            }
+            .fcp-mini-action-btn:hover { background: rgba(56, 189, 248, 0.28); color: #fff; }
+            .fcp-mini-action-btn.ghost {
+                border-color: #27272a; background: #111; color: #a1a1aa;
+            }
+            .fcp-mini-action-btn.ghost:hover { color: #fff; border-color: #52525b; }
+            .fcp-url-msg {
+                font-size: 0.68rem; color: #a1a1aa; min-height: 14px; line-height: 1.3;
+            }
+            .fcp-url-msg.ok { color: #4ade80; }
+            .fcp-url-msg.err { color: #f87171; }
+            .fcp-url-msg.info { color: #7dd3fc; }
             #frogChillYtMount, #frogChillVideoWrap iframe {
                 width: 100%; height: 100%; border: 0; display: block;
             }
@@ -633,7 +973,6 @@
                 overflow: hidden; text-overflow: ellipsis;
             }
             .fcp-pl-empty { font-size: 0.74rem; color: #71717a; text-align: center; padding: 14px 8px; }
-            .fcp-mini { display: flex; align-items: center; gap: 6px; min-width: 0; }
             .fcp-mini .fcp-title { max-width: 120px; font-size: 0.74rem; }
             @media (max-width: 768px) {
                 #frogChillPlayer { bottom: 12px; right: 12px; left: 12px; width: auto; max-width: none; max-height: calc(100vh - 24px); }
@@ -735,10 +1074,11 @@
         chillPlayerEl.id = 'frogChillPlayer';
         chillPlayerEl.setAttribute('aria-label', 'Chill Playlist Player');
         chillPlayerEl.innerHTML = `
-            <div class="fcp-full">
+            <div class="fcp-full fcp-top-section">
                 <div class="fcp-head">
                     <div class="fcp-head-left">
                         <span id="frogChillDot" class="fcp-dot"></span>
+                        <button type="button" id="frogChillSettingsBtn" class="fcp-icon-btn" title="Playlist & Title Settings" aria-label="Playlist and Title Settings">⚙</button>
                         <button type="button" id="frogChillVideoBtn" class="fcp-icon-btn" title="Toggle Video Preview">🎬</button>
                         <button type="button" id="frogChillListBtn" class="fcp-icon-btn" title="Expand Playlist" aria-label="Expand Playlist">☰</button>
                     </div>
@@ -748,25 +1088,48 @@
                         <button type="button" id="frogChillCloseBtn" class="fcp-icon-btn" title="Close Player">✕</button>
                     </div>
                 </div>
+                <div id="frogChillSettingsWrap" aria-label="Mini-Player Settings">
+                    <div class="fcp-set-label">Channel</div>
+                    <div id="frogChillChannelTabs" class="fcp-seg-row">
+                        <button type="button" class="fcp-seg-btn" data-channel="stretch">Stretch</button>
+                        <button type="button" class="fcp-seg-btn" data-channel="meditate">Meditate</button>
+                        <button type="button" class="fcp-seg-btn" data-channel="chill">Chill</button>
+                    </div>
+                    <div class="fcp-set-label" id="frogChillUrlLabel">YouTube URL</div>
+                    <div class="fcp-url-row">
+                        <input type="text" id="frogChillUrlInput" class="fcp-url-input" placeholder="Paste YouTube playlist or video URL..." aria-label="Channel YouTube URL">
+                        <button type="button" id="frogChillUrlSaveBtn" class="fcp-mini-action-btn">Save</button>
+                        <button type="button" id="frogChillUrlResetBtn" class="fcp-mini-action-btn ghost" title="Reset channel URL to default">↺</button>
+                    </div>
+                    <div id="frogChillUrlMsg" class="fcp-url-msg"></div>
+                    <div class="fcp-set-label">Title Position</div>
+                    <div id="frogChillTitlePosGroup" class="fcp-seg-row">
+                        <button type="button" class="fcp-seg-btn" data-title-pos="above">Above Video</button>
+                        <button type="button" class="fcp-seg-btn" data-title-pos="below">Below Video</button>
+                        <button type="button" class="fcp-seg-btn" data-title-pos="hidden">Hidden</button>
+                    </div>
+                </div>
             </div>
             <div id="frogChillVideoWrap"><div id="frogChillYtMount"></div></div>
-            <div class="fcp-full">
+            <div id="frogChillTitleWrap" class="fcp-full fcp-title-wrap">
                 <div id="frogChillTitle" class="fcp-title fcp-title-centered" role="button" tabindex="0" aria-expanded="false" title="Click to show full title">Chill Playlist</div>
+            </div>
+            <div class="fcp-full fcp-bottom-section">
                 <div class="fcp-controls">
                     <button type="button" id="frogChillPrevBtn" class="fcp-icon-btn" title="Previous Track">⏮</button>
                     <button type="button" id="frogChillPlayBtn" class="fcp-play-btn" title="Play / Pause">▶</button>
                     <button type="button" id="frogChillNextBtn" class="fcp-icon-btn" title="Next Track">⏭</button>
                     <button type="button" id="frogChillShuffleBtn" class="fcp-icon-btn active" title="Toggle Shuffle">🔀</button>
-                    <input type="range" id="frogChillVol" class="fcp-vol" min="0" max="100" value="65" aria-label="Chill Playlist Volume">
+                    <input type="range" id="frogChillVol" class="fcp-vol" min="0" max="100" value="65" aria-label="Playlist Volume">
                 </div>
                 <div class="fcp-seek-row">
                     <span id="frogChillCurTime" class="fcp-time">0:00</span>
                     <input type="range" id="frogChillSeek" class="fcp-seek" min="0" max="100" value="0" step="1" aria-label="Seek Track Position" disabled>
                     <span id="frogChillDurTime" class="fcp-time end">--:--</span>
                 </div>
-                <div id="frogChillPlaylistWrap" aria-label="Chill Playlist Tracks">
+                <div id="frogChillPlaylistWrap" aria-label="Playlist Tracks">
                     <div class="fcp-pl-head">
-                        <span>Playlist</span>
+                        <span id="frogChillPlaylistHeading">Playlist</span>
                         <span id="frogChillPlaylistCount">Loading...</span>
                     </div>
                     <div id="frogChillPlaylistList">
@@ -1104,9 +1467,17 @@
             }
         });
 
-        // --- Persistent Shell Navigation + Floating YouTube Chill Player ---
+        // --- Persistent Shell Navigation + Floating YouTube Multi-Channel Player ---
         let chillPrefs = (function () {
-            const defaults = { volume: 65, shuffle: true, minimized: false, showVideo: false, showPlaylist: false };
+            const defaults = {
+                volume: 65,
+                shuffle: true,
+                minimized: false,
+                showVideo: false,
+                showPlaylist: false,
+                showSettings: false,
+                channel: 'chill'
+            };
             try {
                 const s = JSON.parse(localStorage.getItem(CHILL_PREFS_KEY));
                 if (s && typeof s === 'object') {
@@ -1115,7 +1486,9 @@
                         shuffle: s.shuffle !== false,
                         minimized: Boolean(s.minimized),
                         showVideo: Boolean(s.showVideo),
-                        showPlaylist: Boolean(s.showPlaylist)
+                        showPlaylist: Boolean(s.showPlaylist),
+                        showSettings: false,
+                        channel: isValidChannel(s.channel) ? s.channel : 'chill'
                     };
                 }
             } catch (e) {}
@@ -1123,7 +1496,62 @@
         })();
 
         function saveChillPrefs() {
-            try { localStorage.setItem(CHILL_PREFS_KEY, JSON.stringify(chillPrefs)); } catch (e) {}
+            try {
+                const toSave = {
+                    volume: chillPrefs.volume,
+                    shuffle: chillPrefs.shuffle,
+                    minimized: chillPrefs.minimized,
+                    showVideo: chillPrefs.showVideo,
+                    showPlaylist: chillPrefs.showPlaylist,
+                    channel: chillPrefs.channel
+                };
+                localStorage.setItem(CHILL_PREFS_KEY, JSON.stringify(toSave));
+            } catch (e) {}
+        }
+
+        function getActiveChannel() {
+            return isValidChannel(chillPrefs.channel) ? chillPrefs.channel : 'chill';
+        }
+
+        function getActiveChannelLabel(ch) {
+            const key = isValidChannel(ch) ? ch : getActiveChannel();
+            return FrogPlayerConfigApi.getLabel(key);
+        }
+
+        function getChannelSource(ch) {
+            const key = isValidChannel(ch) ? ch : getActiveChannel();
+            const raw = FrogPlayerConfigApi.getPlaylist(key);
+            return parseYouTubeSource(raw) || { empty: true, listId: '', videoId: '', url: '' };
+        }
+
+        function getCachedPlaylistIdsByList(listId) {
+            const clean = String(listId || '').trim();
+            if (!clean) return [];
+            try {
+                const map = JSON.parse(localStorage.getItem(PLAYER_LIST_CACHE_MAP_KEY) || '{}');
+                if (map && typeof map === 'object' && Array.isArray(map[clean])) {
+                    return map[clean].filter((id) => YT_ID_RE.test(String(id || '')));
+                }
+                if (clean === 'PLWGC5pHwnCsrfo7aIeWRw-taMn79IBfdl') {
+                    const legacy = JSON.parse(localStorage.getItem(CHILL_LIST_CACHE_KEY));
+                    if (Array.isArray(legacy)) return legacy.filter((id) => YT_ID_RE.test(String(id || '')));
+                }
+            } catch (e) {}
+            return [];
+        }
+
+        function saveCachedPlaylistIdsByList(listId, ids) {
+            const clean = String(listId || '').trim();
+            if (!clean || !Array.isArray(ids)) return;
+            try {
+                const map = JSON.parse(localStorage.getItem(PLAYER_LIST_CACHE_MAP_KEY) || '{}');
+                const nextMap = (map && typeof map === 'object' && !Array.isArray(map)) ? map : {};
+                nextMap[clean] = ids;
+                localStorage.setItem(PLAYER_LIST_CACHE_MAP_KEY, JSON.stringify(nextMap));
+                if (clean === 'PLWGC5pHwnCsrfo7aIeWRw-taMn79IBfdl') {
+                    localStorage.setItem(CHILL_LIST_CACHE_KEY, JSON.stringify(ids));
+                }
+            } catch (e) {}
         }
 
         let chillOpen = false;
@@ -1136,15 +1564,15 @@
         let chillIsSeeking = false;
         const YT_ID_RE = /^[a-zA-Z0-9_-]{6,20}$/;
         let chillPlaylistIds = (function () {
-            try {
-                const raw = JSON.parse(localStorage.getItem(CHILL_LIST_CACHE_KEY));
-                if (Array.isArray(raw)) return raw.filter((id) => YT_ID_RE.test(String(id || '')));
-            } catch (e) {}
+            const src = getChannelSource(getActiveChannel());
+            if (src.listId) return getCachedPlaylistIdsByList(src.listId);
+            if (src.videoId) return [src.videoId];
             return [];
         })();
         let chillCurrentVid = '';
         let chillPendingVid = '';
         let chillExpectedVid = '';
+        let chillLoadedSourceKey = '';
         let chillPlayHistory = [];
         let chillShuffleVisited = new Set();
         let chillAutoAdvanceLock = false;
@@ -1154,7 +1582,10 @@
         let chillMetaQueueRunning = false;
 
         function saveChillPlaylistIds() {
-            try { localStorage.setItem(CHILL_LIST_CACHE_KEY, JSON.stringify(chillPlaylistIds)); } catch (e) {}
+            const src = getChannelSource(getActiveChannel());
+            if (src.listId) {
+                saveCachedPlaylistIdsByList(src.listId, chillPlaylistIds);
+            }
         }
 
         let chillTrackMeta = (function () {
@@ -1248,11 +1679,44 @@
         }
 
         function setChillTitle(txt) {
-            const clean = String(txt || '').trim() || 'Chill Playlist';
+            const fallback = `${getActiveChannelLabel()} Playlist`;
+            const clean = String(txt || '').trim() || fallback;
             const t1 = document.getElementById('frogChillTitle');
             const t2 = document.getElementById('frogChillMiniTitle');
             if (t1) t1.textContent = clean;
             if (t2) t2.textContent = clean;
+        }
+
+        function setSettingsMsg(text, tone) {
+            const msgEl = document.getElementById('frogChillUrlMsg');
+            if (!msgEl) return;
+            msgEl.textContent = String(text || '');
+            msgEl.className = 'fcp-url-msg' + (tone ? (' ' + tone) : '');
+        }
+
+        function renderChillSettingsUI(forceInputSync) {
+            const ch = getActiveChannel();
+            const labels = getPlayerLabels();
+            const playlists = getPlayerPlaylists();
+            const titlePos = getPlayerTitlePos();
+
+            document.querySelectorAll('#frogChillChannelTabs .fcp-seg-btn').forEach(btn => {
+                const c = btn.dataset.channel;
+                if (labels[c]) btn.textContent = labels[c];
+                btn.classList.toggle('active', c === ch);
+            });
+
+            const urlLabel = document.getElementById('frogChillUrlLabel');
+            if (urlLabel) urlLabel.textContent = `${labels[ch] || DEFAULT_PLAYER_LABELS[ch]} YouTube URL`;
+
+            const urlInput = document.getElementById('frogChillUrlInput');
+            if (urlInput && (forceInputSync || document.activeElement !== urlInput)) {
+                urlInput.value = playlists[ch] || '';
+            }
+
+            document.querySelectorAll('#frogChillTitlePosGroup .fcp-seg-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.titlePos === titlePos);
+            });
         }
 
         function updatePlaylistItemElement(vid) {
@@ -1554,17 +2018,26 @@
         }
 
         function refreshChillPlaylistFromPlayer(scrollActiveIntoView) {
+            const activeSrc = getChannelSource(getActiveChannel());
+            if (activeSrc.empty) {
+                renderChillPlaylist(false);
+                return;
+            }
             if (ytReady && ytPlayer) {
-                try {
-                    const rawList = typeof ytPlayer.getPlaylist === 'function' ? ytPlayer.getPlaylist() : null;
-                    if (Array.isArray(rawList) && rawList.length > 0) {
-                        const filtered = rawList.filter((id) => YT_ID_RE.test(String(id || '')));
-                        if (filtered.length > 0 && filtered.join(',') !== chillPlaylistIds.join(',')) {
-                            chillPlaylistIds = filtered;
-                            saveChillPlaylistIds();
+                if (activeSrc.listId) {
+                    try {
+                        const rawList = typeof ytPlayer.getPlaylist === 'function' ? ytPlayer.getPlaylist() : null;
+                        if (Array.isArray(rawList) && rawList.length > 0) {
+                            const filtered = rawList.filter((id) => YT_ID_RE.test(String(id || '')));
+                            if (filtered.length > 0 && filtered.join(',') !== chillPlaylistIds.join(',')) {
+                                chillPlaylistIds = filtered;
+                                saveChillPlaylistIds();
+                            }
                         }
-                    }
-                } catch (e) {}
+                    } catch (e) {}
+                } else if (activeSrc.videoId && (!chillPlaylistIds.length || chillPlaylistIds[0] !== activeSrc.videoId)) {
+                    chillPlaylistIds = [activeSrc.videoId];
+                }
 
                 try {
                     const info = typeof ytPlayer.getVideoData === 'function' ? ytPlayer.getVideoData() : null;
@@ -1592,17 +2065,26 @@
             }
         }
 
-        function syncChillUI() {
+        function syncChillUI(forceUrlInputSync) {
+            const titlePos = getPlayerTitlePos();
+            const chLabel = getActiveChannelLabel();
             chillPlayerEl.classList.toggle('open', chillOpen);
             chillPlayerEl.classList.toggle('is-playing', Boolean(chillOpen && chillPlaying));
             chillPlayerEl.classList.toggle('is-mini', Boolean(chillPrefs.minimized));
             chillPlayerEl.classList.toggle('show-video', Boolean(chillPrefs.showVideo));
             chillPlayerEl.classList.toggle('show-playlist', Boolean(chillPrefs.showPlaylist));
+            chillPlayerEl.classList.toggle('show-settings', Boolean(chillPrefs.showSettings));
+            chillPlayerEl.classList.toggle('title-above', titlePos === 'above');
+            chillPlayerEl.classList.toggle('title-hidden', titlePos === 'hidden');
+
+            const plHeading = document.getElementById('frogChillPlaylistHeading');
+            if (plHeading) plHeading.textContent = `${chLabel} Playlist`;
 
             const dBtn = document.getElementById('frogDesktopMusicBtn');
             if (dBtn) {
                 dBtn.classList.toggle('is-open', chillOpen);
                 dBtn.classList.toggle('is-playing', chillOpen && chillPlaying);
+                dBtn.title = `${chLabel} Playlist`;
             }
             const mChillBtn = document.getElementById('fmnChillBtn');
             const mChillBadge = document.getElementById('fmnChillBadge');
@@ -1620,6 +2102,8 @@
             if (pBtn1) pBtn1.textContent = pIcon;
             if (pBtn2) pBtn2.textContent = pIcon;
 
+            const setBtn = document.getElementById('frogChillSettingsBtn');
+            if (setBtn) setBtn.classList.toggle('active', Boolean(chillPrefs.showSettings));
             const lBtn = document.getElementById('frogChillListBtn');
             if (lBtn) lBtn.classList.toggle('active', Boolean(chillPrefs.showPlaylist));
             const vBtn = document.getElementById('frogChillVideoBtn');
@@ -1628,117 +2112,145 @@
             if (sBtn) sBtn.classList.toggle('active', Boolean(chillPrefs.shuffle));
             const volEl = document.getElementById('frogChillVol');
             if (volEl) volEl.value = String(chillPrefs.volume);
+
+            renderChillSettingsUI(Boolean(forceUrlInputSync));
         }
 
         function createYtPlayerInstance() {
             if (ytPlayer || !(window.YT && window.YT.Player)) return;
-            try {
-                ytPlayer = new window.YT.Player('frogChillYtMount', {
-                    width: '280',
-                    height: '158',
-                    playerVars: {
-                        listType: 'playlist',
-                        list: CHILL_PLAYLIST_ID,
-                        autoplay: 1,
-                        controls: 0,
-                        iv_load_policy: 3,
-                        fs: 0,
-                        modestbranding: 1,
-                        rel: 0,
-                        playsinline: 1,
-                        origin: window.location.origin
-                    },
-                    events: {
-                        onReady: (ev) => {
-                            ytReady = true;
-                            try { ev.target.setVolume(chillPrefs.volume); } catch (e) {}
+            const src = getChannelSource(getActiveChannel());
+            if (src.empty) return;
+            chillLoadedSourceKey = `${src.listId}|${src.videoId}`;
+            const playerVars = {
+                autoplay: 1,
+                controls: 0,
+                iv_load_policy: 3,
+                fs: 0,
+                modestbranding: 1,
+                rel: 0,
+                playsinline: 1,
+                origin: window.location.origin
+            };
+            if (src.listId) {
+                playerVars.listType = 'playlist';
+                playerVars.list = src.listId;
+            }
+            const opts = {
+                width: '280',
+                height: '158',
+                playerVars,
+                events: {
+                    onReady: (ev) => {
+                        ytReady = true;
+                        try { ev.target.setVolume(chillPrefs.volume); } catch (e) {}
+                        const readySrc = getChannelSource(getActiveChannel());
+                        if (readySrc.empty) {
+                            try { ev.target.stopVideo(); } catch (e) {}
+                            chillPlaying = false;
+                            syncChillUI();
+                            return;
+                        }
+                        if (readySrc.listId) {
                             try {
                                 const rawList = typeof ev.target.getPlaylist === 'function' ? ev.target.getPlaylist() : null;
                                 if (Array.isArray(rawList) && rawList.length > 0) {
                                     const filtered = rawList.filter((id) => YT_ID_RE.test(String(id || '')));
                                     if (filtered.length > 0) {
                                         chillPlaylistIds = filtered;
-                                        saveChillPlaylistIds();
+                                        saveCachedPlaylistIdsByList(readySrc.listId, filtered);
                                     }
                                 }
                             } catch (e) {}
-                            if (chillPendingVid) {
-                                playTrackByVid(chillPendingVid, { recordHistory: false });
-                            } else {
-                                try { ev.target.playVideo(); } catch (e) {}
-                            }
-                            updateChillProgress();
-                            refreshChillPlaylistFromPlayer(chillPrefs.showPlaylist);
-                            if (!chillPlaylistIds.length) {
-                                setTimeout(() => {
-                                    if (!chillPlaylistIds.length) refreshChillPlaylistFromPlayer(chillPrefs.showPlaylist);
-                                }, 900);
-                            }
-                        },
-                        onStateChange: (ev) => {
-                            const YTState = window.YT && window.YT.PlayerState;
-                            if (!YTState) return;
-                            if (ev.data === YTState.PLAYING) {
-                                chillPlaying = true;
-                                consecutiveErrors = 0;
-                                chillAutoAdvanceLock = false;
-                            } else if (ev.data === YTState.PAUSED) {
-                                chillPlaying = false;
-                            } else if (ev.data === YTState.ENDED) {
-                                chillPlaying = false;
-                                if (!chillAutoAdvanceLock && chillOpen) {
+                        } else if (readySrc.videoId) {
+                            chillPlaylistIds = [readySrc.videoId];
+                        }
+                        if (chillPendingVid) {
+                            playTrackByVid(chillPendingVid, { recordHistory: false });
+                        } else {
+                            try { ev.target.playVideo(); } catch (e) {}
+                        }
+                        updateChillProgress();
+                        refreshChillPlaylistFromPlayer(chillPrefs.showPlaylist);
+                        if (!chillPlaylistIds.length) {
+                            setTimeout(() => {
+                                if (!chillPlaylistIds.length) refreshChillPlaylistFromPlayer(chillPrefs.showPlaylist);
+                            }, 900);
+                        }
+                    },
+                    onStateChange: (ev) => {
+                        const YTState = window.YT && window.YT.PlayerState;
+                        if (!YTState) return;
+                        if (ev.data === YTState.PLAYING) {
+                            chillPlaying = true;
+                            consecutiveErrors = 0;
+                            chillAutoAdvanceLock = false;
+                        } else if (ev.data === YTState.PAUSED) {
+                            chillPlaying = false;
+                        } else if (ev.data === YTState.ENDED) {
+                            chillPlaying = false;
+                            if (!chillAutoAdvanceLock && chillOpen) {
+                                const endSrc = getChannelSource(getActiveChannel());
+                                if (!endSrc.empty && (chillPlaylistIds.length > 1 || endSrc.listId)) {
                                     chillAutoAdvanceLock = true;
                                     playNextTrack();
                                     return;
                                 }
                             }
+                        }
+                        try {
+                            const info = ev.target && typeof ev.target.getVideoData === 'function' ? ev.target.getVideoData() : null;
+                            if (info && info.video_id && YT_ID_RE.test(info.video_id)) {
+                                const acceptsVid = !chillExpectedVid || info.video_id === chillExpectedVid || ev.data === YTState.PLAYING;
+                                if (acceptsVid) {
+                                    chillCurrentVid = info.video_id;
+                                    chillShuffleVisited.add(info.video_id);
+                                    if (info.video_id === chillExpectedVid || ev.data === YTState.PLAYING) chillExpectedVid = '';
+                                    if (info.title) setChillTitle(info.title);
+                                }
+                            }
+                        } catch (e) {}
+                        updateChillProgress();
+                        syncChillUI();
+                        refreshChillPlaylistFromPlayer(false);
+                    },
+                    onError: (ev) => {
+                        if (ev && (ev.data === 100 || ev.data === 101 || ev.data === 150)) {
+                            let badVid = '';
                             try {
                                 const info = ev.target && typeof ev.target.getVideoData === 'function' ? ev.target.getVideoData() : null;
-                                if (info && info.video_id && YT_ID_RE.test(info.video_id)) {
-                                    const acceptsVid = !chillExpectedVid || info.video_id === chillExpectedVid || ev.data === YTState.PLAYING;
-                                    if (acceptsVid) {
-                                        chillCurrentVid = info.video_id;
-                                        chillShuffleVisited.add(info.video_id);
-                                        if (info.video_id === chillExpectedVid || ev.data === YTState.PLAYING) chillExpectedVid = '';
-                                        if (info.title) setChillTitle(info.title);
-                                    }
-                                }
+                                if (info && info.video_id) badVid = info.video_id;
                             } catch (e) {}
-                            updateChillProgress();
-                            syncChillUI();
-                            refreshChillPlaylistFromPlayer(false);
-                        },
-                        onError: (ev) => {
-                            if (ev && (ev.data === 100 || ev.data === 101 || ev.data === 150)) {
-                                let badVid = '';
-                                try {
-                                    const info = ev.target && typeof ev.target.getVideoData === 'function' ? ev.target.getVideoData() : null;
-                                    if (info && info.video_id) badVid = info.video_id;
-                                } catch (e) {}
-                                if (!badVid && chillCurrentVid) badVid = chillCurrentVid;
-                                if (badVid && setTrackUnavailable(badVid)) {
-                                    saveChillTrackMeta();
-                                    renderChillPlaylist(false);
-                                }
-                            }
-                            consecutiveErrors += 1;
-                            if (consecutiveErrors < 8) {
-                                setChillTitle('Skipping blocked track...');
-                                playNextTrack();
-                            } else {
-                                chillPlaying = false;
-                                setChillTitle('Embed unavailable — tap ↗ Pop-out');
-                                syncChillUI();
+                            if (!badVid && chillCurrentVid) badVid = chillCurrentVid;
+                            if (badVid && setTrackUnavailable(badVid)) {
+                                saveChillTrackMeta();
+                                renderChillPlaylist(false);
                             }
                         }
+                        consecutiveErrors += 1;
+                        if (consecutiveErrors < 8 && getPlayablePool().length > 1) {
+                            setChillTitle('Skipping blocked track...');
+                            playNextTrack();
+                        } else {
+                            chillPlaying = false;
+                            setChillTitle('Embed unavailable — tap ↗ Pop-out');
+                            syncChillUI();
+                        }
                     }
-                });
+                }
+            };
+            if (!src.listId && src.videoId) {
+                opts.videoId = src.videoId;
+            }
+            try {
+                ytPlayer = new window.YT.Player('frogChillYtMount', opts);
             } catch (e) {
                 setChillTitle('Tap ↗ Pop-out to listen');
             }
         }
 
         function ensureYouTubeApiAndPlayer() {
+            const src = getChannelSource(getActiveChannel());
+            if (src.empty) return;
             if (window.YT && window.YT.Player) {
                 createYtPlayerInstance();
                 return;
@@ -1761,29 +2273,154 @@
             document.head.appendChild(tag);
         }
 
-        function openChillPlayer() {
+        function applyActiveChannelSource(opts) {
+            const o = opts && typeof opts === 'object' ? opts : {};
+            const ch = getActiveChannel();
+            const label = getActiveChannelLabel(ch);
+            const src = getChannelSource(ch);
+            const nextKey = `${src.listId}|${src.videoId}`;
+
+            if (o.forceReload || nextKey !== chillLoadedSourceKey) {
+                chillCurrentVid = '';
+                chillPendingVid = '';
+                chillExpectedVid = '';
+                chillPlayHistory = [];
+                chillShuffleVisited = new Set();
+                chillAutoAdvanceLock = false;
+                consecutiveErrors = 0;
+                renderedPlaylistSig = '';
+                chillMetaSessionSkipped.clear();
+            }
+
+            if (src.empty) {
+                chillPlaylistIds = [];
+                chillLoadedSourceKey = '|';
+                chillPlaying = false;
+                chillPrefs.showSettings = true;
+                chillPrefs.minimized = false;
+                if (ytReady && ytPlayer) {
+                    try {
+                        if (typeof ytPlayer.stopVideo === 'function') ytPlayer.stopVideo();
+                        else if (typeof ytPlayer.pauseVideo === 'function') ytPlayer.pauseVideo();
+                    } catch (e) {}
+                }
+                setChillTitle(`${label} — Set URL`);
+                setSettingsMsg(`Paste a YouTube playlist or video URL for ${label} and tap Save.`, 'info');
+                renderChillPlaylist(false);
+                updateChillProgress();
+                syncChillUI(true);
+                return;
+            }
+
+            if (src.listId) {
+                chillPlaylistIds = getCachedPlaylistIdsByList(src.listId);
+            } else if (src.videoId) {
+                chillPlaylistIds = [src.videoId];
+            } else {
+                chillPlaylistIds = [];
+            }
+
+            setSettingsMsg('', '');
+            setChillTitle(`${label} Playlist`);
+
+            if (src.videoId && !src.listId) {
+                const cached = chillTrackMeta[src.videoId];
+                if (cached && cached.title) {
+                    setChillTitle(cached.title);
+                } else {
+                    fetchSingleTrackMeta(src.videoId).then((info) => {
+                        if (info && info.title) {
+                            if (setTrackMeta(src.videoId, info.title, info.author)) saveChillTrackMeta();
+                            if (getActiveChannel() === ch && chillCurrentVid === src.videoId) {
+                                setChillTitle(info.title);
+                            }
+                            renderChillPlaylist(false);
+                        }
+                    });
+                }
+            }
+
+            renderChillPlaylist(false);
+
+            if (!ytPlayer) {
+                if (o.autoPlay !== false) ensureYouTubeApiAndPlayer();
+                syncChillUI(true);
+                return;
+            }
+
+            if (ytReady && ytPlayer) {
+                if (o.forceReload || nextKey !== chillLoadedSourceKey) {
+                    chillLoadedSourceKey = nextKey;
+                    if (src.listId && typeof ytPlayer.loadPlaylist === 'function') {
+                        try {
+                            ytPlayer.loadPlaylist({ listType: 'playlist', list: src.listId, index: 0 });
+                        } catch (e) {}
+                        setTimeout(() => refreshChillPlaylistFromPlayer(chillPrefs.showPlaylist), 900);
+                        setTimeout(() => refreshChillPlaylistFromPlayer(false), 2200);
+                    } else if (src.videoId && typeof ytPlayer.loadVideoById === 'function') {
+                        chillCurrentVid = src.videoId;
+                        chillExpectedVid = src.videoId;
+                        try {
+                            ytPlayer.loadVideoById({ videoId: src.videoId, startSeconds: 0 });
+                        } catch (e) {}
+                    }
+                } else if (o.autoPlay !== false) {
+                    try { ytPlayer.playVideo(); } catch (e) {}
+                }
+            }
+            syncChillUI(true);
+        }
+
+        function switchChannel(ch, opts) {
+            if (!isValidChannel(ch)) return;
+            const o = opts && typeof opts === 'object' ? opts : {};
+            const changed = chillPrefs.channel !== ch;
+            chillPrefs.channel = ch;
+            saveChillPrefs();
+            if (changed || o.forceReload || !chillLoadedSourceKey) {
+                applyActiveChannelSource({ forceReload: Boolean(changed || o.forceReload), autoPlay: o.autoPlay !== false });
+            } else {
+                syncChillUI(true);
+            }
+        }
+
+        function openChillPlayer(channel) {
+            const targetCh = (typeof channel === 'string' && isValidChannel(channel)) ? channel : '';
+            const wasOpen = chillOpen;
             chillOpen = true;
             chillMetaSessionSkipped.clear();
             setMobileOpen(false);
-            syncChillUI();
-            ensureYouTubeApiAndPlayer();
-            startChillProgressTimer();
-            if (ytReady && ytPlayer) {
-                if (chillPendingVid) {
-                    playTrackByVid(chillPendingVid, { recordHistory: false });
+            if (targetCh) {
+                switchChannel(targetCh, { forceReload: !wasOpen || chillPrefs.channel !== targetCh, autoPlay: true });
+            } else {
+                const curSrc = getChannelSource(getActiveChannel());
+                if (curSrc.empty) {
+                    applyActiveChannelSource({ forceReload: false, autoPlay: false });
+                } else if (!chillLoadedSourceKey) {
+                    applyActiveChannelSource({ forceReload: true, autoPlay: true });
                 } else {
-                    try { ytPlayer.playVideo(); } catch (e) {}
-                    try {
-                        const st = typeof ytPlayer.getPlayerState === 'function' ? ytPlayer.getPlayerState() : null;
-                        if ((st === -1 || st === 0) && chillCurrentVid && typeof ytPlayer.loadVideoById === 'function') {
-                            ytPlayer.loadVideoById({ videoId: chillCurrentVid, startSeconds: 0 });
+                    syncChillUI(true);
+                    ensureYouTubeApiAndPlayer();
+                    if (ytReady && ytPlayer) {
+                        if (chillPendingVid) {
+                            playTrackByVid(chillPendingVid, { recordHistory: false });
+                        } else {
+                            try { ytPlayer.playVideo(); } catch (e) {}
+                            try {
+                                const st = typeof ytPlayer.getPlayerState === 'function' ? ytPlayer.getPlayerState() : null;
+                                if ((st === -1 || st === 0) && chillCurrentVid && typeof ytPlayer.loadVideoById === 'function') {
+                                    ytPlayer.loadVideoById({ videoId: chillCurrentVid, startSeconds: 0 });
+                                }
+                            } catch (e) {}
                         }
-                    } catch (e) {}
+                    }
+                    if (ytReady && chillPrefs.showPlaylist) {
+                        refreshChillPlaylistFromPlayer(true);
+                    }
                 }
             }
-            if (ytReady && chillPrefs.showPlaylist) {
-                refreshChillPlaylistFromPlayer(true);
-            }
+            startChillProgressTimer();
+            syncChillUI();
         }
 
         function closeChillPlayer() {
@@ -1800,13 +2437,31 @@
             syncChillUI();
         }
 
-        function toggleChillPlayer() {
+        function toggleChillPlayer(channel) {
+            const targetCh = (typeof channel === 'string' && isValidChannel(channel)) ? channel : '';
+            if (targetCh) {
+                if (!chillOpen) {
+                    openChillPlayer(targetCh);
+                } else if (getActiveChannel() === targetCh) {
+                    closeChillPlayer();
+                } else {
+                    openChillPlayer(targetCh);
+                }
+                return;
+            }
             if (chillOpen) closeChillPlayer();
             else openChillPlayer();
         }
 
         function toggleChillPlayPause() {
             if (!chillOpen) { openChillPlayer(); return; }
+            const src = getChannelSource(getActiveChannel());
+            if (src.empty) {
+                chillPrefs.showSettings = true;
+                syncChillUI(true);
+                setSettingsMsg(`Paste a YouTube playlist or video URL for ${getActiveChannelLabel()} first.`, 'info');
+                return;
+            }
             if (!ytReady || !ytPlayer) { ensureYouTubeApiAndPlayer(); return; }
             try {
                 if (chillPlaying) ytPlayer.pauseVideo();
@@ -1889,12 +2544,21 @@
             } else if (e.data.type === 'frog-title' && e.data.title) {
                 document.title = String(e.data.title);
             } else if (e.data.type === 'frog-chill-cmd') {
-                if (e.data.cmd === 'open') openChillPlayer();
+                if (e.data.cmd === 'open') openChillPlayer(e.data.channel);
+                else if (e.data.cmd === 'channel') openChillPlayer(e.data.channel);
                 else if (e.data.cmd === 'close') closeChillPlayer();
-                else toggleChillPlayer();
+                else toggleChillPlayer(e.data.channel);
             } else if (e.data.type === 'frog-nav-visibility') {
                 renderDesktopLinks();
                 renderMobileLinks();
+            } else if (e.data.type === 'frog-player-config-changed') {
+                syncPlayerConfigFromMaster();
+                syncChillUI(false);
+                if (shellActive && shellFrame && shellFrame.contentWindow && e.source !== shellFrame.contentWindow) {
+                    try {
+                        shellFrame.contentWindow.postMessage({ type: 'frog-player-config-changed', detail: e.data.detail || {} }, window.location.origin);
+                    } catch (err) {}
+                }
             }
         });
 
@@ -1990,17 +2654,96 @@
             saveChillPrefs();
             syncChillUI();
         });
+        document.getElementById('frogChillSettingsBtn').addEventListener('click', () => {
+            chillPrefs.showSettings = !chillPrefs.showSettings;
+            if (chillPrefs.showSettings) setSettingsMsg('', '');
+            syncChillUI(true);
+        });
+        document.querySelectorAll('#frogChillChannelTabs .fcp-seg-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const ch = btn.dataset.channel;
+                if (isValidChannel(ch)) {
+                    switchChannel(ch, { autoPlay: chillOpen });
+                }
+            });
+        });
+        document.querySelectorAll('#frogChillTitlePosGroup .fcp-seg-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const pos = btn.dataset.titlePos;
+                FrogPlayerConfigApi.setTitlePos(pos);
+                syncChillUI();
+            });
+        });
+        function handleSaveChannelUrl() {
+            const ch = getActiveChannel();
+            const label = getActiveChannelLabel(ch);
+            const inp = document.getElementById('frogChillUrlInput');
+            const raw = inp ? inp.value : '';
+            const parsed = FrogPlayerConfigApi.setPlaylist(ch, raw);
+            if (!parsed) {
+                setSettingsMsg('Enter a valid YouTube playlist or video link.', 'err');
+                return;
+            }
+            if (inp) inp.value = parsed.url;
+            applyActiveChannelSource({ forceReload: true, autoPlay: chillOpen && !parsed.empty });
+            setSettingsMsg(
+                parsed.empty ? `${label} URL cleared.` : `Saved ${label} ${parsed.listId ? 'playlist' : 'video'}!`,
+                parsed.empty ? 'info' : 'ok'
+            );
+        }
+        document.getElementById('frogChillUrlSaveBtn').addEventListener('click', handleSaveChannelUrl);
+        document.getElementById('frogChillUrlInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                handleSaveChannelUrl();
+            }
+        });
+        document.getElementById('frogChillUrlResetBtn').addEventListener('click', () => {
+            const ch = getActiveChannel();
+            const label = getActiveChannelLabel(ch);
+            const resetUrl = FrogPlayerConfigApi.resetPlaylist(ch);
+            const inp = document.getElementById('frogChillUrlInput');
+            if (inp) inp.value = resetUrl;
+            applyActiveChannelSource({ forceReload: true, autoPlay: chillOpen && Boolean(resetUrl) });
+            setSettingsMsg(`Reset ${label} to default.`, 'info');
+        });
         document.getElementById('frogChillPopBtn').addEventListener('click', () => {
             if (ytReady && ytPlayer && typeof ytPlayer.pauseVideo === 'function') {
                 try { ytPlayer.pauseVideo(); chillPlaying = false; syncChillUI(); } catch (e) {}
             }
-            window.open(CHILL_POPUP_URL, 'chillPlayer', 'width=400,height=750,left=50,top=50');
+            const src = getChannelSource(getActiveChannel());
+            let popUrl = src.url || '';
+            if (chillCurrentVid && src.listId) {
+                popUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(chillCurrentVid)}&list=${encodeURIComponent(src.listId)}`;
+            } else if (!popUrl) {
+                popUrl = 'https://www.youtube.com';
+            }
+            window.open(popUrl, 'chillPlayer', 'width=400,height=750,left=50,top=50');
         });
         document.getElementById('frogChillCloseBtn').addEventListener('click', closeChillPlayer);
         document.getElementById('frogChillMiniCloseBtn').addEventListener('click', closeChillPlayer);
 
-        syncChillUI();
-        window.FrogChillPlayer = { open: openChillPlayer, toggle: toggleChillPlayer, close: closeChillPlayer };
+        window.addEventListener('frog-player-config-changed', () => {
+            syncChillUI(false);
+        });
+        window.addEventListener('frog-live-sync-applied', () => {
+            syncPlayerConfigFromMaster();
+            syncChillUI(true);
+        });
+        window.addEventListener('storage', (e) => {
+            if (e.key === PLAYER_LABELS_KEY || e.key === PLAYER_PLAYLISTS_KEY || e.key === PLAYER_TITLE_POS_KEY || e.key === 'discipline_v12') {
+                if (e.key === 'discipline_v12') syncPlayerConfigFromMaster();
+                syncChillUI(false);
+            }
+        });
+
+        syncChillUI(true);
+        window.FrogChillPlayer = {
+            open: openChillPlayer,
+            openChannel: (ch) => openChillPlayer(ch),
+            toggle: toggleChillPlayer,
+            close: closeChillPlayer
+        };
     }
 
     if (document.readyState === 'loading') {

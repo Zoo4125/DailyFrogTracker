@@ -804,9 +804,9 @@
     <div class="footer-tools">
         <div class="timer-row"><div class="timer-btn" id="timer25" onclick="handleTimerClick(25, 'timer25')" ondblclick="resetTimer('timer25', 25)">25:00</div><div class="timer-btn" id="timerCustom" onclick="openCustomTimerModal()" ondblclick="resetTimer('timerCustom', 'Custom')">Custom</div><div class="timer-btn" id="timer5" onclick="handleTimerClick(5, 'timer5')" ondblclick="resetTimer('timer5', 5)">05:00</div></div>
         <div class="footer-nav-grid">
-            <button onclick="playStretch()" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Stretch</button>
-            <a href="https://www.brain.fm" target="_blank" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Meditate</a>
-            <button onclick="playChillVibe()" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Chill</button>
+            <button id="btnChannelStretch" onclick="playMediaChannel('stretch')" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Stretch</button>
+            <button id="btnChannelMeditate" onclick="playMediaChannel('meditate')" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Meditate</button>
+            <button id="btnChannelChill" onclick="playMediaChannel('chill')" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Chill</button>
         </div>
         <div style="display:flex; flex-direction:column; align-items:center; gap: 4px; margin-top: 5px;"><div id="frogCounter">0 Frogs Eaten</div><div id="fcCounter">0 Days Studied</div></div>
     </div>
@@ -1063,6 +1063,16 @@
         SIBLING_KEYS.forEach(k => {
             if (latestLocal[k] !== undefined) targetState[k] = latestLocal[k];
         });
+        if (latestLocal.ui && typeof latestLocal.ui === 'object') {
+            if (!targetState.ui || typeof targetState.ui !== 'object') {
+                targetState.ui = { goals: true, calendar: true };
+            }
+            ['hiddenNavTabs', 'playerPlaylists', 'playerLabels', 'playerTitlePos'].forEach(k => {
+                if (latestLocal.ui[k] !== undefined) {
+                    targetState.ui[k] = JSON.parse(JSON.stringify(latestLocal.ui[k]));
+                }
+            });
+        }
         return targetState;
     }
 
@@ -1185,13 +1195,18 @@
     }
 
     window.addEventListener('storage', (e) => {
-        if (e.key === 'discipline_v12') {
-            mergeSiblingPageData(state);
-            const fcCounter = document.getElementById('fcCounter');
-            if (fcCounter) fcCounter.innerText = `${(state.fcStudyDays || []).length} Days Studied`;
-            updateAlertGlows();
+        if (e.key === 'discipline_v12' || e.key === 'frog_player_labels') {
+            if (e.key === 'discipline_v12') {
+                mergeSiblingPageData(state);
+                const fcCounter = document.getElementById('fcCounter');
+                if (fcCounter) fcCounter.innerText = `${(state.fcStudyDays || []).length} Days Studied`;
+                updateAlertGlows();
+            }
+            applyMediaButtonLabels();
         }
     });
+    window.addEventListener('frog-player-config-changed', applyMediaButtonLabels);
+    window.addEventListener('frog-live-sync-applied', applyMediaButtonLabels);
 
     let alertsActive = true; 
     setTimeout(() => { alertsActive = false; updateAlertGlows(); }, 15000);
@@ -2152,14 +2167,18 @@
     function addSingleRoutineTask(taskText) { const key = getTodayKey(viewingDate); if (!state.dailyData[key]) state.dailyData[key] = { habits: [], percent: 0 }; state.dailyData[key].habits.push({ id: Date.now() + Math.floor(Math.random() * 100000), text: taskText, done: false, col: 1, isFrog: false }); saveAndRender(); showToast(`Added "${taskText}" to Today!`); }
     function addAllRoutinesToToday() { if(activeGoalId) { const goal = state.longTermGoals.find(g => g.id == activeGoalId); if(goal && goal.routine && goal.routine.length > 0) { const key = getTodayKey(viewingDate); if (!state.dailyData[key]) state.dailyData[key] = { habits: [], percent: 0 }; goal.routine.forEach(taskText => { state.dailyData[key].habits.push({ id: Date.now() + Math.floor(Math.random() * 100000), text: taskText, done: false, col: 1, isFrog: false }); }); saveAndRender(); showToast(`Added ${goal.routine.length} tasks to Today!`); closeRoutineModal(); } else { showToast("No tasks in routine."); } } }
 
-    function playStretch() { window.open("https://www.youtube.com/playlist?list=PLWGC5pHwnCsr4tpDxsvUMgXnfHzf26Ezy", '_blank'); }
-    function playChillVibe() {
+    function playMediaChannel(channel) {
+        const ch = (channel === 'stretch' || channel === 'meditate' || channel === 'chill') ? channel : 'chill';
         if (window.FrogChillPlayer && typeof window.FrogChillPlayer.toggle === 'function') {
-            window.FrogChillPlayer.toggle();
-        } else {
-            window.open('https://www.youtube.com/watch?v=mw4k1tCnAuE&list=PLWGC5pHwnCsrfo7aIeWRw-taMn79IBfdl', 'chillPlayer', 'width=400,height=750,left=50,top=50');
+            window.FrogChillPlayer.toggle(ch);
+            return;
         }
+        const cfg = window.FrogPlayerConfig;
+        const url = cfg && typeof cfg.getPlaylist === 'function' ? cfg.getPlaylist(ch) : '';
+        if (url) window.open(url, '_blank');
     }
+    function playStretch() { playMediaChannel('stretch'); }
+    function playChillVibe() { playMediaChannel('chill'); }
     function playChime() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); const now = audioCtx.currentTime; [174, 348, 522].forEach((freq) => { const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain(); osc.frequency.setValueAtTime(freq, now); gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(0.1, now + 0.05); gain.gain.exponentialRampToValueAtTime(0.001, now + 3); osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 3.1); }); }
 
     function handleTimerClick(minutes, btnId) { if (activeTimer.id !== btnId) { startTimer(minutes, btnId); } else { togglePause(); } }
@@ -2772,7 +2791,28 @@
         saveAndRender(); 
     }
 
+    function applyMediaButtonLabels() {
+        const defaults = { stretch: 'Stretch', meditate: 'Meditate', chill: 'Chill' };
+        let labels = defaults;
+        if (window.FrogPlayerConfig && typeof window.FrogPlayerConfig.getLabels === 'function') {
+            labels = window.FrogPlayerConfig.getLabels();
+        } else if (state.ui && state.ui.playerLabels && typeof state.ui.playerLabels === 'object') {
+            labels = {
+                stretch: (state.ui.playerLabels.stretch || '').trim() || defaults.stretch,
+                meditate: (state.ui.playerLabels.meditate || '').trim() || defaults.meditate,
+                chill: (state.ui.playerLabels.chill || '').trim() || defaults.chill
+            };
+        }
+        const sBtn = document.getElementById('btnChannelStretch');
+        const mBtn = document.getElementById('btnChannelMeditate');
+        const cBtn = document.getElementById('btnChannelChill');
+        if (sBtn) sBtn.textContent = labels.stretch || defaults.stretch;
+        if (mBtn) mBtn.textContent = labels.meditate || defaults.meditate;
+        if (cBtn) cBtn.textContent = labels.chill || defaults.chill;
+    }
+
     function applyUIState() {
+        applyMediaButtonLabels();
         if(!state.ui) return;
         const gEl = document.getElementById('goalsCollapse'); const gBtn = gEl.previousElementSibling;
         if(state.ui.goals === false) { gEl.classList.remove('open'); gBtn.innerText = "Show Goals ↓"; }
