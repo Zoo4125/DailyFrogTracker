@@ -1,0 +1,2784 @@
+[
+  {
+    "id": "int-import-5day-stretch",
+    "name": "5 day a week stretches",
+    "mode": "custom",
+    "customCycles": 2,
+    "customSteps": [
+      {
+        "id": "imp-1",
+        "phase": "warmup",
+        "label": "prep for pancake",
+        "duration": 15
+      },
+      {
+        "id": "imp-2",
+        "phase": "work",
+        "label": "pancake",
+        "duration": 30
+      },
+      {
+        "id": "imp-3",
+        "phase": "rest",
+        "label": "prep for figure 4 stretch",
+        "duration": 10
+      },
+      {
+        "id": "imp-4",
+        "phase": "work",
+        "label": "figure 4 stretch",
+        "duration": 30
+      },
+      {
+        "id": "imp-5",
+        "phase": "rest",
+        "label": "prep for figure 4 stretch swap side",
+        "duration": 10
+      },
+      {
+        "id": "imp-6",
+        "phase": "work",
+        "label": "figure 4 stretch",
+        "duration": 30
+      },
+      {
+        "id": "imp-7",
+        "phase": "rest",
+        "label": "prep for hip flexor stretch",
+        "duration": 10
+      },
+      {
+        "id": "imp-8",
+        "phase": "work",
+        "label": "hip flexor stretch",
+        "duration": 30
+      },
+      {
+        "id": "imp-9",
+        "phase": "rest",
+        "label": "prep for hip flexor stretch swap side",
+        "duration": 10
+      },
+      {
+        "id": "imp-10",
+        "phase": "work",
+        "label": "hip flexor stretch",
+        "duration": 30
+      },
+      {
+        "id": "imp-11",
+        "phase": "rest",
+        "label": "prep for chest stretch",
+        "duration": 10
+      },
+      {
+        "id": "imp-12",
+        "phase": "work",
+        "label": "chest stretch",
+        "duration": 30
+      },
+      {
+        "id": "imp-13",
+        "phase": "rest",
+        "label": "prep for lat stretch",
+        "duration": 10
+      },
+      {
+        "id": "imp-14",
+        "phase": "work",
+        "label": "lat stretch",
+        "duration": 30
+      }
+    ]
+  },
+  {
+    "id": "int-import-shoulder",
+    "name": "Corrective Shoulder Routine",
+    "mode": "custom",
+    "customCycles": 1,
+    "customSteps": [
+      {
+        "id": "imp-1",
+        "phase": "warmup",
+        "label": "prep for wall neck side bend",
+        "duration": 10
+      },
+      {
+        "id": "imp-2",
+        "phase": "work",
+        "label": "wall neck side bend left",
+        "duration": 9
+      },
+      {
+        "id": "imp-3",
+        "phase": "work",
+        "label": "wall neck side bend right",
+        "duration": 9
+      },
+      {
+        "id": "imp-4",
+        "phase": "work",
+        "label": "wall neck side bend left",
+        "duration": 9
+      },
+      {
+        "id": "imp-5",
+        "phase": "work",
+        "label": "wall neck side bend right",
+        "duration": 9
+      },
+      {
+        "id": "imp-6",
+        "phase": "work",
+        "label": "wall neck side bend left",
+        "duration": 9
+      },
+      {
+        "id": "imp-7",
+        "phase": "work",
+        "label": "wall neck side bend right",
+        "duration": 9
+      },
+      {
+        "id": "imp-8",
+        "phase": "work",
+        "label": "wall neck side bend left",
+        "duration": 9
+      },
+      {
+        "id": "imp-9",
+        "phase": "work",
+        "label": "wall neck side bend right",
+        "duration": 9
+      },
+      {
+        "id": "imp-10",
+        "phase": "work",
+        "label": "wall neck side bend left",
+        "duration": 9
+      },
+      {
+        "id": "imp-11",
+        "phase": "work",
+        "label": "wall neck side bend right",
+        "duration": 9
+      },
+      {
+        "id": "imp-12",
+        "phase": "work",
+        "label": "wall neck side bend left",
+        "duration": 9
+      },
+      {
+        "id": "imp-13",
+        "phase": "work",
+        "label": "wall neck side bend right",
+        "duration": 9
+      },
+      {
+        "id": "imp-14",
+        "phase": "warmup",
+        "label": "Levator Scap stretch prep left",
+        "duration": 9
+      },
+      {
+        "id": "imp-15",
+        "phase": "work",
+        "label": "Levator Scap Stretch left",
+        "duration": 20
+      },
+      {
+        "id": "imp-16",
+        "phase": "rest",
+        "label": "rest for right",
+        "duration": 9
+      },
+      {
+        "id": "imp-17",
+        "phase": "work",
+        "label": "Levator Scap Stretch right",
+        "duration": 20
+      },
+      {
+        "id": "imp-18",
+        "phase": "rest",
+        "label": "rest for left",
+        "duration": 9
+      },
+      {
+        "id": "imp-19",
+        "phase": "work",
+        "label": "Levator Scap Stretch left",
+        "duration": 20
+      },
+      {
+        "id": "imp-20",
+        "phase": "rest",
+        "label": "rest for right",
+        "duration": 9
+      },
+      {
+        "id": "imp-21",
+        "phase": "work",
+        "label": "Levator Scap Stretch right",
+        "duration": 20
+      },
+      {
+        "id": "imp-22",
+        "phase": "warmup",
+        "label": "prep for levator Scap arm reach left",
+        "duration": 6
+      },
+      {
+        "id": "imp-23",
+        "phase": "work",
+        "label": "Levator Scap arm reach left",
+        "duration": 23
+      },
+      {
+        "id": "imp-24",
+        "phase": "work",
+        "label": "Levator Scap arm reach right",
+        "duration": 23
+      },
+      {
+        "id": "imp-25",
+        "phase": "work",
+        "label": "Levator Scap arm reach left",
+        "duration": 23
+      },
+      {
+        "id": "imp-26",
+        "phase": "work",
+        "label": "Levator Scap arm reach right",
+        "duration": 23
+      },
+      {
+        "id": "imp-27",
+        "phase": "warmup",
+        "label": "prep Pec Minor Prep wall Right",
+        "duration": 5
+      },
+      {
+        "id": "imp-28",
+        "phase": "work",
+        "label": "Pec Minor Stretch Right",
+        "duration": 33
+      },
+      {
+        "id": "imp-29",
+        "phase": "rest",
+        "label": "Rest for left",
+        "duration": 8
+      },
+      {
+        "id": "imp-30",
+        "phase": "work",
+        "label": "Pec Minor Stretch Left",
+        "duration": 33
+      },
+      {
+        "id": "imp-31",
+        "phase": "rest",
+        "label": "Rest for Right",
+        "duration": 8
+      },
+      {
+        "id": "imp-32",
+        "phase": "work",
+        "label": "Pec Minor Stretch Right",
+        "duration": 33
+      },
+      {
+        "id": "imp-33",
+        "phase": "rest",
+        "label": "Rest for left",
+        "duration": 8
+      },
+      {
+        "id": "imp-34",
+        "phase": "work",
+        "label": "Pec Minor Stretch Left",
+        "duration": 33
+      },
+      {
+        "id": "imp-35",
+        "phase": "warmup",
+        "label": "prep Pec Major Prep wall Right",
+        "duration": 10
+      },
+      {
+        "id": "imp-36",
+        "phase": "work",
+        "label": "Pec Major Stretch Right",
+        "duration": 33
+      },
+      {
+        "id": "imp-37",
+        "phase": "rest",
+        "label": "Rest for left",
+        "duration": 8
+      },
+      {
+        "id": "imp-38",
+        "phase": "work",
+        "label": "Pec Major Stretch Left",
+        "duration": 33
+      },
+      {
+        "id": "imp-39",
+        "phase": "rest",
+        "label": "Rest for Right",
+        "duration": 8
+      },
+      {
+        "id": "imp-40",
+        "phase": "work",
+        "label": "Pec Major Stretch Right",
+        "duration": 33
+      },
+      {
+        "id": "imp-41",
+        "phase": "rest",
+        "label": "Rest for left",
+        "duration": 8
+      },
+      {
+        "id": "imp-42",
+        "phase": "work",
+        "label": "Pec Major Stretch Left",
+        "duration": 33
+      },
+      {
+        "id": "imp-43",
+        "phase": "warmup",
+        "label": "prep rotator cuff inward stretch",
+        "duration": 10
+      },
+      {
+        "id": "imp-44",
+        "phase": "work",
+        "label": "Rotator Cuff Inward Stretch",
+        "duration": 30
+      },
+      {
+        "id": "imp-45",
+        "phase": "rest",
+        "label": "Rest",
+        "duration": 12
+      },
+      {
+        "id": "imp-46",
+        "phase": "work",
+        "label": "Rotator Cuff Inward Stretch left",
+        "duration": 15
+      },
+      {
+        "id": "imp-47",
+        "phase": "work",
+        "label": "Rotator Cuff Inward Stretch right",
+        "duration": 15
+      },
+      {
+        "id": "imp-48",
+        "phase": "work",
+        "label": "Rotator Cuff Inward Stretch left",
+        "duration": 15
+      },
+      {
+        "id": "imp-49",
+        "phase": "work",
+        "label": "Rotator Cuff Inward Stretch right",
+        "duration": 15
+      },
+      {
+        "id": "imp-50",
+        "phase": "warmup",
+        "label": "prep wall push up plus",
+        "duration": 10
+      },
+      {
+        "id": "imp-51",
+        "phase": "work",
+        "label": "12 wall push up plus",
+        "duration": 80
+      },
+      {
+        "id": "imp-52",
+        "phase": "rest",
+        "label": "rest for push up plus",
+        "duration": 75
+      },
+      {
+        "id": "imp-53",
+        "phase": "work",
+        "label": "12 wall push up plus",
+        "duration": 80
+      },
+      {
+        "id": "imp-54",
+        "phase": "rest",
+        "label": "rest for anterior Scap tilt raise",
+        "duration": 45
+      },
+      {
+        "id": "imp-55",
+        "phase": "warmup",
+        "label": "Anterior Scap tilt prep",
+        "duration": 8
+      },
+      {
+        "id": "imp-56",
+        "phase": "work",
+        "label": "Anterior Scap tilt engage, hands together",
+        "duration": 15
+      },
+      {
+        "id": "imp-57",
+        "phase": "cooldown",
+        "label": "Anterior Scap tilt release",
+        "duration": 18
+      },
+      {
+        "id": "imp-58",
+        "phase": "warmup",
+        "label": "Anterior Scap tilt prep",
+        "duration": 8
+      },
+      {
+        "id": "imp-59",
+        "phase": "work",
+        "label": "Anterior Scap tilt engage, hands together",
+        "duration": 15
+      },
+      {
+        "id": "imp-60",
+        "phase": "cooldown",
+        "label": "Anterior Scap tilt release",
+        "duration": 18
+      },
+      {
+        "id": "imp-61",
+        "phase": "warmup",
+        "label": "Anterior Scap tilt prep",
+        "duration": 8
+      },
+      {
+        "id": "imp-62",
+        "phase": "work",
+        "label": "Anterior Scap tilt engage, hands together",
+        "duration": 15
+      },
+      {
+        "id": "imp-63",
+        "phase": "cooldown",
+        "label": "Anterior Scap tilt release",
+        "duration": 18
+      },
+      {
+        "id": "imp-64",
+        "phase": "warmup",
+        "label": "Anterior Scap tilt prep",
+        "duration": 8
+      },
+      {
+        "id": "imp-65",
+        "phase": "work",
+        "label": "Anterior Scap tilt engage, hands together",
+        "duration": 15
+      },
+      {
+        "id": "imp-66",
+        "phase": "cooldown",
+        "label": "Anterior Scap tilt release",
+        "duration": 18
+      },
+      {
+        "id": "imp-67",
+        "phase": "warmup",
+        "label": "Anterior Scap tilt prep",
+        "duration": 8
+      },
+      {
+        "id": "imp-68",
+        "phase": "work",
+        "label": "Anterior Scap tilt engage, hands together",
+        "duration": 15
+      },
+      {
+        "id": "imp-69",
+        "phase": "cooldown",
+        "label": "Anterior Scap tilt release",
+        "duration": 18
+      },
+      {
+        "id": "imp-70",
+        "phase": "warmup",
+        "label": "Anterior Scap tilt prep",
+        "duration": 8
+      },
+      {
+        "id": "imp-71",
+        "phase": "work",
+        "label": "Anterior Scap tilt engage, hands together",
+        "duration": 15
+      },
+      {
+        "id": "imp-72",
+        "phase": "cooldown",
+        "label": "Anterior Scap tilt release",
+        "duration": 18
+      },
+      {
+        "id": "imp-73",
+        "phase": "warmup",
+        "label": "prep Y Raises",
+        "duration": 10
+      },
+      {
+        "id": "imp-74",
+        "phase": "work",
+        "label": "prone Y Raise 10x",
+        "duration": 45
+      },
+      {
+        "id": "imp-75",
+        "phase": "rest",
+        "label": "Rest",
+        "duration": 20
+      },
+      {
+        "id": "imp-76",
+        "phase": "work",
+        "label": "prone Y Raise 10x",
+        "duration": 45
+      },
+      {
+        "id": "imp-77",
+        "phase": "rest",
+        "label": "Rest",
+        "duration": 20
+      },
+      {
+        "id": "imp-78",
+        "phase": "warmup",
+        "label": "prep Quadruped Scap Push ups",
+        "duration": 10
+      },
+      {
+        "id": "imp-79",
+        "phase": "work",
+        "label": "Quadruped Scap Push ups 10x",
+        "duration": 60
+      },
+      {
+        "id": "imp-80",
+        "phase": "rest",
+        "label": "Rest",
+        "duration": 20
+      },
+      {
+        "id": "imp-81",
+        "phase": "work",
+        "label": "Quadruped Scap Push ups 10x",
+        "duration": 60
+      },
+      {
+        "id": "imp-82",
+        "phase": "rest",
+        "label": "Rest",
+        "duration": 20
+      },
+      {
+        "id": "imp-83",
+        "phase": "warmup",
+        "label": "prep Rhomboid Isolated Row Stretch",
+        "duration": 10
+      },
+      {
+        "id": "imp-84",
+        "phase": "warmup",
+        "label": "Rhomboid Isolated Row tilt prep",
+        "duration": 3
+      },
+      {
+        "id": "imp-85",
+        "phase": "work",
+        "label": "Rhomboid row engage, squeeze",
+        "duration": 15
+      },
+      {
+        "id": "imp-86",
+        "phase": "cooldown",
+        "label": "Rhomboid row release",
+        "duration": 6
+      },
+      {
+        "id": "imp-87",
+        "phase": "warmup",
+        "label": "Rhomboid Isolated Row tilt prep",
+        "duration": 3
+      },
+      {
+        "id": "imp-88",
+        "phase": "work",
+        "label": "Rhomboid row engage, squeeze",
+        "duration": 15
+      },
+      {
+        "id": "imp-89",
+        "phase": "cooldown",
+        "label": "Rhomboid row release",
+        "duration": 6
+      },
+      {
+        "id": "imp-90",
+        "phase": "warmup",
+        "label": "Rhomboid Isolated Row tilt prep",
+        "duration": 3
+      },
+      {
+        "id": "imp-91",
+        "phase": "work",
+        "label": "Rhomboid row engage, squeeze",
+        "duration": 15
+      },
+      {
+        "id": "imp-92",
+        "phase": "cooldown",
+        "label": "Rhomboid row release",
+        "duration": 6
+      },
+      {
+        "id": "imp-93",
+        "phase": "warmup",
+        "label": "Rhomboid Isolated Row tilt prep",
+        "duration": 3
+      },
+      {
+        "id": "imp-94",
+        "phase": "work",
+        "label": "Rhomboid row engage, squeeze",
+        "duration": 15
+      },
+      {
+        "id": "imp-95",
+        "phase": "cooldown",
+        "label": "Rhomboid row release",
+        "duration": 6
+      },
+      {
+        "id": "imp-96",
+        "phase": "warmup",
+        "label": "Rhomboid Isolated Row tilt prep",
+        "duration": 3
+      },
+      {
+        "id": "imp-97",
+        "phase": "work",
+        "label": "Rhomboid row engage, squeeze",
+        "duration": 15
+      },
+      {
+        "id": "imp-98",
+        "phase": "cooldown",
+        "label": "Rhomboid row release",
+        "duration": 6
+      },
+      {
+        "id": "imp-99",
+        "phase": "warmup",
+        "label": "Rhomboid Isolated Row tilt prep",
+        "duration": 3
+      },
+      {
+        "id": "imp-100",
+        "phase": "work",
+        "label": "Rhomboid row engage, squeeze",
+        "duration": 15
+      },
+      {
+        "id": "imp-101",
+        "phase": "cooldown",
+        "label": "Rhomboid row release",
+        "duration": 6
+      },
+      {
+        "id": "imp-102",
+        "phase": "rest",
+        "label": "rest for 6 more Rhomboid Isolated",
+        "duration": 30
+      },
+      {
+        "id": "imp-103",
+        "phase": "warmup",
+        "label": "Rhomboid Isolated Row tilt prep",
+        "duration": 3
+      },
+      {
+        "id": "imp-104",
+        "phase": "work",
+        "label": "Rhomboid row engage, squeeze",
+        "duration": 15
+      },
+      {
+        "id": "imp-105",
+        "phase": "cooldown",
+        "label": "Rhomboid row release",
+        "duration": 6
+      },
+      {
+        "id": "imp-106",
+        "phase": "warmup",
+        "label": "Rhomboid Isolated Row tilt prep",
+        "duration": 3
+      },
+      {
+        "id": "imp-107",
+        "phase": "work",
+        "label": "Rhomboid row engage, squeeze",
+        "duration": 15
+      },
+      {
+        "id": "imp-108",
+        "phase": "cooldown",
+        "label": "Rhomboid row release",
+        "duration": 6
+      },
+      {
+        "id": "imp-109",
+        "phase": "warmup",
+        "label": "Rhomboid Isolated Row tilt prep",
+        "duration": 3
+      },
+      {
+        "id": "imp-110",
+        "phase": "work",
+        "label": "Rhomboid row engage, squeeze",
+        "duration": 15
+      },
+      {
+        "id": "imp-111",
+        "phase": "cooldown",
+        "label": "Rhomboid row release",
+        "duration": 6
+      },
+      {
+        "id": "imp-112",
+        "phase": "warmup",
+        "label": "Rhomboid Isolated Row tilt prep",
+        "duration": 3
+      },
+      {
+        "id": "imp-113",
+        "phase": "work",
+        "label": "Rhomboid row engage, squeeze",
+        "duration": 15
+      },
+      {
+        "id": "imp-114",
+        "phase": "cooldown",
+        "label": "Rhomboid row release",
+        "duration": 6
+      },
+      {
+        "id": "imp-115",
+        "phase": "warmup",
+        "label": "Rhomboid Isolated Row tilt prep",
+        "duration": 3
+      },
+      {
+        "id": "imp-116",
+        "phase": "work",
+        "label": "Rhomboid row engage, squeeze",
+        "duration": 15
+      },
+      {
+        "id": "imp-117",
+        "phase": "cooldown",
+        "label": "Rhomboid row release",
+        "duration": 6
+      },
+      {
+        "id": "imp-118",
+        "phase": "warmup",
+        "label": "Rhomboid Isolated Row tilt prep",
+        "duration": 3
+      },
+      {
+        "id": "imp-119",
+        "phase": "work",
+        "label": "Rhomboid row engage, squeeze",
+        "duration": 15
+      },
+      {
+        "id": "imp-120",
+        "phase": "cooldown",
+        "label": "Rhomboid row release",
+        "duration": 6
+      }
+    ]
+  },
+  {
+    "id": "int-import-abs15",
+    "name": "abs ⚡ 15 with warm up",
+    "mode": "custom",
+    "customCycles": 1,
+    "customSteps": [
+      {
+        "id": "imp-1",
+        "phase": "warmup",
+        "label": "ql stretch prep",
+        "duration": 10
+      },
+      {
+        "id": "imp-2",
+        "phase": "work",
+        "label": "ql stretch",
+        "duration": 45
+      },
+      {
+        "id": "imp-3",
+        "phase": "warmup",
+        "label": "upward dog ab stretch prep",
+        "duration": 10
+      },
+      {
+        "id": "imp-4",
+        "phase": "work",
+        "label": "upward dog ab stretch",
+        "duration": 45
+      },
+      {
+        "id": "imp-5",
+        "phase": "warmup",
+        "label": "ql stretch prep",
+        "duration": 10
+      },
+      {
+        "id": "imp-6",
+        "phase": "work",
+        "label": "ql stretch",
+        "duration": 45
+      },
+      {
+        "id": "imp-7",
+        "phase": "warmup",
+        "label": "upward dog ab stretch prep",
+        "duration": 10
+      },
+      {
+        "id": "imp-8",
+        "phase": "work",
+        "label": "upward dog ab stretch",
+        "duration": 45
+      },
+      {
+        "id": "imp-9",
+        "phase": "warmup",
+        "label": "prep for reverse crunch",
+        "duration": 5
+      },
+      {
+        "id": "imp-10",
+        "phase": "work",
+        "label": "reverse crunch",
+        "duration": 40
+      },
+      {
+        "id": "imp-11",
+        "phase": "rest",
+        "label": "rest reverse crunch",
+        "duration": 20
+      },
+      {
+        "id": "imp-12",
+        "phase": "work",
+        "label": "reverse crunch",
+        "duration": 40
+      },
+      {
+        "id": "imp-13",
+        "phase": "rest",
+        "label": "rest for flutter kicks",
+        "duration": 20
+      },
+      {
+        "id": "imp-14",
+        "phase": "work",
+        "label": "hollow flutter kicks",
+        "duration": 40
+      },
+      {
+        "id": "imp-15",
+        "phase": "rest",
+        "label": "rest for flutter kicks",
+        "duration": 15
+      },
+      {
+        "id": "imp-16",
+        "phase": "work",
+        "label": "hollow flutter kicks",
+        "duration": 45
+      },
+      {
+        "id": "imp-17",
+        "phase": "rest",
+        "label": "prep camping knife",
+        "duration": 15
+      },
+      {
+        "id": "imp-18",
+        "phase": "work",
+        "label": "camping knife",
+        "duration": 45
+      },
+      {
+        "id": "imp-19",
+        "phase": "rest",
+        "label": "prep camping knife",
+        "duration": 15
+      },
+      {
+        "id": "imp-20",
+        "phase": "work",
+        "label": "camping knife",
+        "duration": 45
+      },
+      {
+        "id": "imp-21",
+        "phase": "rest",
+        "label": "prep for knee raises",
+        "duration": 15
+      },
+      {
+        "id": "imp-22",
+        "phase": "work",
+        "label": "knee raises",
+        "duration": 45
+      },
+      {
+        "id": "imp-23",
+        "phase": "rest",
+        "label": "rest for dead bug",
+        "duration": 30
+      },
+      {
+        "id": "imp-24",
+        "phase": "work",
+        "label": "dead bug",
+        "duration": 45
+      },
+      {
+        "id": "imp-25",
+        "phase": "rest",
+        "label": "rest for dead bug",
+        "duration": 15
+      },
+      {
+        "id": "imp-26",
+        "phase": "work",
+        "label": "dead bug",
+        "duration": 45
+      },
+      {
+        "id": "imp-27",
+        "phase": "rest",
+        "label": "rest for long lever plank",
+        "duration": 15
+      },
+      {
+        "id": "imp-28",
+        "phase": "work",
+        "label": "long lever plank",
+        "duration": 45
+      },
+      {
+        "id": "imp-29",
+        "phase": "rest",
+        "label": "rest for long lever plank",
+        "duration": 15
+      },
+      {
+        "id": "imp-30",
+        "phase": "work",
+        "label": "long lever plank",
+        "duration": 45
+      },
+      {
+        "id": "imp-31",
+        "phase": "rest",
+        "label": "prep for mountain climber",
+        "duration": 15
+      },
+      {
+        "id": "imp-32",
+        "phase": "work",
+        "label": "mountain climber",
+        "duration": 45
+      },
+      {
+        "id": "imp-33",
+        "phase": "rest",
+        "label": "prep for side plank raise",
+        "duration": 10
+      },
+      {
+        "id": "imp-34",
+        "phase": "work",
+        "label": "side plank raise",
+        "duration": 45
+      },
+      {
+        "id": "imp-35",
+        "phase": "rest",
+        "label": "prep for side plank raise",
+        "duration": 10
+      },
+      {
+        "id": "imp-36",
+        "phase": "work",
+        "label": "side plank raise",
+        "duration": 45
+      }
+    ]
+  },
+  {
+    "id": "int-import-wrist-elbow",
+    "name": "wrist/elbow",
+    "mode": "custom",
+    "customCycles": 1,
+    "customSteps": [
+      {
+        "id": "imp-1",
+        "phase": "warmup",
+        "label": "wrist extensions 8x",
+        "duration": 90
+      },
+      {
+        "id": "imp-2",
+        "phase": "rest",
+        "label": "wrist curls 8x",
+        "duration": 90
+      },
+      {
+        "id": "imp-3",
+        "phase": "warmup",
+        "label": "wrist extensions 8x",
+        "duration": 90
+      },
+      {
+        "id": "imp-4",
+        "phase": "rest",
+        "label": "wrist curls 8x",
+        "duration": 90
+      },
+      {
+        "id": "imp-5",
+        "phase": "warmup",
+        "label": "wrist extensions 8x",
+        "duration": 90
+      },
+      {
+        "id": "imp-6",
+        "phase": "rest",
+        "label": "wrist curls 8x",
+        "duration": 90
+      },
+      {
+        "id": "imp-7",
+        "phase": "work",
+        "label": "suitcase carry left 2x",
+        "duration": 40
+      },
+      {
+        "id": "imp-8",
+        "phase": "warmup",
+        "label": "suitcase carry right 2x",
+        "duration": 40
+      },
+      {
+        "id": "imp-9",
+        "phase": "work",
+        "label": "suitcase carry left 2x",
+        "duration": 40
+      },
+      {
+        "id": "imp-10",
+        "phase": "warmup",
+        "label": "suitcase carry right 2x",
+        "duration": 40
+      },
+      {
+        "id": "imp-11",
+        "phase": "work",
+        "label": "suitcase carry left 2x",
+        "duration": 40
+      },
+      {
+        "id": "imp-12",
+        "phase": "work",
+        "label": "suitcase carry left 2x",
+        "duration": 40
+      },
+      {
+        "id": "imp-13",
+        "phase": "warmup",
+        "label": "suitcase carry right 2x",
+        "duration": 40
+      }
+    ]
+  },
+  {
+    "id": "int-import-phase1-shoulder",
+    "name": "phase 1 shoulder warm up",
+    "mode": "custom",
+    "customCycles": 3,
+    "customSteps": [
+      {
+        "id": "imp-1",
+        "phase": "work",
+        "label": "Passive Hang",
+        "duration": 60
+      },
+      {
+        "id": "imp-2",
+        "phase": "rest",
+        "label": "Rest",
+        "duration": 15
+      },
+      {
+        "id": "imp-3",
+        "phase": "work",
+        "label": "Cat Crawl",
+        "duration": 90
+      },
+      {
+        "id": "imp-4",
+        "phase": "rest",
+        "label": "Rest",
+        "duration": 15
+      },
+      {
+        "id": "imp-5",
+        "phase": "work",
+        "label": "Active Hang",
+        "duration": 45
+      },
+      {
+        "id": "imp-6",
+        "phase": "rest",
+        "label": "Rest",
+        "duration": 15
+      },
+      {
+        "id": "imp-7",
+        "phase": "work",
+        "label": "Crab Walk",
+        "duration": 90
+      }
+    ]
+  },
+  {
+    "id": "int-import-sand-bucket",
+    "name": "sand bucket",
+    "mode": "custom",
+    "customCycles": 1,
+    "customSteps": [
+      {
+        "id": "imp-1",
+        "phase": "warmup",
+        "label": "PREPARE for full hand grippers",
+        "duration": 5
+      },
+      {
+        "id": "imp-2",
+        "phase": "work",
+        "label": "full hand grippers",
+        "duration": 60
+      },
+      {
+        "id": "imp-3",
+        "phase": "rest",
+        "label": "REST",
+        "duration": 45
+      },
+      {
+        "id": "imp-4",
+        "phase": "work",
+        "label": "full hand grippers",
+        "duration": 60
+      },
+      {
+        "id": "imp-5",
+        "phase": "rest",
+        "label": "REST",
+        "duration": 45
+      },
+      {
+        "id": "imp-6",
+        "phase": "work",
+        "label": "full hand circles",
+        "duration": 60
+      },
+      {
+        "id": "imp-7",
+        "phase": "rest",
+        "label": "REST",
+        "duration": 30
+      },
+      {
+        "id": "imp-8",
+        "phase": "work",
+        "label": "full hand circles",
+        "duration": 60
+      },
+      {
+        "id": "imp-9",
+        "phase": "rest",
+        "label": "REST",
+        "duration": 30
+      },
+      {
+        "id": "imp-10",
+        "phase": "work",
+        "label": "full hand dip n raise",
+        "duration": 60
+      },
+      {
+        "id": "imp-11",
+        "phase": "rest",
+        "label": "REST",
+        "duration": 30
+      },
+      {
+        "id": "imp-12",
+        "phase": "work",
+        "label": "full hand dip n raise",
+        "duration": 60
+      },
+      {
+        "id": "imp-13",
+        "phase": "rest",
+        "label": "REST",
+        "duration": 30
+      },
+      {
+        "id": "imp-14",
+        "phase": "work",
+        "label": "wrist extensions 10x",
+        "duration": 120
+      },
+      {
+        "id": "imp-15",
+        "phase": "work",
+        "label": "wrist curls 10x",
+        "duration": 120
+      }
+    ]
+  },
+  {
+    "id": "int-import-light-hangboarding",
+    "name": "light hangboarding",
+    "mode": "custom",
+    "customCycles": 1,
+    "customSteps": [
+      {
+        "id": "imp-1",
+        "phase": "warmup",
+        "label": "prep for open hand",
+        "duration": 8
+      },
+      {
+        "id": "imp-2",
+        "phase": "work",
+        "label": "open hand",
+        "duration": 10
+      },
+      {
+        "id": "imp-3",
+        "phase": "rest",
+        "label": "rest",
+        "duration": 20
+      },
+      {
+        "id": "imp-4",
+        "phase": "work",
+        "label": "open hand",
+        "duration": 10
+      },
+      {
+        "id": "imp-5",
+        "phase": "rest",
+        "label": "rest",
+        "duration": 20
+      },
+      {
+        "id": "imp-6",
+        "phase": "work",
+        "label": "open hand",
+        "duration": 10
+      },
+      {
+        "id": "imp-7",
+        "phase": "rest",
+        "label": "rest",
+        "duration": 20
+      },
+      {
+        "id": "imp-8",
+        "phase": "work",
+        "label": "open hand",
+        "duration": 10
+      },
+      {
+        "id": "imp-9",
+        "phase": "rest",
+        "label": "rest",
+        "duration": 20
+      },
+      {
+        "id": "imp-10",
+        "phase": "work",
+        "label": "open hand",
+        "duration": 10
+      },
+      {
+        "id": "imp-11",
+        "phase": "rest",
+        "label": "rest",
+        "duration": 20
+      },
+      {
+        "id": "imp-12",
+        "phase": "work",
+        "label": "open hand",
+        "duration": 10
+      },
+      {
+        "id": "imp-13",
+        "phase": "rest",
+        "label": "rest for open 3",
+        "duration": 20
+      },
+      {
+        "id": "imp-14",
+        "phase": "work",
+        "label": "open hand 3",
+        "duration": 10
+      },
+      {
+        "id": "imp-15",
+        "phase": "rest",
+        "label": "rest",
+        "duration": 20
+      },
+      {
+        "id": "imp-16",
+        "phase": "work",
+        "label": "open hand 3",
+        "duration": 10
+      },
+      {
+        "id": "imp-17",
+        "phase": "rest",
+        "label": "rest",
+        "duration": 20
+      },
+      {
+        "id": "imp-18",
+        "phase": "work",
+        "label": "open hand 3",
+        "duration": 10
+      },
+      {
+        "id": "imp-19",
+        "phase": "rest",
+        "label": "rest",
+        "duration": 20
+      },
+      {
+        "id": "imp-20",
+        "phase": "work",
+        "label": "open hand 3",
+        "duration": 10
+      },
+      {
+        "id": "imp-21",
+        "phase": "rest",
+        "label": "rest",
+        "duration": 20
+      },
+      {
+        "id": "imp-22",
+        "phase": "work",
+        "label": "open hand 3",
+        "duration": 10
+      },
+      {
+        "id": "imp-23",
+        "phase": "rest",
+        "label": "rest",
+        "duration": 20
+      },
+      {
+        "id": "imp-24",
+        "phase": "work",
+        "label": "open hand 3",
+        "duration": 10
+      },
+      {
+        "id": "imp-25",
+        "phase": "rest",
+        "label": "rest rest for front 2 open",
+        "duration": 20
+      },
+      {
+        "id": "imp-26",
+        "phase": "work",
+        "label": "open hand 2 front",
+        "duration": 10
+      },
+      {
+        "id": "imp-27",
+        "phase": "rest",
+        "label": "rest",
+        "duration": 20
+      },
+      {
+        "id": "imp-28",
+        "phase": "work",
+        "label": "open hand 2 front",
+        "duration": 10
+      },
+      {
+        "id": "imp-29",
+        "phase": "rest",
+        "label": "rest for open 2 mid",
+        "duration": 20
+      },
+      {
+        "id": "imp-30",
+        "phase": "work",
+        "label": "open hand 2 mid",
+        "duration": 10
+      },
+      {
+        "id": "imp-31",
+        "phase": "rest",
+        "label": "rest",
+        "duration": 20
+      },
+      {
+        "id": "imp-32",
+        "phase": "work",
+        "label": "open hand 2 mid",
+        "duration": 10
+      },
+      {
+        "id": "imp-33",
+        "phase": "rest",
+        "label": "rest for open 2 pinky",
+        "duration": 20
+      },
+      {
+        "id": "imp-34",
+        "phase": "work",
+        "label": "open 2 pinky",
+        "duration": 10
+      },
+      {
+        "id": "imp-35",
+        "phase": "rest",
+        "label": "rest",
+        "duration": 20
+      },
+      {
+        "id": "imp-36",
+        "phase": "work",
+        "label": "open 2 pinky",
+        "duration": 10
+      },
+      {
+        "id": "imp-37",
+        "phase": "rest",
+        "label": "rest for crimp 2 front",
+        "duration": 20
+      },
+      {
+        "id": "imp-38",
+        "phase": "work",
+        "label": "crimp 2 front",
+        "duration": 10
+      },
+      {
+        "id": "imp-39",
+        "phase": "rest",
+        "label": "rest",
+        "duration": 20
+      },
+      {
+        "id": "imp-40",
+        "phase": "work",
+        "label": "crimp 2 front",
+        "duration": 10
+      },
+      {
+        "id": "imp-41",
+        "phase": "rest",
+        "label": "rest for crimp 2 mid",
+        "duration": 20
+      },
+      {
+        "id": "imp-42",
+        "phase": "work",
+        "label": "crimp 2 mid",
+        "duration": 10
+      },
+      {
+        "id": "imp-43",
+        "phase": "rest",
+        "label": "rest",
+        "duration": 20
+      },
+      {
+        "id": "imp-44",
+        "phase": "work",
+        "label": "crimp 2 mid",
+        "duration": 10
+      },
+      {
+        "id": "imp-45",
+        "phase": "rest",
+        "label": "rest for crimp 2 pinky",
+        "duration": 20
+      },
+      {
+        "id": "imp-46",
+        "phase": "work",
+        "label": "crimp 2 pinky",
+        "duration": 10
+      },
+      {
+        "id": "imp-47",
+        "phase": "rest",
+        "label": "rest",
+        "duration": 20
+      },
+      {
+        "id": "imp-48",
+        "phase": "work",
+        "label": "crimp 2 pinky",
+        "duration": 10
+      },
+      {
+        "id": "imp-49",
+        "phase": "cooldown",
+        "label": "nice job bitch",
+        "duration": 3
+      }
+    ]
+  },
+  {
+    "id": "int-import-sand-bucket-short",
+    "name": "sand bucket short",
+    "mode": "custom",
+    "customCycles": 1,
+    "customSteps": [
+      {
+        "id": "imp-1",
+        "phase": "warmup",
+        "label": "PREPARE for full hand grippers",
+        "duration": 5
+      },
+      {
+        "id": "imp-2",
+        "phase": "work",
+        "label": "full hand grippers",
+        "duration": 60
+      },
+      {
+        "id": "imp-3",
+        "phase": "rest",
+        "label": "REST",
+        "duration": 45
+      },
+      {
+        "id": "imp-4",
+        "phase": "work",
+        "label": "full hand circle twists",
+        "duration": 60
+      },
+      {
+        "id": "imp-5",
+        "phase": "rest",
+        "label": "REST",
+        "duration": 30
+      },
+      {
+        "id": "imp-6",
+        "phase": "work",
+        "label": "full hand dip n raise",
+        "duration": 60
+      },
+      {
+        "id": "imp-7",
+        "phase": "rest",
+        "label": "REST",
+        "duration": 30
+      },
+      {
+        "id": "imp-8",
+        "phase": "work",
+        "label": "wrist circle twists",
+        "duration": 60
+      },
+      {
+        "id": "imp-9",
+        "phase": "rest",
+        "label": "REST",
+        "duration": 30
+      }
+    ]
+  },
+  {
+    "id": "int-import-back-quick",
+    "name": "back workout quick version",
+    "mode": "custom",
+    "customCycles": 1,
+    "customSteps": [
+      {
+        "id": "imp-1",
+        "phase": "warmup",
+        "label": "PREPARE pull in Y",
+        "duration": 10
+      },
+      {
+        "id": "imp-2",
+        "phase": "work",
+        "label": "pull in Y",
+        "duration": 40
+      },
+      {
+        "id": "imp-3",
+        "phase": "rest",
+        "label": "REST for shoulder tap",
+        "duration": 15
+      },
+      {
+        "id": "imp-4",
+        "phase": "work",
+        "label": "shoulder tap 20x",
+        "duration": 45
+      },
+      {
+        "id": "imp-5",
+        "phase": "rest",
+        "label": "REST for shoulder lift",
+        "duration": 15
+      },
+      {
+        "id": "imp-6",
+        "phase": "work",
+        "label": "shoulder lifts 8x each side",
+        "duration": 90
+      },
+      {
+        "id": "imp-7",
+        "phase": "rest",
+        "label": "REST for balanced push up",
+        "duration": 15
+      },
+      {
+        "id": "imp-8",
+        "phase": "work",
+        "label": "balanced push ups 10x",
+        "duration": 60
+      },
+      {
+        "id": "imp-9",
+        "phase": "rest",
+        "label": "Rest for Standing W Y",
+        "duration": 15
+      },
+      {
+        "id": "imp-10",
+        "phase": "work",
+        "label": "standing WY control 8x",
+        "duration": 105
+      },
+      {
+        "id": "imp-11",
+        "phase": "rest",
+        "label": "REST for standing shoulder lift compressed",
+        "duration": 15
+      },
+      {
+        "id": "imp-12",
+        "phase": "work",
+        "label": "standing compressed shoulder lift",
+        "duration": 60
+      }
+    ]
+  },
+  {
+    "id": "int-import-crimp-pinch",
+    "name": "crimp / pinch sets",
+    "mode": "simple",
+    "simple": {
+      "warmup": 10,
+      "work": 60,
+      "rest": 300,
+      "rounds": 7,
+      "cycles": 1,
+      "cycleRest": 0,
+      "cooldown": 0
+    }
+  },
+  {
+    "id": "int-import-daily-shoulder-lat",
+    "name": "daily shoulder + lat",
+    "mode": "custom",
+    "customCycles": 1,
+    "customSteps": [
+      {
+        "id": "imp-1",
+        "phase": "rest",
+        "label": "hand behind head pull left prep",
+        "duration": 10
+      },
+      {
+        "id": "imp-2",
+        "phase": "work",
+        "label": "hand behind head pull left",
+        "duration": 30
+      },
+      {
+        "id": "imp-3",
+        "phase": "rest",
+        "label": "hand behind head pull right prep",
+        "duration": 10
+      },
+      {
+        "id": "imp-4",
+        "phase": "work",
+        "label": "hand behind head pull right",
+        "duration": 30
+      },
+      {
+        "id": "imp-5",
+        "phase": "rest",
+        "label": "hand behind head pull left prep",
+        "duration": 10
+      },
+      {
+        "id": "imp-6",
+        "phase": "work",
+        "label": "hand behind head pull left",
+        "duration": 30
+      },
+      {
+        "id": "imp-7",
+        "phase": "rest",
+        "label": "hand behind head pull right prep",
+        "duration": 10
+      },
+      {
+        "id": "imp-8",
+        "phase": "work",
+        "label": "hand behind head pull right",
+        "duration": 30
+      },
+      {
+        "id": "imp-9",
+        "phase": "rest",
+        "label": "hand down sniff elbow right prep",
+        "duration": 10
+      },
+      {
+        "id": "imp-10",
+        "phase": "work",
+        "label": "hand down sniff elbow right",
+        "duration": 30
+      },
+      {
+        "id": "imp-11",
+        "phase": "rest",
+        "label": "hand down sniff elbow left prep",
+        "duration": 10
+      },
+      {
+        "id": "imp-12",
+        "phase": "work",
+        "label": "hand down sniff elbow left",
+        "duration": 30
+      },
+      {
+        "id": "imp-13",
+        "phase": "rest",
+        "label": "hand down sniff elbow right prep",
+        "duration": 10
+      },
+      {
+        "id": "imp-14",
+        "phase": "work",
+        "label": "hand down sniff elbow right",
+        "duration": 30
+      },
+      {
+        "id": "imp-15",
+        "phase": "rest",
+        "label": "hand down sniff elbow left prep",
+        "duration": 10
+      },
+      {
+        "id": "imp-16",
+        "phase": "work",
+        "label": "hand down sniff elbow left",
+        "duration": 30
+      },
+      {
+        "id": "imp-17",
+        "phase": "rest",
+        "label": "prep ql left",
+        "duration": 10
+      },
+      {
+        "id": "imp-18",
+        "phase": "work",
+        "label": "ql Stretch left",
+        "duration": 30
+      },
+      {
+        "id": "imp-19",
+        "phase": "rest",
+        "label": "prep ql right",
+        "duration": 10
+      },
+      {
+        "id": "imp-20",
+        "phase": "work",
+        "label": "ql Stretch right",
+        "duration": 30
+      },
+      {
+        "id": "imp-21",
+        "phase": "rest",
+        "label": "prep ql left",
+        "duration": 10
+      },
+      {
+        "id": "imp-22",
+        "phase": "work",
+        "label": "ql Stretch left",
+        "duration": 30
+      },
+      {
+        "id": "imp-23",
+        "phase": "rest",
+        "label": "prep ql right",
+        "duration": 10
+      },
+      {
+        "id": "imp-24",
+        "phase": "work",
+        "label": "ql Stretch right",
+        "duration": 30
+      },
+      {
+        "id": "imp-25",
+        "phase": "rest",
+        "label": "prep lat Stretch right",
+        "duration": 10
+      },
+      {
+        "id": "imp-26",
+        "phase": "work",
+        "label": "lat Stretch right",
+        "duration": 40
+      },
+      {
+        "id": "imp-27",
+        "phase": "rest",
+        "label": "prep lat Stretch left",
+        "duration": 10
+      },
+      {
+        "id": "imp-28",
+        "phase": "work",
+        "label": "lat Stretch left",
+        "duration": 40
+      },
+      {
+        "id": "imp-29",
+        "phase": "rest",
+        "label": "prep lat Stretch right",
+        "duration": 10
+      },
+      {
+        "id": "imp-30",
+        "phase": "work",
+        "label": "lat Stretch right",
+        "duration": 40
+      },
+      {
+        "id": "imp-31",
+        "phase": "rest",
+        "label": "prep lat Stretch left",
+        "duration": 10
+      },
+      {
+        "id": "imp-32",
+        "phase": "work",
+        "label": "lat Stretch left",
+        "duration": 40
+      }
+    ]
+  },
+  {
+    "id": "int-import-abs25-burnout",
+    "name": "abs 25 with warm up & reverse crunch / leglift end burnout",
+    "mode": "custom",
+    "customCycles": 1,
+    "customSteps": [
+      {
+        "id": "imp-1",
+        "phase": "work",
+        "label": "ql stretch",
+        "duration": 45
+      },
+      {
+        "id": "imp-2",
+        "phase": "warmup",
+        "label": "ql stretch prep",
+        "duration": 10
+      },
+      {
+        "id": "imp-3",
+        "phase": "work",
+        "label": "ql stretch",
+        "duration": 45
+      },
+      {
+        "id": "imp-4",
+        "phase": "warmup",
+        "label": "upward dog ab stretch prep",
+        "duration": 10
+      },
+      {
+        "id": "imp-5",
+        "phase": "work",
+        "label": "upward dog ab stretch",
+        "duration": 45
+      },
+      {
+        "id": "imp-6",
+        "phase": "work",
+        "label": "ql stretch",
+        "duration": 45
+      },
+      {
+        "id": "imp-7",
+        "phase": "warmup",
+        "label": "ql stretch prep",
+        "duration": 10
+      },
+      {
+        "id": "imp-8",
+        "phase": "work",
+        "label": "ql stretch",
+        "duration": 45
+      },
+      {
+        "id": "imp-9",
+        "phase": "warmup",
+        "label": "upward dog ab stretch prep",
+        "duration": 10
+      },
+      {
+        "id": "imp-10",
+        "phase": "work",
+        "label": "upward dog ab stretch",
+        "duration": 45
+      },
+      {
+        "id": "imp-11",
+        "phase": "warmup",
+        "label": "prep for reverse crunch",
+        "duration": 5
+      },
+      {
+        "id": "imp-12",
+        "phase": "work",
+        "label": "reverse crunch",
+        "duration": 40
+      },
+      {
+        "id": "imp-13",
+        "phase": "rest",
+        "label": "rest reverse crunch",
+        "duration": 20
+      },
+      {
+        "id": "imp-14",
+        "phase": "work",
+        "label": "reverse crunch",
+        "duration": 40
+      },
+      {
+        "id": "imp-15",
+        "phase": "rest",
+        "label": "rest for hollow body crunch",
+        "duration": 20
+      },
+      {
+        "id": "imp-16",
+        "phase": "work",
+        "label": "hollow body crunch",
+        "duration": 40
+      },
+      {
+        "id": "imp-17",
+        "phase": "rest",
+        "label": "rest for hollow body crunch",
+        "duration": 15
+      },
+      {
+        "id": "imp-18",
+        "phase": "work",
+        "label": "hollow body crunch",
+        "duration": 45
+      },
+      {
+        "id": "imp-19",
+        "phase": "rest",
+        "label": "prep camping knife",
+        "duration": 15
+      },
+      {
+        "id": "imp-20",
+        "phase": "work",
+        "label": "camping knife",
+        "duration": 45
+      },
+      {
+        "id": "imp-21",
+        "phase": "rest",
+        "label": "prep camping knife",
+        "duration": 15
+      },
+      {
+        "id": "imp-22",
+        "phase": "work",
+        "label": "camping knife",
+        "duration": 45
+      },
+      {
+        "id": "imp-23",
+        "phase": "rest",
+        "label": "rest for long lever plank",
+        "duration": 15
+      },
+      {
+        "id": "imp-24",
+        "phase": "work",
+        "label": "long lever plank",
+        "duration": 45
+      },
+      {
+        "id": "imp-25",
+        "phase": "rest",
+        "label": "rest for long lever plank",
+        "duration": 15
+      },
+      {
+        "id": "imp-26",
+        "phase": "work",
+        "label": "long lever plank",
+        "duration": 45
+      },
+      {
+        "id": "imp-27",
+        "phase": "rest",
+        "label": "rest for dead bug",
+        "duration": 15
+      },
+      {
+        "id": "imp-28",
+        "phase": "work",
+        "label": "dead bug",
+        "duration": 45
+      },
+      {
+        "id": "imp-29",
+        "phase": "rest",
+        "label": "rest for dead bug",
+        "duration": 15
+      },
+      {
+        "id": "imp-30",
+        "phase": "work",
+        "label": "dead bug",
+        "duration": 45
+      },
+      {
+        "id": "imp-31",
+        "phase": "rest",
+        "label": "prep for ab rollout",
+        "duration": 15
+      },
+      {
+        "id": "imp-32",
+        "phase": "work",
+        "label": "ab rollout",
+        "duration": 45
+      },
+      {
+        "id": "imp-33",
+        "phase": "rest",
+        "label": "prep for ab roll out",
+        "duration": 15
+      },
+      {
+        "id": "imp-34",
+        "phase": "work",
+        "label": "ab rollout",
+        "duration": 45
+      },
+      {
+        "id": "imp-35",
+        "phase": "rest",
+        "label": "prep for rolling belly",
+        "duration": 15
+      },
+      {
+        "id": "imp-36",
+        "phase": "work",
+        "label": "rolling belly",
+        "duration": 45
+      },
+      {
+        "id": "imp-37",
+        "phase": "rest",
+        "label": "prep for rolling belly",
+        "duration": 15
+      },
+      {
+        "id": "imp-38",
+        "phase": "work",
+        "label": "rolling belly",
+        "duration": 45
+      },
+      {
+        "id": "imp-39",
+        "phase": "rest",
+        "label": "prep for side plank raise",
+        "duration": 10
+      },
+      {
+        "id": "imp-40",
+        "phase": "work",
+        "label": "side plank raise",
+        "duration": 45
+      },
+      {
+        "id": "imp-41",
+        "phase": "rest",
+        "label": "prep for side plank raise",
+        "duration": 10
+      },
+      {
+        "id": "imp-42",
+        "phase": "work",
+        "label": "side plank raise",
+        "duration": 45
+      },
+      {
+        "id": "imp-43",
+        "phase": "rest",
+        "label": "prep for leg lift",
+        "duration": 10
+      },
+      {
+        "id": "imp-44",
+        "phase": "work",
+        "label": "leg lift",
+        "duration": 45
+      },
+      {
+        "id": "imp-45",
+        "phase": "rest",
+        "label": "prep for reverse crunch",
+        "duration": 10
+      },
+      {
+        "id": "imp-46",
+        "phase": "work",
+        "label": "reverse crunch",
+        "duration": 45
+      },
+      {
+        "id": "imp-47",
+        "phase": "rest",
+        "label": "prep for leg lift",
+        "duration": 10
+      },
+      {
+        "id": "imp-48",
+        "phase": "work",
+        "label": "leg lift",
+        "duration": 45
+      },
+      {
+        "id": "imp-49",
+        "phase": "rest",
+        "label": "prep for reverse crunch",
+        "duration": 10
+      },
+      {
+        "id": "imp-50",
+        "phase": "work",
+        "label": "reverse crunch",
+        "duration": 45
+      },
+      {
+        "id": "imp-51",
+        "phase": "rest",
+        "label": "prep for leg lift",
+        "duration": 10
+      },
+      {
+        "id": "imp-52",
+        "phase": "work",
+        "label": "leg lift",
+        "duration": 45
+      },
+      {
+        "id": "imp-53",
+        "phase": "rest",
+        "label": "prep for reverse crunch",
+        "duration": 10
+      },
+      {
+        "id": "imp-54",
+        "phase": "work",
+        "label": "reverse crunch",
+        "duration": 45
+      }
+    ]
+  },
+  {
+    "id": "int-import-pancake15",
+    "name": "Pancake routine 15",
+    "mode": "custom",
+    "customCycles": 1,
+    "customSteps": [
+      {
+        "id": "imp-1",
+        "phase": "warmup",
+        "label": "pancake side to side warm up",
+        "duration": 45
+      },
+      {
+        "id": "imp-2",
+        "phase": "rest",
+        "label": "rest",
+        "duration": 10
+      },
+      {
+        "id": "imp-3",
+        "phase": "warmup",
+        "label": "pancake side to side warm up",
+        "duration": 45
+      },
+      {
+        "id": "imp-4",
+        "phase": "rest",
+        "label": "rest",
+        "duration": 10
+      },
+      {
+        "id": "imp-5",
+        "phase": "work",
+        "label": "pancake progress joplin",
+        "duration": 45
+      },
+      {
+        "id": "imp-6",
+        "phase": "rest",
+        "label": "rest",
+        "duration": 10
+      },
+      {
+        "id": "imp-7",
+        "phase": "work",
+        "label": "pancake progress joplin",
+        "duration": 45
+      },
+      {
+        "id": "imp-8",
+        "phase": "rest",
+        "label": "rest for knee circles",
+        "duration": 10
+      },
+      {
+        "id": "imp-9",
+        "phase": "work",
+        "label": "knee circles",
+        "duration": 45
+      },
+      {
+        "id": "imp-10",
+        "phase": "rest",
+        "label": "rest for hamstring band left",
+        "duration": 10
+      },
+      {
+        "id": "imp-11",
+        "phase": "work",
+        "label": "hamstring band stretch Left",
+        "duration": 45
+      },
+      {
+        "id": "imp-12",
+        "phase": "rest",
+        "label": "rest for hamstring band right",
+        "duration": 10
+      },
+      {
+        "id": "imp-13",
+        "phase": "work",
+        "label": "hamstring band stretch right",
+        "duration": 45
+      },
+      {
+        "id": "imp-14",
+        "phase": "rest",
+        "label": "rest for hip left",
+        "duration": 10
+      },
+      {
+        "id": "imp-15",
+        "phase": "work",
+        "label": "hip stretch left",
+        "duration": 45
+      },
+      {
+        "id": "imp-16",
+        "phase": "rest",
+        "label": "rest for hip right",
+        "duration": 10
+      },
+      {
+        "id": "imp-17",
+        "phase": "work",
+        "label": "hip stretch right",
+        "duration": 45
+      },
+      {
+        "id": "imp-18",
+        "phase": "rest",
+        "label": "rest for inner thigh left",
+        "duration": 10
+      },
+      {
+        "id": "imp-19",
+        "phase": "work",
+        "label": "inner thigh left",
+        "duration": 45
+      },
+      {
+        "id": "imp-20",
+        "phase": "rest",
+        "label": "rest for inner thigh right",
+        "duration": 10
+      },
+      {
+        "id": "imp-21",
+        "phase": "work",
+        "label": "inner thigh right",
+        "duration": 45
+      },
+      {
+        "id": "imp-22",
+        "phase": "rest",
+        "label": "rest for frog left",
+        "duration": 10
+      },
+      {
+        "id": "imp-23",
+        "phase": "work",
+        "label": "frog left",
+        "duration": 45
+      },
+      {
+        "id": "imp-24",
+        "phase": "rest",
+        "label": "rest for frog right",
+        "duration": 10
+      },
+      {
+        "id": "imp-25",
+        "phase": "work",
+        "label": "frog right",
+        "duration": 45
+      },
+      {
+        "id": "imp-26",
+        "phase": "rest",
+        "label": "rest for frog",
+        "duration": 10
+      },
+      {
+        "id": "imp-27",
+        "phase": "work",
+        "label": "frog",
+        "duration": 45
+      },
+      {
+        "id": "imp-28",
+        "phase": "rest",
+        "label": "rest for left leg out pancake",
+        "duration": 10
+      },
+      {
+        "id": "imp-29",
+        "phase": "work",
+        "label": "left leg out pancake (half butterfly)",
+        "duration": 45
+      },
+      {
+        "id": "imp-30",
+        "phase": "rest",
+        "label": "rest for right leg out pancake",
+        "duration": 10
+      },
+      {
+        "id": "imp-31",
+        "phase": "work",
+        "label": "right leg out pancake (half butterfly)",
+        "duration": 45
+      },
+      {
+        "id": "imp-32",
+        "phase": "rest",
+        "label": "rest for pancake",
+        "duration": 10
+      },
+      {
+        "id": "imp-33",
+        "phase": "work",
+        "label": "pancake",
+        "duration": 45
+      },
+      {
+        "id": "imp-34",
+        "phase": "rest",
+        "label": "rest for pancake",
+        "duration": 10
+      },
+      {
+        "id": "imp-35",
+        "phase": "work",
+        "label": "pancake",
+        "duration": 45
+      }
+    ]
+  },
+  {
+    "id": "int-import-daily-shoulder-lat-hang",
+    "name": "daily shoulder + lat + hang/crawl",
+    "mode": "custom",
+    "customCycles": 1,
+    "customSteps": [
+      {
+        "id": "imp-1",
+        "phase": "rest",
+        "label": "hand behind head pull left prep",
+        "duration": 10
+      },
+      {
+        "id": "imp-2",
+        "phase": "work",
+        "label": "hand behind head pull left",
+        "duration": 30
+      },
+      {
+        "id": "imp-3",
+        "phase": "rest",
+        "label": "hand behind head pull right prep",
+        "duration": 10
+      },
+      {
+        "id": "imp-4",
+        "phase": "work",
+        "label": "hand behind head pull right",
+        "duration": 30
+      },
+      {
+        "id": "imp-5",
+        "phase": "rest",
+        "label": "hand behind head pull left prep",
+        "duration": 10
+      },
+      {
+        "id": "imp-6",
+        "phase": "work",
+        "label": "hand behind head pull left",
+        "duration": 30
+      },
+      {
+        "id": "imp-7",
+        "phase": "rest",
+        "label": "hand behind head pull right prep",
+        "duration": 10
+      },
+      {
+        "id": "imp-8",
+        "phase": "work",
+        "label": "hand behind head pull right",
+        "duration": 30
+      },
+      {
+        "id": "imp-9",
+        "phase": "rest",
+        "label": "hand down sniff elbow right prep",
+        "duration": 10
+      },
+      {
+        "id": "imp-10",
+        "phase": "work",
+        "label": "hand down sniff elbow right",
+        "duration": 30
+      },
+      {
+        "id": "imp-11",
+        "phase": "rest",
+        "label": "hand down sniff elbow left prep",
+        "duration": 10
+      },
+      {
+        "id": "imp-12",
+        "phase": "work",
+        "label": "hand down sniff elbow left",
+        "duration": 30
+      },
+      {
+        "id": "imp-13",
+        "phase": "rest",
+        "label": "hand down sniff elbow right prep",
+        "duration": 10
+      },
+      {
+        "id": "imp-14",
+        "phase": "work",
+        "label": "hand down sniff elbow right",
+        "duration": 30
+      },
+      {
+        "id": "imp-15",
+        "phase": "rest",
+        "label": "hand down sniff elbow left prep",
+        "duration": 10
+      },
+      {
+        "id": "imp-16",
+        "phase": "work",
+        "label": "hand down sniff elbow left",
+        "duration": 30
+      },
+      {
+        "id": "imp-17",
+        "phase": "rest",
+        "label": "prep ql left",
+        "duration": 10
+      },
+      {
+        "id": "imp-18",
+        "phase": "work",
+        "label": "ql Stretch left",
+        "duration": 30
+      },
+      {
+        "id": "imp-19",
+        "phase": "rest",
+        "label": "prep ql right",
+        "duration": 10
+      },
+      {
+        "id": "imp-20",
+        "phase": "work",
+        "label": "ql Stretch right",
+        "duration": 30
+      },
+      {
+        "id": "imp-21",
+        "phase": "rest",
+        "label": "prep ql left",
+        "duration": 10
+      },
+      {
+        "id": "imp-22",
+        "phase": "work",
+        "label": "ql Stretch left",
+        "duration": 30
+      },
+      {
+        "id": "imp-23",
+        "phase": "rest",
+        "label": "prep ql right",
+        "duration": 10
+      },
+      {
+        "id": "imp-24",
+        "phase": "work",
+        "label": "ql Stretch right",
+        "duration": 30
+      },
+      {
+        "id": "imp-25",
+        "phase": "rest",
+        "label": "prep lat Stretch right",
+        "duration": 10
+      },
+      {
+        "id": "imp-26",
+        "phase": "work",
+        "label": "lat Stretch right",
+        "duration": 40
+      },
+      {
+        "id": "imp-27",
+        "phase": "rest",
+        "label": "prep lat Stretch left",
+        "duration": 10
+      },
+      {
+        "id": "imp-28",
+        "phase": "work",
+        "label": "lat Stretch left",
+        "duration": 40
+      },
+      {
+        "id": "imp-29",
+        "phase": "rest",
+        "label": "prep lat Stretch right",
+        "duration": 10
+      },
+      {
+        "id": "imp-30",
+        "phase": "work",
+        "label": "lat Stretch right",
+        "duration": 40
+      },
+      {
+        "id": "imp-31",
+        "phase": "rest",
+        "label": "prep lat Stretch left",
+        "duration": 10
+      },
+      {
+        "id": "imp-32",
+        "phase": "work",
+        "label": "lat Stretch left",
+        "duration": 40
+      },
+      {
+        "id": "imp-33",
+        "phase": "rest",
+        "label": "PREPARE for passive hang and crawl",
+        "duration": 180
+      },
+      {
+        "id": "imp-34",
+        "phase": "work",
+        "label": "passive hang",
+        "duration": 60
+      },
+      {
+        "id": "imp-35",
+        "phase": "rest",
+        "label": "rest for crawl",
+        "duration": 15
+      },
+      {
+        "id": "imp-36",
+        "phase": "work",
+        "label": "crawl",
+        "duration": 60
+      },
+      {
+        "id": "imp-37",
+        "phase": "rest",
+        "label": "REST for active hang",
+        "duration": 15
+      },
+      {
+        "id": "imp-38",
+        "phase": "work",
+        "label": "active hang",
+        "duration": 45
+      },
+      {
+        "id": "imp-39",
+        "phase": "rest",
+        "label": "REST for crab",
+        "duration": 15
+      },
+      {
+        "id": "imp-40",
+        "phase": "work",
+        "label": "crab",
+        "duration": 60
+      },
+      {
+        "id": "imp-41",
+        "phase": "warmup",
+        "label": "PREPARE for passive hang",
+        "duration": 5
+      },
+      {
+        "id": "imp-42",
+        "phase": "work",
+        "label": "passive hang",
+        "duration": 60
+      },
+      {
+        "id": "imp-43",
+        "phase": "rest",
+        "label": "rest for crawl",
+        "duration": 15
+      },
+      {
+        "id": "imp-44",
+        "phase": "work",
+        "label": "crawl",
+        "duration": 60
+      },
+      {
+        "id": "imp-45",
+        "phase": "rest",
+        "label": "REST for active hang",
+        "duration": 15
+      },
+      {
+        "id": "imp-46",
+        "phase": "work",
+        "label": "active hang",
+        "duration": 45
+      },
+      {
+        "id": "imp-47",
+        "phase": "rest",
+        "label": "REST for crab",
+        "duration": 15
+      },
+      {
+        "id": "imp-48",
+        "phase": "work",
+        "label": "crab",
+        "duration": 60
+      }
+    ]
+  }
+]

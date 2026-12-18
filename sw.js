@@ -1,10 +1,11 @@
-const CACHE_NAME = 'dailyfrog-offline-v20261217-2';
+const CACHE_NAME = 'dailyfrog-offline-v20261218';
 const APP_SHELL = [
     './',
     './index.html',
     './habits.html',
     './workouts.html',
     './interval.html',
+    './imported-timers.json',
     './breathing.html',
     './mileage.html',
     './flashcards.html',

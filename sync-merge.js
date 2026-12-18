@@ -549,6 +549,13 @@
                 if (!winner.backImg && other.backImg) winner.backImg = other.backImg;
                 if (!winner.hint && other.hint) winner.hint = other.hint;
                 if (!winner.articleRef && other.articleRef) winner.articleRef = other.articleRef;
+                if (!winner.category && other.category) {
+                    winner.category = other.category;
+                } else if (other.category && Number(other.updatedAt || 0) > Number(winner.updatedAt || 0)) {
+                    winner.category = other.category;
+                }
+                const maxUpd = Math.max(Number(winner.updatedAt) || 0, Number(other.updatedAt) || 0);
+                if (maxUpd > 0) winner.updatedAt = maxUpd;
                 const altUnion = Array.from(new Set([...toArray(winner.altQuestions), ...toArray(other.altQuestions)]));
                 if (altUnion.length > 0) winner.altQuestions = altUnion;
                 mergedCards[matchIdx] = winner;
@@ -564,6 +571,88 @@
             if (!matchedCardIndices.has(idx)) summary.flashcardsKeptFromLocal += 1;
         });
         merged.flashcards = mergedCards;
+
+        const hasFcCategories = Array.isArray(local.fcCategories) || Array.isArray(inc.fcCategories);
+        const catSeen = new Set();
+        const mergedCats = [];
+        [...toArray(local.fcCategories), ...toArray(inc.fcCategories)].forEach(rawCat => {
+            const cName = String(rawCat || '').trim();
+            const cKey = normText(cName);
+            if (cKey && !catSeen.has(cKey)) {
+                catSeen.add(cKey);
+                mergedCats.push(cName);
+            }
+        });
+        if (mergedCats.length > 0 || hasFcCategories) {
+            merged.fcCategories = mergedCats;
+        }
+
+        const lCatLimits = (local.fcCategoryLimits && typeof local.fcCategoryLimits === 'object' && !Array.isArray(local.fcCategoryLimits)) ? local.fcCategoryLimits : null;
+        const iCatLimits = (inc.fcCategoryLimits && typeof inc.fcCategoryLimits === 'object' && !Array.isArray(inc.fcCategoryLimits)) ? inc.fcCategoryLimits : null;
+        if (lCatLimits || iCatLimits) {
+            const mergedLimits = {};
+            const allLimitKeys = new Set([
+                ...(lCatLimits ? Object.keys(lCatLimits) : []),
+                ...(iCatLimits ? Object.keys(iCatLimits) : [])
+            ]);
+            const incNewer = (Number(inc.lastUpdated) || 0) > (Number(local.lastUpdated) || 0);
+            allLimitKeys.forEach(cat => {
+                const lv = lCatLimits && lCatLimits[cat] !== undefined ? Number(lCatLimits[cat]) : NaN;
+                const iv = iCatLimits && iCatLimits[cat] !== undefined ? Number(iCatLimits[cat]) : NaN;
+                const lValid = Number.isFinite(lv) && lv >= 0;
+                const iValid = Number.isFinite(iv) && iv >= 0;
+                if (lValid && iValid) {
+                    mergedLimits[cat] = Math.round(incNewer ? iv : lv);
+                } else if (lValid) {
+                    mergedLimits[cat] = Math.round(lv);
+                } else if (iValid) {
+                    mergedLimits[cat] = Math.round(iv);
+                }
+            });
+            if (Object.keys(mergedLimits).length > 0 || local.fcCategoryLimits || inc.fcCategoryLimits) {
+                merged.fcCategoryLimits = mergedLimits;
+            }
+        }
+
+        const lCatSettings = (local.fcCategorySettings && typeof local.fcCategorySettings === 'object' && !Array.isArray(local.fcCategorySettings)) ? local.fcCategorySettings : null;
+        const iCatSettings = (inc.fcCategorySettings && typeof inc.fcCategorySettings === 'object' && !Array.isArray(inc.fcCategorySettings)) ? inc.fcCategorySettings : null;
+        if (lCatSettings || iCatSettings) {
+            const mergedSettings = {};
+            const allSettingKeys = new Set([
+                ...(lCatSettings ? Object.keys(lCatSettings) : []),
+                ...(iCatSettings ? Object.keys(iCatSettings) : [])
+            ]);
+            const incNewerSettings = (Number(inc.lastUpdated) || 0) > (Number(local.lastUpdated) || 0);
+            allSettingKeys.forEach(cat => {
+                const ls = lCatSettings && lCatSettings[cat] && typeof lCatSettings[cat] === 'object' ? lCatSettings[cat] : null;
+                const is = iCatSettings && iCatSettings[cat] && typeof iCatSettings[cat] === 'object' ? iCatSettings[cat] : null;
+                if (ls && is) {
+                    mergedSettings[cat] = deepClone(incNewerSettings ? is : ls);
+                } else if (ls) {
+                    mergedSettings[cat] = deepClone(ls);
+                } else if (is) {
+                    mergedSettings[cat] = deepClone(is);
+                }
+            });
+            if (Object.keys(mergedSettings).length > 0 || local.fcCategorySettings || inc.fcCategorySettings) {
+                merged.fcCategorySettings = mergedSettings;
+            }
+        }
+
+        const hasRemovedStarterCats = Array.isArray(local.fcRemovedStarterCats) || Array.isArray(inc.fcRemovedStarterCats);
+        if (hasRemovedStarterCats) {
+            const remSeen = new Set();
+            const mergedRemoved = [];
+            [...toArray(local.fcRemovedStarterCats), ...toArray(inc.fcRemovedStarterCats)].forEach(rawCat => {
+                const cName = String(rawCat || '').trim();
+                const cKey = normText(cName);
+                if (cKey && !remSeen.has(cKey)) {
+                    remSeen.add(cKey);
+                    mergedRemoved.push(cName);
+                }
+            });
+            merged.fcRemovedStarterCats = mergedRemoved;
+        }
 
         const lStudyDays = new Set(toArray(local.fcStudyDays).map(String));
         const iStudyDays = toArray(inc.fcStudyDays).map(String);
@@ -582,6 +671,29 @@
             mergedTracker[k] = Math.max(Number(mergedTracker[k]) || 0, Number(iTracker[k]) || 0);
         });
         merged.fcNewTracker = mergedTracker;
+
+        const lCatTracker = (local.fcNewTrackerByCat && typeof local.fcNewTrackerByCat === 'object' && !Array.isArray(local.fcNewTrackerByCat)) ? local.fcNewTrackerByCat : null;
+        const iCatTracker = (inc.fcNewTrackerByCat && typeof inc.fcNewTrackerByCat === 'object' && !Array.isArray(inc.fcNewTrackerByCat)) ? inc.fcNewTrackerByCat : null;
+        if (lCatTracker || iCatTracker) {
+            const mergedCatTracker = {};
+            const dateKeys = new Set([
+                ...(lCatTracker ? Object.keys(lCatTracker) : []),
+                ...(iCatTracker ? Object.keys(iCatTracker) : [])
+            ]);
+            dateKeys.forEach(dk => {
+                const lDay = (lCatTracker && lCatTracker[dk] && typeof lCatTracker[dk] === 'object') ? lCatTracker[dk] : {};
+                const iDay = (iCatTracker && iCatTracker[dk] && typeof iCatTracker[dk] === 'object') ? iCatTracker[dk] : {};
+                const dayOut = {};
+                const cats = new Set([...Object.keys(lDay), ...Object.keys(iDay)]);
+                cats.forEach(cat => {
+                    dayOut[cat] = Math.max(Number(lDay[cat]) || 0, Number(iDay[cat]) || 0);
+                });
+                mergedCatTracker[dk] = dayOut;
+            });
+            if (Object.keys(mergedCatTracker).length > 0 || local.fcNewTrackerByCat || inc.fcNewTrackerByCat) {
+                merged.fcNewTrackerByCat = mergedCatTracker;
+            }
+        }
 
         // 7. Mileage & Favorites
         const lTrips = toArray(local.mileage).filter(t => typeof t === 'object').map(deepClone);
@@ -935,6 +1047,13 @@
                 merged[k] = deepClone(inc[k]);
             }
         });
+
+        if (local.intervalPresets || inc.intervalPresets || local.intervalTimersSeededV1 || inc.intervalTimersSeededV1) {
+            // already handled intervalPresets above; preserve one-time seed flag across devices
+        }
+        if (local.intervalTimersSeededV1 || inc.intervalTimersSeededV1) {
+            merged.intervalTimersSeededV1 = true;
+        }
 
         merged.lastUpdated = Date.now();
 

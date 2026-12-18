@@ -1736,19 +1736,19 @@
                 .filter(Boolean);
             if (steps.length === 0) return null;
             return {
-                id: 'int-' + Date.now() + '-' + idx + '-' + Math.random().toString(36).slice(2, 6),
+                id: String(raw.id || ('int-' + Date.now() + '-' + idx + '-' + Math.random().toString(36).slice(2, 6))),
                 name,
                 mode: 'custom',
                 customCycles: Math.max(1, Math.min(99, parseInt(raw.customCycles, 10) || 1)),
                 customSteps: steps,
-                createdAt: Date.now()
+                createdAt: Number(raw.createdAt) || Date.now()
             };
         }
 
         if (raw.simple && typeof raw.simple === 'object') {
             const s = raw.simple;
             return {
-                id: 'int-' + Date.now() + '-' + idx + '-' + Math.random().toString(36).slice(2, 6),
+                id: String(raw.id || ('int-' + Date.now() + '-' + idx + '-' + Math.random().toString(36).slice(2, 6))),
                 name,
                 mode: 'simple',
                 simple: {
@@ -1760,10 +1760,49 @@
                     cycleRest: Math.max(0, Math.min(3600, parseInt(s.cycleRest, 10) || 60)),
                     cooldown: Math.max(0, Math.min(3600, parseInt(s.cooldown, 10) || 0))
                 },
-                createdAt: Date.now()
+                createdAt: Number(raw.createdAt) || Date.now()
             };
         }
         return null;
+    }
+
+    let seedingImportedTimers = false;
+    async function seedImportedPresetsOnce() {
+        if (seedingImportedTimers) return;
+        const initial = loadMasterState();
+        if (initial.intervalTimersSeededV1 === true) return;
+        seedingImportedTimers = true;
+        try {
+            const res = await fetch('./imported-timers.json');
+            if (!res.ok) return;
+            const parsed = await res.json();
+            if (!Array.isArray(parsed)) return;
+            const valid = parsed.map((c, idx) => sanitizeImportedPreset(c, idx)).filter(Boolean);
+            const fresh = loadMasterState();
+            if (fresh.intervalTimersSeededV1 === true) return;
+
+            const existing = Array.isArray(fresh.intervalPresets) ? fresh.intervalPresets : [];
+            const existingIds = new Set(existing.map(p => String(p.id)));
+            const existingNames = new Set(existing.map(p => String(p.name || '').trim().toLowerCase()));
+            const toAdd = [];
+            valid.forEach(p => {
+                const nm = String(p.name || '').trim().toLowerCase();
+                if (!existingIds.has(String(p.id)) && (!nm || !existingNames.has(nm))) {
+                    existingIds.add(String(p.id));
+                    if (nm) existingNames.add(nm);
+                    toAdd.push(p);
+                }
+            });
+
+            fresh.intervalPresets = [...existing, ...toAdd];
+            fresh.intervalTimersSeededV1 = true;
+            fresh.lastUpdated = Date.now();
+            localStorage.setItem('discipline_v12', JSON.stringify(fresh));
+            renderSavedPresets();
+        } catch (e) {
+        } finally {
+            seedingImportedTimers = false;
+        }
     }
 
     function parseDurationToken(token) {
@@ -1936,6 +1975,7 @@
         window.FrogLiveSync.registerPage({
             onRemoteUpdate: () => {
                 renderSavedPresets();
+                seedImportedPresetsOnce();
             }
         });
     }
@@ -1947,6 +1987,7 @@
     renderSimpleBuilder();
     renderCustomBuilder();
     renderSavedPresets();
+    seedImportedPresetsOnce();
     resetTimer();
 </script>
 
