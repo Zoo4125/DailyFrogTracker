@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dailyfrog-offline-v20261218c';
+const CACHE_NAME = 'dailyfrog-offline-v20261218d';
 const APP_SHELL = [
     './',
     './index.html',
@@ -10,6 +10,7 @@ const APP_SHELL = [
     './mileage.html',
     './flashcards.html',
     './notes.html',
+    './cookbook.html',
     './data.html',
     './sync-merge.js',
     './live-sync.js',

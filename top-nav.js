@@ -10,6 +10,7 @@
         { file: 'mileage.html', short: 'Mileage', label: '🚗 Mileage' },
         { file: 'flashcards.html', short: 'Flashcards', label: '🗂️ Flashcards' },
         { file: 'notes.html', short: 'Notes', label: '📝 Notes' },
+        { file: 'cookbook.html', short: 'Cookbook', label: '🍳 Cookbook' },
         { file: 'data.html', short: 'Data', label: '💾 Data & Backups' }
     ];
 
@@ -632,13 +633,13 @@
                 display: flex; align-items: center; justify-content: center;
             }
             .fdn-links {
-                display: flex; align-items: center; justify-content: center; gap: 6px;
+                display: flex; align-items: center; justify-content: center; gap: 4px;
                 flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; width: 100%;
             }
             .fdn-links::-webkit-scrollbar { display: none; }
             .fdn-link {
-                text-decoration: none; color: #a1a1aa; font-size: 0.72rem; font-weight: 700;
-                text-transform: uppercase; letter-spacing: 0.9px; padding: 7px 12px;
+                text-decoration: none; color: #a1a1aa; font-size: 0.71rem; font-weight: 700;
+                text-transform: uppercase; letter-spacing: 0.7px; padding: 7px 10px;
                 border-radius: 999px; border: 1px solid transparent; transition: 0.16s;
                 white-space: nowrap; display: inline-flex; align-items: center; gap: 5px;
                 font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -1014,17 +1015,34 @@
                 filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.8));
             }
             #frogChillFsOverlay {
-                position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
-                z-index: 20; display: none; align-items: center; gap: 6px;
-                background: rgba(18, 18, 22, 0.86); backdrop-filter: blur(8px);
+                position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%);
+                z-index: 2147483647 !important; pointer-events: auto !important;
+                display: none; align-items: center; gap: 6px;
+                background: rgba(18, 18, 22, 0.88); backdrop-filter: blur(8px);
                 -webkit-backdrop-filter: blur(8px);
-                border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 999px;
-                padding: 6px 10px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+                border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 999px;
+                padding: 6px 10px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72);
+            }
+            #frogChillFsTopExitBtn {
+                position: absolute; top: 14px; right: 16px;
+                z-index: 2147483647 !important; pointer-events: auto !important;
+                display: none; align-items: center; gap: 5px;
+                height: 34px; padding: 0 13px; border-radius: 999px;
+                background: rgba(18, 18, 22, 0.88); color: #f4f4f5;
+                border: 1px solid rgba(255, 255, 255, 0.24);
+                font-size: 0.78rem; font-weight: 700; cursor: pointer;
+                box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
+                font-family: inherit; transition: 0.15s;
+            }
+            #frogChillFsTopExitBtn:hover {
+                background: rgba(239, 68, 68, 0.85); border-color: #fca5a5; color: #fff;
             }
             #frogChillVideoWrap:fullscreen,
             #frogChillVideoWrap:-webkit-full-screen {
-                position: relative !important; left: auto !important; top: auto !important;
-                width: 100vw !important; height: 100vh !important; aspect-ratio: auto !important;
+                position: fixed !important; inset: 0 !important;
+                width: 100% !important; height: 100% !important;
+                max-width: none !important; max-height: none !important;
+                aspect-ratio: auto !important;
                 opacity: 1 !important; pointer-events: auto !important;
                 border: 0 !important; border-radius: 0 !important; background: #000 !important;
             }
@@ -1033,9 +1051,16 @@
             #frogChillPlayer.is-fs-fallback #frogChillVideoCornerFsBtn {
                 display: none !important;
             }
+            #frogChillVideoWrap:fullscreen #frogChillFsNativeBtn,
+            #frogChillVideoWrap:-webkit-full-screen #frogChillFsNativeBtn {
+                display: none !important;
+            }
             #frogChillVideoWrap:fullscreen #frogChillFsOverlay,
             #frogChillVideoWrap:-webkit-full-screen #frogChillFsOverlay,
-            #frogChillPlayer.is-fs-fallback #frogChillFsOverlay {
+            #frogChillPlayer.is-fs-fallback #frogChillFsOverlay,
+            #frogChillVideoWrap:fullscreen #frogChillFsTopExitBtn,
+            #frogChillVideoWrap:-webkit-full-screen #frogChillFsTopExitBtn,
+            #frogChillPlayer.is-fs-fallback #frogChillFsTopExitBtn {
                 display: inline-flex;
             }
             #frogChillPlayer.is-fs-fallback {
@@ -1043,14 +1068,15 @@
                 max-width: none !important; max-height: none !important;
                 padding: 0 !important; border: 0 !important; border-radius: 0 !important;
                 background: #000 !important; backdrop-filter: none !important;
-                -webkit-backdrop-filter: none !important; z-index: 9999 !important; gap: 0 !important;
+                -webkit-backdrop-filter: none !important; transform: none !important;
+                z-index: 9999 !important; gap: 0 !important;
             }
             #frogChillPlayer.is-fs-fallback .fcp-full,
             #frogChillPlayer.is-fs-fallback .fcp-mini {
                 display: none !important;
             }
             #frogChillPlayer.is-fs-fallback #frogChillVideoWrap {
-                position: relative !important; left: auto !important;
+                position: relative !important; left: auto !important; top: auto !important;
                 width: 100% !important; height: 100% !important; aspect-ratio: auto !important;
                 opacity: 1 !important; pointer-events: auto !important;
                 border: 0 !important; border-radius: 0 !important; background: #000 !important;
@@ -1257,15 +1283,16 @@
                     </div>
                 </div>
             </div>
-            <div id="frogChillVideoWrap">
+            <div id="frogChillVideoWrap" tabindex="-1">
                 <div id="frogChillYtMount"></div>
                 <button type="button" id="frogChillVideoCornerFsBtn" title="Fullscreen Video" aria-label="Fullscreen Video">⛶</button>
+                <button type="button" id="frogChillFsTopExitBtn" title="Exit Fullscreen (Esc)" aria-label="Exit Fullscreen">✕ Exit</button>
                 <div id="frogChillFsOverlay" aria-label="Fullscreen Controls">
                     <button type="button" id="frogChillFsPrevBtn" class="fcp-icon-btn" title="Previous Track">⏮</button>
                     <button type="button" id="frogChillFsPlayBtn" class="fcp-play-btn" title="Play / Pause">▶</button>
                     <button type="button" id="frogChillFsNextBtn" class="fcp-icon-btn" title="Next Track">⏭</button>
-                    <button type="button" id="frogChillFsNativeBtn" class="fcp-icon-btn" title="Toggle Monitor Fullscreen" aria-label="Toggle Monitor Fullscreen">⛶</button>
-                    <button type="button" id="frogChillFsExitBtn" class="fcp-icon-btn" title="Exit Fullscreen" aria-label="Exit Fullscreen">✕</button>
+                    <button type="button" id="frogChillFsNativeBtn" class="fcp-icon-btn" title="Expand to Monitor Fullscreen" aria-label="Expand to Monitor Fullscreen">⛶</button>
+                    <button type="button" id="frogChillFsExitBtn" class="fcp-icon-btn" title="Exit Fullscreen (Esc)" aria-label="Exit Fullscreen">✕</button>
                 </div>
             </div>
             <div id="frogChillTitleWrap" class="fcp-full fcp-title-wrap">
@@ -1619,13 +1646,18 @@
         mobBackdrop.addEventListener('click', () => setMobileOpen(false));
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
-                if (typeof exitVideoFullscreen === 'function' && chillFsFallback) {
+                if (typeof exitVideoFullscreen === 'function' && isVideoFullscreen()) {
                     exitVideoFullscreen();
                 }
                 if (mobPanel.classList.contains('open')) setMobileOpen(false);
                 if (syncPopover.classList.contains('open')) setPopoverOpen(false);
             }
-        });
+        }, true);
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && typeof exitVideoFullscreen === 'function' && isVideoFullscreen()) {
+                exitVideoFullscreen();
+            }
+        }, true);
 
         // --- Persistent Shell Navigation + Floating YouTube Multi-Channel Player ---
         let chillPrefs = (function () {
@@ -1718,6 +1750,7 @@
         let chillOpen = false;
         let chillPlaying = false;
         let chillFsFallback = false;
+        let nativeFsEntered = false;
         let ytPlayer = null;
         let ytApiLoading = false;
         let ytReady = false;
@@ -2619,7 +2652,7 @@
         }
 
         function isVideoFullscreen() {
-            return Boolean(chillFsFallback);
+            return Boolean(chillFsFallback || document.fullscreenElement || document.webkitFullscreenElement);
         }
 
         function enterVideoFullscreen() {
@@ -2639,9 +2672,25 @@
             saveChillPrefs();
             chillFsFallback = true;
             syncChillUI();
+
+            // Request real monitor-sized fullscreen directly on the user click;
+            // CSS .is-fs-fallback remains active as instant safety if an embedded webview ignores Fullscreen API.
+            const req = videoWrap.requestFullscreen || videoWrap.webkitRequestFullscreen;
+            if (typeof req === 'function') {
+                try {
+                    const p = req.call(videoWrap);
+                    if (p && typeof p.catch === 'function') p.catch(() => {});
+                } catch (e) {}
+            }
+            try {
+                const topExitBtn = document.getElementById('frogChillFsTopExitBtn');
+                if (topExitBtn) topExitBtn.focus({ preventScroll: true });
+            } catch (e) {}
         }
 
         function exitVideoFullscreen() {
+            nativeFsEntered = false;
+            chillFsFallback = false;
             const fsEl = document.fullscreenElement || document.webkitFullscreenElement || null;
             if (fsEl) {
                 const exitFn = document.exitFullscreen || document.webkitExitFullscreen;
@@ -2652,7 +2701,6 @@
                     } catch (e) {}
                 }
             }
-            chillFsFallback = false;
             syncChillUI();
         }
 
@@ -2669,11 +2717,11 @@
                 syncChillUI();
                 return;
             }
-            const root = document.documentElement;
-            const req = root && (root.requestFullscreen || root.webkitRequestFullscreen);
+            const videoWrap = document.getElementById('frogChillVideoWrap') || document.documentElement;
+            const req = videoWrap && (videoWrap.requestFullscreen || videoWrap.webkitRequestFullscreen);
             if (typeof req === 'function') {
                 try {
-                    const p = req.call(root);
+                    const p = req.call(videoWrap);
                     if (p && typeof p.catch === 'function') p.catch(() => {});
                 } catch (e) {}
             }
@@ -2770,6 +2818,16 @@
                             shellFrame.contentWindow.postMessage({ type: 'frog-bar-state', hidden: barWrap.classList.contains('is-hidden') }, window.location.origin);
                         } catch (e) {}
                     }
+                    try {
+                        if (shellFrame.contentDocument && !shellFrame.contentDocument.__frogEscBound) {
+                            shellFrame.contentDocument.__frogEscBound = true;
+                            shellFrame.contentDocument.addEventListener('keydown', (e) => {
+                                if (e.key === 'Escape' && isVideoFullscreen()) {
+                                    exitVideoFullscreen();
+                                }
+                            }, true);
+                        }
+                    } catch (e) {}
                 });
                 document.body.prepend(shellFrame);
                 shellActive = true;
@@ -2941,12 +2999,26 @@
             e.stopPropagation();
             toggleNativeMonitorFullscreen();
         });
+        const chillTopExitBtn = document.getElementById('frogChillFsTopExitBtn');
+        if (chillTopExitBtn) {
+            chillTopExitBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                exitVideoFullscreen();
+            });
+        }
         document.getElementById('frogChillFsExitBtn').addEventListener('click', (e) => {
             e.stopPropagation();
             exitVideoFullscreen();
         });
         ['fullscreenchange', 'webkitfullscreenchange'].forEach(evt => {
             document.addEventListener(evt, () => {
+                const nowNative = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+                if (nowNative) {
+                    nativeFsEntered = true;
+                } else if (nativeFsEntered) {
+                    nativeFsEntered = false;
+                    chillFsFallback = false;
+                }
                 syncChillUI();
             });
         });

@@ -1,0 +1,2541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#09090b">
+    <title>Cookbook | Daily Frog</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.85em' x='0.05em' font-size='75'>🍳</text></svg>">
+    <style>
+        :root {
+            --bg: #09090b;
+            --card: #18181b;
+            --panel: #111114;
+            --text: #fafafa;
+            --muted: #a1a1aa;
+            --dim: #71717a;
+            --primary: #3b82f6;
+            --accent: #f97316;
+            --accent-soft: rgba(249, 115, 22, 0.14);
+            --accent-border: rgba(249, 115, 22, 0.42);
+            --success: #22c55e;
+            --frog: #facc15;
+            --danger: #ef4444;
+            --border: #27272a;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .container {
+            width: 100%;
+            max-width: 1120px;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            flex: 1;
+        }
+
+        /* Header Bar */
+        .nav-bar {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 12px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border);
+        }
+        .nav-bar > .nav-btn { justify-self: start; }
+        .nav-bar > .page-title { justify-self: center; }
+        .nav-actions {
+            justify-self: end;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .nav-btn {
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 9px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-decoration: none;
+            transition: 0.16s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-family: inherit;
+        }
+        .nav-btn:hover { background: var(--card); border-color: #52525b; }
+        .nav-btn.active {
+            background: var(--accent-soft);
+            border-color: var(--accent-border);
+            color: #fdba74;
+        }
+        .page-title {
+            margin: 0;
+            font-size: 1.55rem;
+            font-weight: 900;
+            letter-spacing: -0.4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .primary-btn {
+            background: var(--accent);
+            border: 1px solid rgba(249, 115, 22, 0.8);
+            color: #09090b;
+            padding: 9px 16px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            cursor: pointer;
+            transition: 0.16s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-family: inherit;
+        }
+        .primary-btn:hover { opacity: 0.92; transform: translateY(-1px); }
+        .blue-btn {
+            background: var(--primary);
+            border: 1px solid rgba(59, 130, 246, 0.8);
+            color: #fff;
+            padding: 9px 16px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: 0.16s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-family: inherit;
+        }
+        .blue-btn:hover { opacity: 0.92; }
+
+        /* Expandable Quick Gram Converter */
+        .quick-conv-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 14px 16px;
+            display: none;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .quick-conv-card.open { display: flex; }
+        .quick-conv-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .quick-conv-title {
+            font-size: 0.82rem;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            color: #fdba74;
+        }
+        .quick-conv-grid {
+            display: grid;
+            grid-template-columns: 110px 120px minmax(0, 1fr) auto;
+            gap: 8px;
+            align-items: end;
+        }
+        .qc-field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+        }
+        .qc-label {
+            font-size: 0.68rem;
+            font-weight: 700;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .field-input, .field-select, .field-textarea {
+            width: 100%;
+            min-width: 0;
+            background: #0d0d10;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            color: var(--text);
+            padding: 9px 11px;
+            font-size: 0.85rem;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.15s;
+        }
+        .field-input:focus, .field-select:focus, .field-textarea:focus {
+            border-color: var(--accent);
+        }
+        .qc-result-box {
+            background: #0d0d10;
+            border: 1px solid var(--accent-border);
+            border-radius: 10px;
+            padding: 8px 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            justify-content: center;
+            min-width: 138px;
+            min-height: 39px;
+        }
+        .qc-grams {
+            font-family: ui-monospace, monospace;
+            font-size: 1.05rem;
+            font-weight: 900;
+            color: #fdba74;
+            line-height: 1.15;
+        }
+        .qc-note {
+            font-size: 0.68rem;
+            color: var(--muted);
+            white-space: nowrap;
+        }
+
+        /* Master-Detail Shell */
+        .cb-shell {
+            display: grid;
+            grid-template-columns: 320px minmax(0, 1fr);
+            gap: 16px;
+            min-height: calc(100vh - 190px);
+            align-items: stretch;
+        }
+
+        /* Sidebar */
+        .cb-sidebar {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            min-width: 0;
+            max-height: calc(100vh - 160px);
+            overflow: hidden;
+        }
+        .cb-search-wrap { position: relative; }
+        .cb-search-wrap input {
+            padding-left: 34px;
+        }
+        .cb-search-icon {
+            position: absolute;
+            left: 11px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 0.85rem;
+            opacity: 0.6;
+            pointer-events: none;
+        }
+        .cb-cat-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .cat-pill {
+            background: #111114;
+            border: 1px solid var(--border);
+            color: var(--muted);
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.14s;
+            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .cat-pill:hover { color: #fff; border-color: #52525b; }
+        .cat-pill.active {
+            background: var(--accent-soft);
+            border-color: var(--accent-border);
+            color: #fdba74;
+        }
+        .cat-pill.add-cat {
+            border-style: dashed;
+            color: var(--dim);
+        }
+        .cat-pill.add-cat:hover { color: #fff; border-color: #71717a; }
+        .cb-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            overflow-y: auto;
+            min-height: 0;
+            flex: 1;
+            padding-right: 2px;
+        }
+        .rec-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 11px;
+            padding: 11px 12px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            transition: 0.15s;
+            min-width: 0;
+        }
+        .rec-card:hover { border-color: #52525b; }
+        .rec-card.active {
+            border-color: var(--accent);
+            background: rgba(249, 115, 22, 0.08);
+        }
+        .rec-card-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .rec-card-title {
+            font-size: 0.9rem;
+            font-weight: 800;
+            color: var(--text);
+            line-height: 1.25;
+            word-break: break-word;
+            min-width: 0;
+        }
+        .rec-card-star {
+            font-size: 0.85rem;
+            color: var(--frog);
+            flex-shrink: 0;
+        }
+        .rec-card-meta {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            font-size: 0.7rem;
+            color: var(--muted);
+        }
+        .rec-cat-tag {
+            background: rgba(255, 255, 255, 0.06);
+            color: #d4d4d8;
+            padding: 2px 7px;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 0.66rem;
+        }
+        .empty-list {
+            color: var(--dim);
+            text-align: center;
+            padding: 28px 14px;
+            font-size: 0.82rem;
+            line-height: 1.5;
+        }
+
+        /* Main Pane */
+        .cb-main {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            min-width: 0;
+        }
+        .mobile-back-btn { display: none; }
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 12px;
+            padding: 60px 20px;
+            color: var(--muted);
+            flex: 1;
+        }
+        .empty-state-icon { font-size: 2.6rem; }
+        .empty-state-title { font-size: 1.15rem; font-weight: 800; color: var(--text); }
+        .empty-state-sub { font-size: 0.84rem; max-width: 360px; line-height: 1.5; }
+
+        /* Cook View Header */
+        .cook-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 14px;
+            flex-wrap: wrap;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border);
+        }
+        .cook-title-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-width: 0;
+            flex: 1 1 240px;
+        }
+        .cook-title {
+            margin: 0;
+            font-size: 1.5rem;
+            font-weight: 900;
+            line-height: 1.2;
+            letter-spacing: -0.3px;
+            word-break: break-word;
+        }
+        .cook-badges {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex-wrap: wrap;
+        }
+        .meta-chip {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #d4d4d8;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            padding: 4px 10px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .meta-chip.cat {
+            background: var(--accent-soft);
+            border-color: var(--accent-border);
+            color: #fdba74;
+        }
+        .cook-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .icon-action-btn {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            color: #d4d4d8;
+            border-radius: 9px;
+            padding: 7px 11px;
+            cursor: pointer;
+            font-size: 0.78rem;
+            font-weight: 700;
+            transition: 0.14s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-family: inherit;
+        }
+        .icon-action-btn:hover { background: #27272a; color: #fff; border-color: #52525b; }
+        .icon-action-btn.fav.active { color: var(--frog); border-color: rgba(250, 204, 21, 0.5); background: rgba(250, 204, 21, 0.1); }
+        .icon-action-btn.danger:hover { color: #fca5a5; border-color: var(--danger); }
+        .icon-action-btn.danger.confirm { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+        .cook-photo {
+            width: 100%;
+            max-height: 260px;
+            object-fit: cover;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            cursor: zoom-in;
+        }
+
+        /* Cook Control Strip: Servings + Unit Switch */
+        .cook-controls-bar {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .servings-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .ctrl-label {
+            font-size: 0.68rem;
+            font-weight: 800;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+        }
+        .stepper {
+            display: inline-flex;
+            align-items: center;
+            background: #09090b;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            overflow: hidden;
+        }
+        .stepper button {
+            background: none;
+            border: none;
+            color: var(--text);
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 800;
+            transition: background 0.12s;
+        }
+        .stepper button:hover { background: #27272a; }
+        .stepper span {
+            min-width: 38px;
+            text-align: center;
+            font-family: ui-monospace, monospace;
+            font-size: 0.85rem;
+            font-weight: 800;
+            padding: 0 4px;
+        }
+        .mult-pills {
+            display: inline-flex;
+            gap: 4px;
+        }
+        .seg-switch {
+            display: inline-flex;
+            background: #09090b;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 3px;
+            gap: 2px;
+        }
+        .seg-btn {
+            background: transparent;
+            border: none;
+            color: var(--muted);
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 6px 12px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: 0.14s;
+            font-family: inherit;
+            white-space: nowrap;
+        }
+        .seg-btn:hover { color: #fff; }
+        .seg-btn.active {
+            background: var(--accent);
+            color: #09090b;
+            font-weight: 800;
+        }
+        .mult-btn {
+            background: #09090b;
+            border: 1px solid var(--border);
+            color: var(--muted);
+            border-radius: 7px;
+            padding: 5px 8px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: ui-monospace, monospace;
+            transition: 0.14s;
+        }
+        .mult-btn:hover { color: #fff; border-color: #52525b; }
+        .mult-btn.active {
+            background: rgba(59, 130, 246, 0.18);
+            border-color: var(--primary);
+            color: #93c5fd;
+        }
+
+        /* Active Kitchen Timer Banner */
+        .kitchen-timer-bar {
+            display: none;
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.45);
+            border-radius: 12px;
+            padding: 10px 14px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .kitchen-timer-bar.active { display: flex; }
+        .kitchen-timer-bar.done {
+            background: rgba(250, 204, 21, 0.16);
+            border-color: var(--frog);
+        }
+        .kt-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .kt-time {
+            font-family: ui-monospace, monospace;
+            font-size: 1.35rem;
+            font-weight: 900;
+            color: #fff;
+            font-variant-numeric: tabular-nums;
+        }
+        .kt-label {
+            font-size: 0.78rem;
+            color: #d4d4d8;
+            font-weight: 700;
+        }
+        .kt-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        /* Cook Sections */
+        .section-block {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .section-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .section-title {
+            margin: 0;
+            font-size: 0.78rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--muted);
+        }
+        .text-link-btn {
+            background: none;
+            border: none;
+            color: var(--primary);
+            font-size: 0.74rem;
+            font-weight: 700;
+            cursor: pointer;
+            padding: 2px 6px;
+            font-family: inherit;
+        }
+        .text-link-btn:hover { text-decoration: underline; }
+
+        .ing-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .ing-row {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 9px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            transition: border-color 0.14s, opacity 0.14s;
+        }
+        .ing-row:hover { border-color: #3f3f46; }
+        .ing-row.checked { opacity: 0.5; }
+        .ing-row.checked .ing-main-text { text-decoration: line-through; }
+        .ing-check-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            flex: 1;
+            min-width: 0;
+        }
+        .ing-checkbox {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--success);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .ing-main-text {
+            font-size: 0.9rem;
+            color: var(--text);
+            line-height: 1.35;
+            word-break: break-word;
+        }
+        .ing-amount-accent {
+            font-family: ui-monospace, monospace;
+            font-weight: 800;
+            color: #fdba74;
+        }
+        .ing-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .ing-alt-hint {
+            font-size: 0.72rem;
+            color: var(--dim);
+            font-family: ui-monospace, monospace;
+            white-space: nowrap;
+        }
+        .ing-override-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--dim);
+            border-radius: 6px;
+            padding: 3px 6px;
+            cursor: pointer;
+            font-size: 0.72rem;
+            transition: 0.14s;
+        }
+        .ing-override-btn:hover { color: #fdba74; border-color: var(--accent-border); background: var(--accent-soft); }
+        .ing-override-btn.has-override { color: var(--success); border-color: rgba(34, 197, 94, 0.35); background: rgba(34, 197, 94, 0.08); }
+
+        .steps-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .step-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 14px;
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            cursor: pointer;
+            transition: 0.14s;
+        }
+        .step-card:hover { border-color: #3f3f46; }
+        .step-card.done { opacity: 0.48; }
+        .step-card.done .step-body { text-decoration: line-through; }
+        .step-num {
+            width: 24px;
+            height: 24px;
+            border-radius: 999px;
+            background: var(--accent-soft);
+            border: 1px solid var(--accent-border);
+            color: #fdba74;
+            font-family: ui-monospace, monospace;
+            font-size: 0.75rem;
+            font-weight: 900;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+        .step-card.done .step-num {
+            background: rgba(34, 197, 94, 0.15);
+            border-color: rgba(34, 197, 94, 0.45);
+            color: var(--success);
+        }
+        .step-body {
+            font-size: 0.9rem;
+            line-height: 1.5;
+            color: #e4e4e7;
+            word-break: break-word;
+            flex: 1;
+            min-width: 0;
+        }
+        .step-timer-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            background: rgba(59, 130, 246, 0.14);
+            border: 1px solid rgba(59, 130, 246, 0.45);
+            color: #93c5fd;
+            border-radius: 6px;
+            padding: 1px 7px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin: 0 2px;
+            font-family: inherit;
+        }
+        .step-timer-chip:hover {
+            background: rgba(59, 130, 246, 0.28);
+            color: #fff;
+        }
+        .chef-notes-box {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--accent);
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: 0.85rem;
+            color: #d4d4d8;
+            line-height: 1.55;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        /* Recipe Editor Form */
+        .form-grid-top {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 170px;
+            gap: 10px;
+        }
+        .form-grid-meta {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .bulk-paste-box {
+            background: #0d0d10;
+            border: 1px dashed #3f3f46;
+            border-radius: 10px;
+            padding: 10px 12px;
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .bulk-paste-box.open { display: flex; }
+        .edit-ing-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .edit-ing-row {
+            display: grid;
+            grid-template-columns: 74px 96px minmax(0, 1fr) 74px 30px;
+            gap: 6px;
+            align-items: center;
+        }
+        .del-row-btn {
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--dim);
+            border-radius: 8px;
+            height: 34px;
+            width: 30px;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+        .del-row-btn:hover { color: var(--danger); border-color: var(--danger); }
+        .photo-upload-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .photo-preview-thumb {
+            width: 68px;
+            height: 48px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            display: none;
+        }
+        .form-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border);
+            flex-wrap: wrap;
+        }
+
+        /* Modals */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.82);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 5000;
+            padding: 18px;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal-box {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px;
+            width: 100%;
+            max-width: 380px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .modal-title {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 800;
+        }
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #18181b;
+            border: 1px solid var(--accent);
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 12px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.22s;
+            z-index: 6000;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+            max-width: calc(100vw - 32px);
+            text-align: center;
+        }
+        .toast.show { opacity: 1; }
+
+        /* Mobile */
+        @media (max-width: 768px) {
+            body { padding: 14px 12px 28px 12px; }
+            .nav-bar {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px 10px;
+                padding-bottom: 12px;
+            }
+            .nav-bar .page-title {
+                grid-column: 1 / -1;
+                order: -1;
+                justify-content: center;
+                font-size: 1.4rem;
+            }
+            .nav-actions {
+                grid-column: 1 / -1;
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+                width: 100%;
+            }
+            .nav-bar .nav-btn,
+            .nav-bar .primary-btn {
+                width: 100%;
+                justify-content: center;
+                padding: 9px 10px;
+                font-size: 0.78rem;
+                white-space: nowrap;
+            }
+            .quick-conv-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .quick-conv-grid .qc-field.ing-col {
+                grid-column: 1 / -1;
+            }
+            .qc-result-box {
+                grid-column: 1 / -1;
+                align-items: flex-start;
+                width: 100%;
+            }
+            .cb-shell {
+                grid-template-columns: minmax(0, 1fr);
+                min-height: auto;
+                width: 100%;
+            }
+            .cb-sidebar {
+                max-height: none;
+                min-height: calc(100dvh - 210px);
+                width: 100%;
+                min-width: 0;
+            }
+            .cb-main {
+                display: none;
+                width: 100%;
+                min-width: 0;
+                padding: 14px;
+            }
+            .cb-shell.mobile-viewing .cb-sidebar { display: none; }
+            .cb-shell.mobile-viewing .cb-main { display: flex; }
+            .mobile-back-btn { display: inline-flex; align-self: flex-start; }
+            .form-grid-top { grid-template-columns: minmax(0, 1fr); }
+            .form-grid-meta { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .edit-ing-row {
+                grid-template-columns: 62px 76px minmax(0, 1fr) 30px;
+            }
+            .edit-ing-row .ing-g-ovr { display: none; }
+            .cook-title { font-size: 1.28rem; }
+            .cook-controls-bar { padding: 10px; }
+        }
+    </style>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
+        import { getFirestore, doc, setDoc, getDoc, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDeIWa3ioRcFTa6yQAEfFmBXWgrB6h1Ohs",
+            authDomain: "daily-frog-8505e.firebaseapp.com",
+            projectId: "daily-frog-8505e",
+            storageBucket: "daily-frog-8505e.firebasestorage.app",
+            messagingSenderId: "296231619691",
+            appId: "1:296231619691:web:b5611d537be4d6a103b52e"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        window.fbDb = getFirestore(app);
+        window.fbDoc = doc;
+        window.fbSetDoc = setDoc;
+        window.fbGetDoc = getDoc;
+        window.fbOnSnapshot = onSnapshot;
+        window.fbDeleteDoc = deleteDoc;
+        window.fbAuth = getAuth(app);
+        window.fbGoogleProvider = new GoogleAuthProvider();
+        window.fbSignInWithPopup = signInWithPopup;
+        window.fbSignInWithRedirect = signInWithRedirect;
+        window.fbGetRedirectResult = getRedirectResult;
+        window.fbSignOut = signOut;
+        window.fbOnAuthStateChanged = onAuthStateChanged;
+
+        window.dispatchEvent(new Event('firebase-ready'));
+    </script>
+    <script src="sync-merge.js?v=20261218"></script>
+    <script src="live-sync.js?v=20261218"></script>
+    <script src="top-nav.js?v=20261218"></script>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<!-- Inline Add Category Modal -->
+<div id="addCatModal" class="modal-overlay" onclick="if(event.target===this) closeModal('addCatModal')">
+    <div class="modal-box">
+        <h3 class="modal-title">+ New Cookbook Category</h3>
+        <input type="text" id="newCatNameInput" class="field-input" maxlength="28" placeholder="e.g. Baking, Grilling, Meal Prep..." onkeydown="if(event.key==='Enter') confirmAddCategory()">
+        <div class="modal-actions">
+            <button type="button" class="nav-btn" onclick="closeModal('addCatModal')">Cancel</button>
+            <button type="button" class="primary-btn" onclick="confirmAddCategory()">Add</button>
+        </div>
+    </div>
+</div>
+
+<!-- Inline Custom Grams Override Modal -->
+<div id="gramsOverrideModal" class="modal-overlay" onclick="if(event.target===this) closeModal('gramsOverrideModal')">
+    <div class="modal-box">
+        <h3 class="modal-title">⚖️ Custom Gram Weight (1× batch)</h3>
+        <div id="gramsOverrideDesc" style="font-size:0.8rem; color:var(--muted); line-height:1.4;"></div>
+        <input type="number" id="gramsOverrideInput" class="field-input" min="0" step="0.5" placeholder="Enter exact grams (leave blank to auto-convert)" onkeydown="if(event.key==='Enter') saveGramsOverride()">
+        <div class="modal-actions">
+            <button type="button" class="nav-btn" onclick="clearGramsOverride()">Auto</button>
+            <button type="button" class="nav-btn" onclick="closeModal('gramsOverrideModal')">Cancel</button>
+            <button type="button" class="primary-btn" onclick="saveGramsOverride()">Save</button>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="nav-bar">
+        <a href="index.html" class="nav-btn">← Dashboard</a>
+        <h1 class="page-title">🍳 Cookbook</h1>
+        <div class="nav-actions">
+            <button type="button" id="toggleQuickConvBtn" class="nav-btn" onclick="toggleQuickConverter()">⚖️ Quick Converter</button>
+            <button type="button" class="primary-btn" onclick="openNewRecipeEditor()">+ New Recipe</button>
+        </div>
+    </div>
+
+    <!-- Expandable Quick Gram Converter -->
+    <div id="quickConverterBar" class="quick-conv-card">
+        <div class="quick-conv-head">
+            <span class="quick-conv-title">⚖️ Density-Aware Gram Converter</span>
+            <button type="button" class="text-link-btn" onclick="toggleQuickConverter()">Hide</button>
+        </div>
+        <div class="quick-conv-grid">
+            <label class="qc-field">
+                <span class="qc-label">Amount</span>
+                <input type="text" id="qcAmount" class="field-input" value="1 1/2" placeholder="e.g. 1 1/2" oninput="updateQuickConverter()">
+            </label>
+            <label class="qc-field">
+                <span class="qc-label">Unit</span>
+                <select id="qcUnit" class="field-select" onchange="updateQuickConverter()">
+                    <option value="cup" selected>cup</option>
+                    <option value="tbsp">tbsp</option>
+                    <option value="tsp">tsp</option>
+                    <option value="oz">oz</option>
+                    <option value="lb">lb</option>
+                    <option value="fl oz">fl oz</option>
+                    <option value="ml">ml</option>
+                    <option value="l">L</option>
+                    <option value="stick">stick</option>
+                    <option value="kg">kg</option>
+                    <option value="g">g</option>
+                </select>
+            </label>
+            <label class="qc-field ing-col">
+                <span class="qc-label">Ingredient</span>
+                <input type="text" id="qcIngredient" class="field-input" list="qcIngSuggestions" value="all-purpose flour" placeholder="e.g. butter, sugar, olive oil..." oninput="updateQuickConverter()">
+            </label>
+            <div class="qc-result-box">
+                <div class="qc-grams" id="qcGramsOut">~180 g</div>
+                <div class="qc-note" id="qcNoteOut">120 g/cup density</div>
+            </div>
+        </div>
+        <datalist id="qcIngSuggestions"></datalist>
+    </div>
+
+    <div id="cookbookShell" class="cb-shell">
+        <!-- Left Sidebar -->
+        <aside class="cb-sidebar">
+            <div class="cb-search-wrap">
+                <span class="cb-search-icon">🔍</span>
+                <input type="text" id="cbSearchInput" class="field-input" placeholder="Search recipes or ingredients..." oninput="renderRecipeList()">
+            </div>
+            <div class="cb-cat-pills" id="cbCatPills"></div>
+            <div class="cb-list" id="cbRecipeList"></div>
+        </aside>
+
+        <!-- Right Main Pane -->
+        <main class="cb-main" id="cbMainPane">
+            <div class="empty-state" id="cbEmptyState">
+                <div class="empty-state-icon">🍳</div>
+                <div class="empty-state-title">Your Cookbook is ready</div>
+                <div class="empty-state-sub">Add recipes with 1-click <strong>Original ⇄ Grams (g)</strong> conversion, serving scaling, bulk ingredient paste, and tap-to-start step timers.</div>
+                <button type="button" class="primary-btn" onclick="openNewRecipeEditor()">+ Create First Recipe</button>
+            </div>
+
+            <!-- Cook View -->
+            <div id="cbCookView" style="display:none; flex-direction:column; gap:16px;">
+                <button type="button" class="nav-btn mobile-back-btn" onclick="backToMobileList()">← All Recipes</button>
+
+                <div class="cook-header">
+                    <div class="cook-title-wrap">
+                        <h2 class="cook-title" id="cookTitle">Recipe Title</h2>
+                        <div class="cook-badges" id="cookBadges"></div>
+                    </div>
+                    <div class="cook-actions">
+                        <button type="button" id="cookFavBtn" class="icon-action-btn fav" onclick="toggleFavoriteActive()" title="Toggle Favorite">☆ Favorite</button>
+                        <button type="button" class="icon-action-btn" onclick="openEditActiveRecipe()">✏️ Edit</button>
+                        <button type="button" id="cookDeleteBtn" class="icon-action-btn danger" onclick="handleDeleteActiveRecipe()">🗑️ Delete</button>
+                    </div>
+                </div>
+
+                <img id="cookPhoto" class="cook-photo" style="display:none;" alt="Recipe photo" onclick="this.style.maxHeight = this.style.maxHeight === 'none' ? '260px' : 'none'">
+
+                <div class="cook-controls-bar">
+                    <div class="servings-group">
+                        <span class="ctrl-label">Servings</span>
+                        <div class="stepper">
+                            <button type="button" onclick="adjustServings(-1)" aria-label="Decrease servings">−</button>
+                            <span id="cookServingsVal">2</span>
+                            <button type="button" onclick="adjustServings(1)" aria-label="Increase servings">+</button>
+                        </div>
+                        <div class="mult-pills" id="cookMultPills">
+                            <button type="button" class="mult-btn" data-mult="0.5" onclick="applyServingsMult(0.5)">0.5×</button>
+                            <button type="button" class="mult-btn active" data-mult="1" onclick="applyServingsMult(1)">1×</button>
+                            <button type="button" class="mult-btn" data-mult="2" onclick="applyServingsMult(2)">2×</button>
+                        </div>
+                    </div>
+                    <div class="seg-switch" id="unitModeSwitch" role="group" aria-label="Measurement Display Mode">
+                        <button type="button" class="seg-btn active" data-unit-mode="original" onclick="setUnitMode('original')">Original</button>
+                        <button type="button" class="seg-btn" data-unit-mode="grams" onclick="setUnitMode('grams')">Grams (g)</button>
+                        <button type="button" class="seg-btn" data-unit-mode="both" onclick="setUnitMode('both')">Both</button>
+                    </div>
+                </div>
+
+                <!-- Inline Kitchen Timer Banner -->
+                <div id="kitchenTimerBar" class="kitchen-timer-bar">
+                    <div class="kt-left">
+                        <span class="kt-time" id="ktTimeDisplay">00:00</span>
+                        <span class="kt-label" id="ktLabelDisplay">Step Timer</span>
+                    </div>
+                    <div class="kt-actions">
+                        <button type="button" class="icon-action-btn" id="ktPlayPauseBtn" onclick="toggleKitchenTimer()">Pause</button>
+                        <button type="button" class="icon-action-btn" onclick="addKitchenTimerSeconds(60)">+1m</button>
+                        <button type="button" class="icon-action-btn danger" onclick="dismissKitchenTimer()">Stop</button>
+                    </div>
+                </div>
+
+                <div class="section-block">
+                    <div class="section-head">
+                        <h3 class="section-title">Ingredients</h3>
+                        <button type="button" id="resetChecksBtn" class="text-link-btn" style="display:none;" onclick="resetIngredientChecks()">Reset checks</button>
+                    </div>
+                    <div class="ing-list" id="cookIngredientsList"></div>
+                </div>
+
+                <div class="section-block">
+                    <div class="section-head">
+                        <h3 class="section-title">Method</h3>
+                        <span style="font-size:0.7rem; color:var(--dim);">Tap a step to cross off · Tap blue times to start a timer</span>
+                    </div>
+                    <div class="steps-list" id="cookStepsList"></div>
+                </div>
+
+                <div class="section-block" id="cookNotesSection" style="display:none;">
+                    <h3 class="section-title">Chef Notes</h3>
+                    <div class="chef-notes-box" id="cookNotesBox"></div>
+                </div>
+            </div>
+
+            <!-- Add / Edit Recipe View -->
+            <div id="cbEditView" style="display:none; flex-direction:column; gap:14px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; border-bottom:1px solid var(--border); padding-bottom:12px;">
+                    <h2 style="margin:0; font-size:1.25rem; font-weight:900;" id="editViewTitle">New Recipe</h2>
+                    <button type="button" class="nav-btn" onclick="cancelRecipeEdit()">Cancel</button>
+                </div>
+
+                <div class="form-grid-top">
+                    <label class="qc-field">
+                        <span class="qc-label">Recipe Title</span>
+                        <input type="text" id="edTitle" class="field-input" maxlength="80" placeholder="e.g. Cast Iron Skillet Chicken">
+                    </label>
+                    <label class="qc-field">
+                        <span class="qc-label">Category</span>
+                        <select id="edCategory" class="field-select" onchange="if(this.value==='__new__'){this.value=getCategories()[0]||'Mains'; openAddCatModal('edCategory');}"></select>
+                    </label>
+                </div>
+
+                <div class="form-grid-meta">
+                    <label class="qc-field">
+                        <span class="qc-label">Prep (min)</span>
+                        <input type="number" id="edPrepMin" class="field-input" min="0" placeholder="10">
+                    </label>
+                    <label class="qc-field">
+                        <span class="qc-label">Cook (min)</span>
+                        <input type="number" id="edCookMin" class="field-input" min="0" placeholder="20">
+                    </label>
+                    <label class="qc-field">
+                        <span class="qc-label">Servings</span>
+                        <input type="number" id="edServings" class="field-input" min="1" step="0.5" value="2">
+                    </label>
+                </div>
+
+                <div class="section-block">
+                    <div class="section-head">
+                        <h3 class="section-title">Ingredients</h3>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <button type="button" class="text-link-btn" onclick="toggleBulkPasteBox()">📋 Bulk Paste</button>
+                            <button type="button" class="text-link-btn" onclick="addEditorIngRow()">+ Add Row</button>
+                        </div>
+                    </div>
+
+                    <div id="bulkPasteBox" class="bulk-paste-box">
+                        <span style="font-size:0.74rem; color:var(--muted);">Paste one ingredient per line (e.g. <code>1 1/2 cups all-purpose flour</code>, <code>1 stick butter</code>, <code>8 oz chicken</code>).</span>
+                        <textarea id="bulkPasteTextarea" class="field-textarea" rows="4" placeholder="1 1/2 cups all-purpose flour&#10;1 stick butter&#10;2 tbsp honey&#10;8 oz blueberries"></textarea>
+                        <div style="display:flex; justify-content:flex-end; gap:8px;">
+                            <button type="button" class="nav-btn" style="padding:6px 12px; font-size:0.74rem;" onclick="toggleBulkPasteBox()">Close</button>
+                            <button type="button" class="blue-btn" style="padding:6px 12px; font-size:0.74rem;" onclick="parseBulkIngredients()">Parse Lines</button>
+                        </div>
+                    </div>
+
+                    <div class="edit-ing-list" id="edIngredientsList"></div>
+                </div>
+
+                <label class="qc-field">
+                    <span class="qc-label">Steps (one step per line)</span>
+                    <textarea id="edSteps" class="field-textarea" rows="6" placeholder="Preheat oven to 400°F.&#10;Whisk dry ingredients together.&#10;Bake for 15 min until golden brown."></textarea>
+                </label>
+
+                <label class="qc-field">
+                    <span class="qc-label">Chef Notes (Optional)</span>
+                    <textarea id="edNotes" class="field-textarea" rows="2" placeholder="Variations, substitutions, pan size..."></textarea>
+                </label>
+
+                <div class="photo-upload-row">
+                    <label class="nav-btn" style="cursor:pointer;">
+                        📷 Add Photo (Optional)
+                        <input type="file" id="edPhotoInput" accept="image/*" style="display:none;" onchange="handleRecipePhotoUpload(this)">
+                    </label>
+                    <img id="edPhotoPreview" class="photo-preview-thumb" alt="Recipe preview">
+                    <button type="button" id="edPhotoClearBtn" class="nav-btn" style="display:none; padding:6px 10px; font-size:0.74rem;" onclick="clearRecipePhoto()">Remove Photo</button>
+                </div>
+
+                <div class="form-footer">
+                    <button type="button" class="nav-btn" onclick="cancelRecipeEdit()">Cancel</button>
+                    <button type="button" class="primary-btn" onclick="saveRecipeFromEditor()">Save Recipe</button>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script>
+    const STATE_KEY = 'discipline_v12';
+    const DEFAULT_CATEGORIES = ['Mains', 'Breakfast', 'Baking', 'Sides & Sauces', 'Snacks'];
+    const UNIT_MODE_KEY = 'frog_cookbook_unit_mode';
+
+    const UNIT_OPTIONS = [
+        { val: '', label: 'unit' },
+        { val: 'cup', label: 'cup' },
+        { val: 'tbsp', label: 'tbsp' },
+        { val: 'tsp', label: 'tsp' },
+        { val: 'oz', label: 'oz' },
+        { val: 'lb', label: 'lb' },
+        { val: 'g', label: 'g' },
+        { val: 'kg', label: 'kg' },
+        { val: 'fl oz', label: 'fl oz' },
+        { val: 'ml', label: 'ml' },
+        { val: 'l', label: 'L' },
+        { val: 'stick', label: 'stick' },
+        { val: 'pinch', label: 'pinch' },
+        { val: 'clove', label: 'clove' },
+        { val: 'can', label: 'can' },
+        { val: 'slice', label: 'slice' },
+        { val: 'whole', label: 'whole' }
+    ];
+
+    // Mass units convert to grams directly (exact: true)
+    const MASS_TO_GRAMS = {
+        g: 1, gram: 1, grams: 1,
+        kg: 1000, kilogram: 1000, kilograms: 1000,
+        mg: 0.001,
+        oz: 28.3495, ounce: 28.3495, ounces: 28.3495,
+        lb: 453.592, lbs: 453.592, pound: 453.592, pounds: 453.592
+    };
+
+    // Volume units convert to US cups, then multiply by ingredient density (g/cup)
+    const VOLUME_TO_CUPS = {
+        cup: 1, cups: 1, c: 1,
+        tbsp: 1 / 16, tbs: 1 / 16, tablespoon: 1 / 16, tablespoons: 1 / 16,
+        tsp: 1 / 48, teaspoon: 1 / 48, teaspoons: 1 / 48,
+        'fl oz': 1 / 8, floz: 1 / 8,
+        ml: 1 / 236.588, milliliter: 1 / 236.588, milliliters: 1 / 236.588,
+        l: 1000 / 236.588, liter: 1000 / 236.588, liters: 1000 / 236.588,
+        pt: 2, pint: 2, pints: 2,
+        qt: 4, quart: 4, quarts: 4,
+        pinch: 1 / 768,
+        stick: 0.5, sticks: 0.5
+    };
+
+    // Grams per US cup (sorted longest/most-specific match first at lookup time)
+    const DENSITY_TABLE = [
+        // Flours & starches
+        { key: 'all-purpose flour', gPerCup: 120 },
+        { key: 'ap flour', gPerCup: 120 },
+        { key: 'bread flour', gPerCup: 127 },
+        { key: 'whole wheat flour', gPerCup: 128 },
+        { key: 'whole wheat', gPerCup: 128 },
+        { key: 'almond flour', gPerCup: 96 },
+        { key: 'coconut flour', gPerCup: 112 },
+        { key: 'oat flour', gPerCup: 92 },
+        { key: 'cake flour', gPerCup: 114 },
+        { key: 'cornstarch', gPerCup: 128 },
+        { key: 'corn starch', gPerCup: 128 },
+        { key: 'cornmeal', gPerCup: 150 },
+        { key: 'flour', gPerCup: 120 },
+        // Sugars & sweeteners
+        { key: 'powdered sugar', gPerCup: 120 },
+        { key: 'confectioners sugar', gPerCup: 120 },
+        { key: 'icing sugar', gPerCup: 120 },
+        { key: 'brown sugar', gPerCup: 213 },
+        { key: 'coconut sugar', gPerCup: 192 },
+        { key: 'maple syrup', gPerCup: 315 },
+        { key: 'corn syrup', gPerCup: 312 },
+        { key: 'honey', gPerCup: 340 },
+        { key: 'molasses', gPerCup: 328 },
+        { key: 'sugar', gPerCup: 200 },
+        // Fats & dairy
+        { key: 'unsalted butter', gPerCup: 227 },
+        { key: 'salted butter', gPerCup: 227 },
+        { key: 'butter', gPerCup: 227 },
+        { key: 'ghee', gPerCup: 205 },
+        { key: 'olive oil', gPerCup: 216 },
+        { key: 'vegetable oil', gPerCup: 218 },
+        { key: 'avocado oil', gPerCup: 216 },
+        { key: 'canola oil', gPerCup: 218 },
+        { key: 'coconut oil', gPerCup: 218 },
+        { key: 'sesame oil', gPerCup: 218 },
+        { key: 'oil', gPerCup: 218 },
+        { key: 'heavy cream', gPerCup: 238 },
+        { key: 'whipping cream', gPerCup: 238 },
+        { key: 'sour cream', gPerCup: 242 },
+        { key: 'greek yogurt', gPerCup: 245 },
+        { key: 'yogurt', gPerCup: 245 },
+        { key: 'cream cheese', gPerCup: 232 },
+        { key: 'buttermilk', gPerCup: 245 },
+        { key: 'whole milk', gPerCup: 244 },
+        { key: 'oat milk', gPerCup: 240 },
+        { key: 'almond milk', gPerCup: 240 },
+        { key: 'coconut milk', gPerCup: 240 },
+        { key: 'milk', gPerCup: 244 },
+        { key: 'parmesan', gPerCup: 100 },
+        { key: 'cheddar', gPerCup: 113 },
+        { key: 'mozzarella', gPerCup: 113 },
+        { key: 'shredded cheese', gPerCup: 113 },
+        { key: 'feta', gPerCup: 150 },
+        { key: 'ricotta', gPerCup: 246 },
+        { key: 'cottage cheese', gPerCup: 226 },
+        { key: 'cheese', gPerCup: 113 },
+        { key: 'mayonnaise', gPerCup: 225 },
+        { key: 'mayo', gPerCup: 225 },
+        // Grains, baking & pantry
+        { key: 'rolled oats', gPerCup: 90 },
+        { key: 'steel cut oats', gPerCup: 160 },
+        { key: 'oats', gPerCup: 90 },
+        { key: 'cooked rice', gPerCup: 158 },
+        { key: 'jasmine rice', gPerCup: 185 },
+        { key: 'white rice', gPerCup: 185 },
+        { key: 'brown rice', gPerCup: 190 },
+        { key: 'rice', gPerCup: 185 },
+        { key: 'quinoa', gPerCup: 170 },
+        { key: 'panko', gPerCup: 60 },
+        { key: 'breadcrumbs', gPerCup: 108 },
+        { key: 'cocoa powder', gPerCup: 85 },
+        { key: 'cocoa', gPerCup: 85 },
+        { key: 'chocolate chips', gPerCup: 170 },
+        { key: 'peanut butter', gPerCup: 258 },
+        { key: 'almond butter', gPerCup: 256 },
+        { key: 'tahini', gPerCup: 240 },
+        { key: 'walnuts', gPerCup: 120 },
+        { key: 'almonds', gPerCup: 140 },
+        { key: 'pecans', gPerCup: 110 },
+        { key: 'cashews', gPerCup: 130 },
+        { key: 'peanuts', gPerCup: 146 },
+        { key: 'raisins', gPerCup: 150 },
+        { key: 'dried cranberries', gPerCup: 120 },
+        { key: 'black beans', gPerCup: 172 },
+        { key: 'chickpeas', gPerCup: 164 },
+        { key: 'lentils', gPerCup: 192 },
+        { key: 'pasta', gPerCup: 100 },
+        { key: 'blueberries', gPerCup: 148 },
+        { key: 'strawberries', gPerCup: 152 },
+        { key: 'raspberries', gPerCup: 123 },
+        { key: 'spinach', gPerCup: 30 },
+        // Spices, leaveners & salt
+        { key: 'kosher salt', gPerCup: 230 },
+        { key: 'sea salt', gPerCup: 220 },
+        { key: 'flaky salt', gPerCup: 180 },
+        { key: 'salt', gPerCup: 288 },
+        { key: 'baking powder', gPerCup: 220 },
+        { key: 'baking soda', gPerCup: 230 },
+        { key: 'instant yeast', gPerCup: 150 },
+        { key: 'active dry yeast', gPerCup: 150 },
+        { key: 'yeast', gPerCup: 150 },
+        { key: 'vanilla extract', gPerCup: 208 },
+        { key: 'vanilla', gPerCup: 208 },
+        { key: 'cinnamon', gPerCup: 125 },
+        { key: 'paprika', gPerCup: 109 },
+        { key: 'cumin', gPerCup: 96 },
+        { key: 'garlic powder', gPerCup: 155 },
+        { key: 'onion powder', gPerCup: 110 },
+        { key: 'black pepper', gPerCup: 110 },
+        { key: 'pepper', gPerCup: 110 },
+        // Liquids & sauces
+        { key: 'soy sauce', gPerCup: 255 },
+        { key: 'tamari', gPerCup: 255 },
+        { key: 'fish sauce', gPerCup: 280 },
+        { key: 'worcestershire', gPerCup: 272 },
+        { key: 'balsamic vinegar', gPerCup: 255 },
+        { key: 'vinegar', gPerCup: 240 },
+        { key: 'tomato paste', gPerCup: 262 },
+        { key: 'tomato sauce', gPerCup: 245 },
+        { key: 'marinara', gPerCup: 245 },
+        { key: 'salsa', gPerCup: 250 },
+        { key: 'broth', gPerCup: 240 },
+        { key: 'stock', gPerCup: 240 },
+        { key: 'lemon juice', gPerCup: 244 },
+        { key: 'lime juice', gPerCup: 244 },
+        { key: 'water', gPerCup: 237 },
+        { key: 'coffee', gPerCup: 237 },
+        { key: 'wine', gPerCup: 236 },
+        { key: 'beer', gPerCup: 236 }
+    ].sort((a, b) => b.key.length - a.key.length);
+
+    const UNICODE_FRACS = {
+        '½': '1/2', '⅓': '1/3', '⅔': '2/3', '¼': '1/4', '¾': '3/4',
+        '⅕': '1/5', '⅖': '2/5', '⅗': '3/5', '⅘': '4/5', '⅙': '1/6',
+        '⅚': '5/6', '⅛': '1/8', '⅜': '3/8', '⅝': '5/8', '⅞': '7/8'
+    };
+
+    const UNIT_ALIASES = {
+        c: 'cup', 'c.': 'cup', cup: 'cup', cups: 'cup',
+        tbsp: 'tbsp', 'tbsp.': 'tbsp', tbs: 'tbsp', 'tbs.': 'tbsp',
+        tablespoon: 'tbsp', tablespoons: 'tbsp',
+        tsp: 'tsp', 'tsp.': 'tsp', teaspoon: 'tsp', teaspoons: 'tsp',
+        oz: 'oz', 'oz.': 'oz', ounce: 'oz', ounces: 'oz',
+        lb: 'lb', 'lb.': 'lb', lbs: 'lb', 'lbs.': 'lb', pound: 'lb', pounds: 'lb',
+        g: 'g', 'g.': 'g', gram: 'g', grams: 'g',
+        kg: 'kg', 'kg.': 'kg', kilogram: 'kg', kilograms: 'kg',
+        mg: 'mg',
+        ml: 'ml', 'ml.': 'ml', milliliter: 'ml', milliliters: 'ml',
+        l: 'l', 'l.': 'l', liter: 'l', liters: 'l',
+        pt: 'pt', pint: 'pt', pints: 'pt',
+        qt: 'qt', quart: 'qt', quarts: 'qt',
+        stick: 'stick', sticks: 'stick',
+        pinch: 'pinch', pinches: 'pinch',
+        clove: 'clove', cloves: 'clove',
+        can: 'can', cans: 'can',
+        slice: 'slice', slices: 'slice',
+        whole: 'whole'
+    };
+
+    let recipes = [];
+    let customCategories = [];
+    let activeCategory = 'all';
+    let activeRecipeId = null;
+    let currentServings = 2;
+    let unitMode = (function () {
+        try {
+            const v = localStorage.getItem(UNIT_MODE_KEY);
+            return (v === 'original' || v === 'grams' || v === 'both') ? v : 'original';
+        } catch (e) { return 'original'; }
+    })();
+    let checkedIngredients = new Set();
+    let doneSteps = new Set();
+    let editingRecipeId = null;
+    let pendingPhotoDataUrl = '';
+    let addCatTargetSelectId = '';
+    let overrideIngIndex = -1;
+    let deleteConfirmTimer = null;
+
+    // Kitchen step timer state
+    let ktTotalSec = 0;
+    let ktRemainingSec = 0;
+    let ktRunning = false;
+    let ktLabel = '';
+    let ktInterval = null;
+    let audioCtx = null;
+
+    function escapeHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    let toastTimer = null;
+    function showToast(msg, ms = 2500) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+    }
+
+    function openModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('open');
+    }
+    function closeModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('open');
+    }
+
+    function playTimerChime() {
+        try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+            [523.25, 659.25, 783.99].forEach((freq, idx) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+                gain.gain.setValueAtTime(0, now + idx * 0.14);
+                gain.gain.linearRampToValueAtTime(0.11, now + idx * 0.14 + 0.03);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.9);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now + idx * 0.14);
+                osc.stop(now + idx * 0.14 + 0.95);
+            });
+        } catch (e) {}
+    }
+
+    // --- Parsing & Density-Aware Gram Conversion ---
+    function normalizeUnicodeFracs(raw) {
+        let s = String(raw || '').trim();
+        Object.keys(UNICODE_FRACS).forEach(sym => {
+            s = s.replace(new RegExp(sym, 'g'), ' ' + UNICODE_FRACS[sym] + ' ');
+        });
+        return s.replace(/\s+/g, ' ').trim();
+    }
+
+    function parseFractionAmount(raw) {
+        const s = normalizeUnicodeFracs(raw);
+        if (!s) return null;
+        // Handle range like "1-2" or "1 to 2" -> take midpoint for scaling/grams
+        const rangeMatch = s.match(/^(\d+(?:\.\d+)?)\s*(?:-|–|to)\s*(\d+(?:\.\d+)?)$/i);
+        if (rangeMatch) {
+            return (parseFloat(rangeMatch[1]) + parseFloat(rangeMatch[2])) / 2;
+        }
+        // Mixed number: "1 1/2"
+        const mixedMatch = s.match(/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/);
+        if (mixedMatch) {
+            const den = parseFloat(mixedMatch[3]);
+            return den > 0 ? parseFloat(mixedMatch[1]) + parseFloat(mixedMatch[2]) / den : null;
+        }
+        // Simple fraction: "3/4"
+        const fracMatch = s.match(/^(\d+)\s*\/\s*(\d+)$/);
+        if (fracMatch) {
+            const den = parseFloat(fracMatch[2]);
+            return den > 0 ? parseFloat(fracMatch[1]) / den : null;
+        }
+        const num = parseFloat(s);
+        return Number.isFinite(num) && num >= 0 ? num : null;
+    }
+
+    function formatAmountNice(num) {
+        if (num === null || !Number.isFinite(num)) return '';
+        if (num === 0) return '0';
+        const whole = Math.floor(num + 1e-6);
+        const rem = num - whole;
+        const fracs = [
+            { v: 0, s: '' },
+            { v: 1 / 8, s: '1/8' },
+            { v: 1 / 4, s: '1/4' },
+            { v: 1 / 3, s: '1/3' },
+            { v: 3 / 8, s: '3/8' },
+            { v: 1 / 2, s: '1/2' },
+            { v: 5 / 8, s: '5/8' },
+            { v: 2 / 3, s: '2/3' },
+            { v: 3 / 4, s: '3/4' },
+            { v: 7 / 8, s: '7/8' },
+            { v: 1, s: '1' }
+        ];
+        let best = fracs[0];
+        let bestDiff = 99;
+        for (const f of fracs) {
+            const d = Math.abs(rem - f.v);
+            if (d < bestDiff) { bestDiff = d; best = f; }
+        }
+        if (bestDiff <= 0.04) {
+            if (best.v === 1) return String(whole + 1);
+            if (best.v === 0) return String(whole);
+            return whole > 0 ? `${whole} ${best.s}` : best.s;
+        }
+        return num >= 10 ? String(Math.round(num * 10) / 10) : num.toFixed(2).replace(/\.?0+$/, '');
+    }
+
+    function formatGrams(g) {
+        if (g === null || !Number.isFinite(g)) return '';
+        if (g >= 10) return `${Math.round(g)} g`;
+        if (g >= 1) return `${(Math.round(g * 10) / 10).toString()} g`;
+        return `${(Math.round(g * 100) / 100).toString()} g`;
+    }
+
+    function lookupDensity(ingredientName) {
+        const clean = String(ingredientName || '').toLowerCase();
+        for (const entry of DENSITY_TABLE) {
+            if (clean.includes(entry.key)) {
+                return { gPerCup: entry.gPerCup, matched: entry.key, fallback: false };
+            }
+        }
+        return { gPerCup: 240, matched: 'standard liquid', fallback: true };
+    }
+
+    function normalizeUnit(unit) {
+        const raw = String(unit || '').trim().toLowerCase();
+        if (raw === 'fl oz' || raw === 'fl. oz' || raw === 'fl. oz.' || raw === 'fluid oz' || raw === 'fluid ounce' || raw === 'fluid ounces') return 'fl oz';
+        if (raw === 'T') return 'tbsp';
+        return UNIT_ALIASES[raw] || raw;
+    }
+
+    function convertToGrams(qtyRaw, unitRaw, itemName, gramsOverride = null) {
+        if (gramsOverride !== null && gramsOverride !== undefined && Number.isFinite(Number(gramsOverride)) && Number(gramsOverride) > 0) {
+            return { grams: Number(gramsOverride), exact: true, note: 'Custom weight', isOverride: true };
+        }
+        const amount = parseFractionAmount(qtyRaw);
+        if (amount === null) return null;
+        const unit = normalizeUnit(unitRaw);
+        if (!unit) return null;
+
+        if (Object.prototype.hasOwnProperty.call(MASS_TO_GRAMS, unit)) {
+            const g = amount * MASS_TO_GRAMS[unit];
+            return { grams: g, exact: true, note: unit === 'g' ? 'Exact' : `Exact (${unit} → g)`, isOverride: false };
+        }
+        if (Object.prototype.hasOwnProperty.call(VOLUME_TO_CUPS, unit)) {
+            const cups = amount * VOLUME_TO_CUPS[unit];
+            const dens = lookupDensity(itemName);
+            const g = cups * dens.gPerCup;
+            const note = dens.fallback
+                ? `~${dens.gPerCup} g/cup est.`
+                : `${dens.gPerCup} g/cup (${dens.matched})`;
+            return { grams: g, exact: false, note, isOverride: false };
+        }
+        return null;
+    }
+
+    function parseIngredientLine(line) {
+        let s = normalizeUnicodeFracs(line).replace(/^[-•*]\s*/, '').trim();
+        if (!s) return null;
+        // Match leading amount (mixed, fraction, range, or decimal)
+        let qty = '';
+        let rest = s;
+        const amtMatch = s.match(/^(\d+\s+\d+\s*\/\s*\d+|\d+\s*\/\s*\d+|\d+(?:\.\d+)?\s*(?:-|–|to)\s*\d+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(.*)$/i);
+        if (amtMatch) {
+            qty = amtMatch[1].trim();
+            rest = amtMatch[2].trim();
+        }
+        let unit = '';
+        let item = rest;
+        const flOzMatch = rest.match(/^(fl\.?\s*oz\.?|fluid\s+ounces?)\s+(.+)$/i);
+        if (flOzMatch) {
+            unit = 'fl oz';
+            item = flOzMatch[2].trim();
+        } else {
+            const uMatch = rest.match(/^([A-Za-z]+\.?)\s+(?:of\s+)?(.+)$/);
+            if (uMatch) {
+                const candidate = normalizeUnit(uMatch[1]);
+                if (UNIT_ALIASES[uMatch[1].toLowerCase()] || MASS_TO_GRAMS[candidate] || VOLUME_TO_CUPS[candidate]) {
+                    unit = candidate;
+                    item = uMatch[2].trim();
+                } else if (uMatch[1] === 'T') {
+                    unit = 'tbsp';
+                    item = uMatch[2].trim();
+                }
+            }
+        }
+        return { qty, unit, item: item || rest, gramsOverride: null };
+    }
+
+    // --- Quick Converter ---
+    function toggleQuickConverter() {
+        const bar = document.getElementById('quickConverterBar');
+        const btn = document.getElementById('toggleQuickConvBtn');
+        const isOpen = bar.classList.toggle('open');
+        btn.classList.toggle('active', isOpen);
+        if (isOpen) updateQuickConverter();
+    }
+
+    function updateQuickConverter() {
+        const amt = document.getElementById('qcAmount').value;
+        const unit = document.getElementById('qcUnit').value;
+        const ing = document.getElementById('qcIngredient').value;
+        const outEl = document.getElementById('qcGramsOut');
+        const noteEl = document.getElementById('qcNoteOut');
+
+        const res = convertToGrams(amt, unit, ing, null);
+        if (!res) {
+            outEl.textContent = '--';
+            noteEl.textContent = 'Enter a valid amount';
+            return;
+        }
+        outEl.textContent = (res.exact ? '' : '~') + formatGrams(res.grams);
+        noteEl.textContent = res.note;
+    }
+
+    function populateIngredientSuggestions() {
+        const dl = document.getElementById('qcIngSuggestions');
+        if (!dl) return;
+        const unique = Array.from(new Set(DENSITY_TABLE.map(d => d.key))).sort();
+        dl.innerHTML = unique.map(k => `<option value="${escapeHtml(k)}"></option>`).join('');
+    }
+
+    // --- Storage & Live Sync ---
+    function loadState() {
+        try {
+            const full = JSON.parse(localStorage.getItem(STATE_KEY)) || {};
+            recipes = Array.isArray(full.cookbookRecipes)
+                ? full.cookbookRecipes.filter(r => r && typeof r === 'object')
+                : [];
+            customCategories = Array.isArray(full.cookbookCategories)
+                ? full.cookbookCategories.filter(Boolean)
+                : [];
+        } catch (e) {
+            recipes = [];
+            customCategories = [];
+        }
+    }
+
+    function saveStateToStorage() {
+        let full = {};
+        try { full = JSON.parse(localStorage.getItem(STATE_KEY)) || {}; } catch (e) { full = {}; }
+        full.cookbookRecipes = recipes;
+        full.cookbookCategories = customCategories;
+        full.lastUpdated = Date.now();
+        localStorage.setItem(STATE_KEY, JSON.stringify(full));
+        if (window.FrogLiveSync && typeof window.FrogLiveSync.syncNow === 'function') {
+            window.FrogLiveSync.syncNow().catch(() => {});
+        }
+    }
+
+    function getCategories() {
+        const seen = new Set();
+        const out = [];
+        [...DEFAULT_CATEGORIES, ...customCategories, ...recipes.map(r => r.category)].forEach(c => {
+            const name = String(c || '').trim();
+            const k = name.toLowerCase();
+            if (name && !seen.has(k)) {
+                seen.add(k);
+                out.push(name);
+            }
+        });
+        return out;
+    }
+
+    // --- Rendering: Sidebar ---
+    function renderCategoryPills() {
+        const wrap = document.getElementById('cbCatPills');
+        if (!wrap) return;
+        const cats = getCategories();
+        const favCount = recipes.filter(r => r.favorite).length;
+        const parts = [
+            `<button type="button" class="cat-pill ${activeCategory === 'all' ? 'active' : ''}" onclick="setCategory('all')">All (${recipes.length})</button>`
+        ];
+        if (favCount > 0 || activeCategory === '__fav__') {
+            parts.push(`<button type="button" class="cat-pill ${activeCategory === '__fav__' ? 'active' : ''}" onclick="setCategory('__fav__')">★ Fav (${favCount})</button>`);
+        }
+        cats.forEach(c => {
+            const cnt = recipes.filter(r => String(r.category || 'Mains').toLowerCase() === c.toLowerCase()).length;
+            if (cnt > 0 || DEFAULT_CATEGORIES.includes(c) || customCategories.includes(c)) {
+                parts.push(`<button type="button" class="cat-pill ${activeCategory === c ? 'active' : ''}" onclick="setCategory('${escapeHtml(c).replace(/'/g, '&#39;')}')">${escapeHtml(c)}</button>`);
+            }
+        });
+        parts.push(`<button type="button" class="cat-pill add-cat" onclick="openAddCatModal('')">+ Category</button>`);
+        wrap.innerHTML = parts.join('');
+    }
+
+    function setCategory(cat) {
+        activeCategory = cat;
+        renderCategoryPills();
+        renderRecipeList();
+    }
+
+    function openAddCatModal(targetSelectId) {
+        addCatTargetSelectId = targetSelectId || '';
+        const inp = document.getElementById('newCatNameInput');
+        if (inp) inp.value = '';
+        openModal('addCatModal');
+        setTimeout(() => { if (inp) inp.focus(); }, 40);
+    }
+
+    function confirmAddCategory() {
+        const inp = document.getElementById('newCatNameInput');
+        const name = String(inp ? inp.value : '').trim();
+        if (!name) return;
+        const exists = getCategories().some(c => c.toLowerCase() === name.toLowerCase());
+        if (!exists) {
+            customCategories.push(name);
+            saveStateToStorage();
+        }
+        closeModal('addCatModal');
+        renderCategoryPills();
+        if (addCatTargetSelectId) {
+            populateEditorCategories(name);
+        } else {
+            activeCategory = name;
+            renderCategoryPills();
+            renderRecipeList();
+        }
+        showToast(`Category "${name}" ready`);
+    }
+
+    function renderRecipeList() {
+        const listEl = document.getElementById('cbRecipeList');
+        if (!listEl) return;
+        const q = String(document.getElementById('cbSearchInput')?.value || '').trim().toLowerCase();
+
+        const filtered = recipes
+            .slice()
+            .sort((a, b) => {
+                const fDiff = (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0);
+                if (fDiff !== 0) return fDiff;
+                return (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0);
+            })
+            .filter(r => {
+                if (activeCategory === '__fav__' && !r.favorite) return false;
+                if (activeCategory !== 'all' && activeCategory !== '__fav__') {
+                    if (String(r.category || 'Mains').toLowerCase() !== activeCategory.toLowerCase()) return false;
+                }
+                if (q) {
+                    const inTitle = String(r.title || '').toLowerCase().includes(q);
+                    const inCat = String(r.category || '').toLowerCase().includes(q);
+                    const inIng = Array.isArray(r.ingredients) && r.ingredients.some(i => String(i.item || '').toLowerCase().includes(q));
+                    if (!inTitle && !inCat && !inIng) return false;
+                }
+                return true;
+            });
+
+        if (filtered.length === 0) {
+            listEl.innerHTML = `<div class="empty-list">${recipes.length === 0 ? 'No recipes yet.<br>Tap <strong>+ New Recipe</strong> to add one.' : 'No recipes match this filter.'}</div>`;
+            return;
+        }
+
+        listEl.innerHTML = filtered.map(r => {
+            const totalMin = (Number(r.prepMin) || 0) + (Number(r.cookMin) || 0);
+            const ingCount = Array.isArray(r.ingredients) ? r.ingredients.length : 0;
+            const safeId = escapeHtml(r.id);
+            return `
+                <div class="rec-card ${String(r.id) === String(activeRecipeId) ? 'active' : ''}" onclick="selectRecipe('${safeId}')">
+                    <div class="rec-card-top">
+                        <div class="rec-card-title">${escapeHtml(r.title || 'Untitled Recipe')}</div>
+                        ${r.favorite ? '<span class="rec-card-star" title="Favorite">★</span>' : ''}
+                    </div>
+                    <div class="rec-card-meta">
+                        <span class="rec-cat-tag">${escapeHtml(r.category || 'Mains')}</span>
+                        ${totalMin > 0 ? `<span>⏱ ${totalMin}m</span>` : ''}
+                        <span>${ingCount} ing.</span>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    // --- Cook View ---
+    function getActiveRecipe() {
+        return recipes.find(r => String(r.id) === String(activeRecipeId)) || null;
+    }
+
+    function selectRecipe(id) {
+        activeRecipeId = id;
+        const r = getActiveRecipe();
+        if (!r) return;
+        currentServings = Number(r.servings) > 0 ? Number(r.servings) : 2;
+        checkedIngredients = new Set();
+        doneSteps = new Set();
+        resetDeleteConfirm();
+        document.getElementById('cbEditView').style.display = 'none';
+        document.getElementById('cbEmptyState').style.display = 'none';
+        document.getElementById('cbCookView').style.display = 'flex';
+        document.getElementById('cookbookShell').classList.add('mobile-viewing');
+        renderRecipeList();
+        renderCookView();
+    }
+
+    function backToMobileList() {
+        document.getElementById('cookbookShell').classList.remove('mobile-viewing');
+    }
+
+    function setUnitMode(mode) {
+        if (mode !== 'original' && mode !== 'grams' && mode !== 'both') return;
+        unitMode = mode;
+        try { localStorage.setItem(UNIT_MODE_KEY, mode); } catch (e) {}
+        document.querySelectorAll('#unitModeSwitch .seg-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.unitMode === mode);
+        });
+        renderCookIngredients();
+    }
+
+    function adjustServings(delta) {
+        const next = Math.max(0.5, Math.round((currentServings + delta) * 2) / 2);
+        currentServings = next;
+        updateServingsUI();
+        renderCookIngredients();
+    }
+
+    function applyServingsMult(mult) {
+        const r = getActiveRecipe();
+        if (!r) return;
+        const base = Number(r.servings) > 0 ? Number(r.servings) : 2;
+        currentServings = Math.max(0.5, Math.round(base * mult * 2) / 2);
+        updateServingsUI();
+        renderCookIngredients();
+    }
+
+    function updateServingsUI() {
+        const r = getActiveRecipe();
+        const base = r && Number(r.servings) > 0 ? Number(r.servings) : 2;
+        document.getElementById('cookServingsVal').textContent = String(currentServings);
+        const mult = currentServings / base;
+        document.querySelectorAll('#cookMultPills .mult-btn').forEach(btn => {
+            btn.classList.toggle('active', Math.abs(parseFloat(btn.dataset.mult) - mult) < 0.02);
+        });
+    }
+
+    function renderCookView() {
+        const r = getActiveRecipe();
+        if (!r) {
+            document.getElementById('cbCookView').style.display = 'none';
+            document.getElementById('cbEditView').style.display = 'none';
+            document.getElementById('cbEmptyState').style.display = 'flex';
+            return;
+        }
+        document.getElementById('cookTitle').textContent = r.title || 'Untitled Recipe';
+        const badges = [`<span class="meta-chip cat">${escapeHtml(r.category || 'Mains')}</span>`];
+        if (Number(r.prepMin) > 0) badges.push(`<span class="meta-chip">Prep ${Number(r.prepMin)}m</span>`);
+        if (Number(r.cookMin) > 0) badges.push(`<span class="meta-chip">Cook ${Number(r.cookMin)}m</span>`);
+        const tot = (Number(r.prepMin) || 0) + (Number(r.cookMin) || 0);
+        if (tot > 0) badges.push(`<span class="meta-chip">Total ${tot}m</span>`);
+        document.getElementById('cookBadges').innerHTML = badges.join('');
+
+        const favBtn = document.getElementById('cookFavBtn');
+        favBtn.classList.toggle('active', Boolean(r.favorite));
+        favBtn.textContent = r.favorite ? '★ Favorited' : '☆ Favorite';
+
+        const photo = document.getElementById('cookPhoto');
+        if (r.img) {
+            photo.src = r.img;
+            photo.style.display = 'block';
+        } else {
+            photo.removeAttribute('src');
+            photo.style.display = 'none';
+        }
+
+        document.querySelectorAll('#unitModeSwitch .seg-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.unitMode === unitMode);
+        });
+        updateServingsUI();
+        renderCookIngredients();
+        renderCookSteps();
+
+        const notesSec = document.getElementById('cookNotesSection');
+        const notesBox = document.getElementById('cookNotesBox');
+        if (r.notes && String(r.notes).trim()) {
+            notesBox.textContent = r.notes;
+            notesSec.style.display = 'flex';
+        } else {
+            notesSec.style.display = 'none';
+        }
+    }
+
+    function renderCookIngredients() {
+        const r = getActiveRecipe();
+        const wrap = document.getElementById('cookIngredientsList');
+        const resetBtn = document.getElementById('resetChecksBtn');
+        if (!r || !wrap) return;
+        const base = Number(r.servings) > 0 ? Number(r.servings) : 2;
+        const scale = currentServings / base;
+        const list = Array.isArray(r.ingredients) ? r.ingredients : [];
+
+        resetBtn.style.display = checkedIngredients.size > 0 ? 'inline-block' : 'none';
+
+        if (list.length === 0) {
+            wrap.innerHTML = `<div style="color:var(--dim); font-size:0.84rem; padding:6px 0;">No ingredients added yet. Tap <strong>Edit</strong> to add some.</div>`;
+            return;
+        }
+
+        wrap.innerHTML = list.map((ing, idx) => {
+            const parsedNum = parseFractionAmount(ing.qty);
+            const scaledQtyNum = parsedNum !== null ? parsedNum * scale : null;
+            const scaledQtyStr = scaledQtyNum !== null ? formatAmountNice(scaledQtyNum) : String(ing.qty || '').trim();
+            const unitStr = String(ing.unit || '').trim();
+            const origLabel = [scaledQtyStr, unitStr].filter(Boolean).join(' ');
+
+            const baseConv = convertToGrams(ing.qty, ing.unit, ing.item, ing.gramsOverride);
+            const scaledGrams = baseConv ? baseConv.grams * scale : null;
+            const gramsStr = scaledGrams !== null ? (baseConv.exact ? '' : '~') + formatGrams(scaledGrams) : '';
+            const itemHtml = escapeHtml(ing.item || '');
+
+            let mainHtml = '';
+            let altHint = '';
+            if (unitMode === 'grams' && gramsStr) {
+                mainHtml = `<span class="ing-amount-accent">${escapeHtml(gramsStr)}</span> ${itemHtml}`;
+                altHint = origLabel;
+            } else if (unitMode === 'both' && gramsStr) {
+                mainHtml = `<span class="ing-amount-accent">${escapeHtml(origLabel)}</span> <span style="color:#fdba74; font-family:ui-monospace,monospace; font-size:0.82rem;">(${escapeHtml(gramsStr)})</span> ${itemHtml}`;
+            } else {
+                mainHtml = `${origLabel ? `<span class="ing-amount-accent">${escapeHtml(origLabel)}</span> ` : ''}${itemHtml}`;
+                altHint = gramsStr;
+            }
+
+            const hasOvr = ing.gramsOverride !== null && ing.gramsOverride !== undefined && Number(ing.gramsOverride) > 0;
+            const checked = checkedIngredients.has(idx);
+            return `
+                <div class="ing-row ${checked ? 'checked' : ''}">
+                    <label class="ing-check-label">
+                        <input type="checkbox" class="ing-checkbox" ${checked ? 'checked' : ''} onchange="toggleIngCheck(${idx})">
+                        <span class="ing-main-text">${mainHtml}</span>
+                    </label>
+                    <div class="ing-right">
+                        ${altHint ? `<span class="ing-alt-hint">${escapeHtml(altHint)}</span>` : ''}
+                        <button type="button" class="ing-override-btn ${hasOvr ? 'has-override' : ''}" onclick="openGramsOverride(${idx})" title="${hasOvr ? 'Custom gram weight set (click to edit)' : 'Set custom gram weight (1×)'}">⚖️</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function toggleIngCheck(idx) {
+        if (checkedIngredients.has(idx)) checkedIngredients.delete(idx);
+        else checkedIngredients.add(idx);
+        renderCookIngredients();
+    }
+
+    function resetIngredientChecks() {
+        checkedIngredients.clear();
+        renderCookIngredients();
+    }
+
+    function openGramsOverride(idx) {
+        const r = getActiveRecipe();
+        if (!r || !r.ingredients || !r.ingredients[idx]) return;
+        overrideIngIndex = idx;
+        const ing = r.ingredients[idx];
+        document.getElementById('gramsOverrideDesc').textContent = `Ingredient (1× batch): ${[ing.qty, ing.unit, ing.item].filter(Boolean).join(' ')}`;
+        document.getElementById('gramsOverrideInput').value = (ing.gramsOverride !== null && ing.gramsOverride !== undefined && ing.gramsOverride > 0) ? String(ing.gramsOverride) : '';
+        openModal('gramsOverrideModal');
+        setTimeout(() => document.getElementById('gramsOverrideInput').focus(), 40);
+    }
+
+    function saveGramsOverride() {
+        const r = getActiveRecipe();
+        if (!r || overrideIngIndex < 0 || !r.ingredients[overrideIngIndex]) return;
+        const raw = document.getElementById('gramsOverrideInput').value.trim();
+        if (!raw) {
+            r.ingredients[overrideIngIndex].gramsOverride = null;
+        } else {
+            const val = parseFloat(raw);
+            if (!Number.isFinite(val) || val <= 0) {
+                showToast('Enter a positive gram number');
+                return;
+            }
+            r.ingredients[overrideIngIndex].gramsOverride = Math.round(val * 10) / 10;
+        }
+        r.updatedAt = Date.now();
+        saveStateToStorage();
+        closeModal('gramsOverrideModal');
+        renderCookIngredients();
+        showToast('Gram weight updated');
+    }
+
+    function clearGramsOverride() {
+        const r = getActiveRecipe();
+        if (!r || overrideIngIndex < 0 || !r.ingredients[overrideIngIndex]) return;
+        r.ingredients[overrideIngIndex].gramsOverride = null;
+        r.updatedAt = Date.now();
+        saveStateToStorage();
+        closeModal('gramsOverrideModal');
+        renderCookIngredients();
+        showToast('Reset to auto-convert');
+    }
+
+    // --- Steps & Inline Kitchen Timer ---
+    function formatStepWithTimers(text) {
+        const escaped = escapeHtml(text);
+        return escaped.replace(/\b(\d+(?:\.\d+)?)(?:\s*(?:-|–|to)\s*\d+(?:\.\d+)?)?\s*(hr|hrs|hour|hours|min|mins|minute|minutes|sec|secs|second|seconds)\b/gi, (match, numStr, unitStr) => {
+            const n = parseFloat(numStr);
+            if (!Number.isFinite(n) || n <= 0) return match;
+            const u = unitStr.toLowerCase();
+            let secs = Math.round(n * 60);
+            if (u.startsWith('hr') || u.startsWith('hour')) secs = Math.round(n * 3600);
+            else if (u.startsWith('sec')) secs = Math.round(n);
+            return `<button type="button" class="step-timer-chip" onclick="event.stopPropagation(); startKitchenTimer(${secs}, '${escapeHtml(match).replace(/'/g, '&#39;')}')">⏱️ ${match}</button>`;
+        });
+    }
+
+    function renderCookSteps() {
+        const r = getActiveRecipe();
+        const wrap = document.getElementById('cookStepsList');
+        if (!r || !wrap) return;
+        const steps = Array.isArray(r.steps) ? r.steps : [];
+        if (steps.length === 0) {
+            wrap.innerHTML = `<div style="color:var(--dim); font-size:0.84rem;">No steps added yet.</div>`;
+            return;
+        }
+        wrap.innerHTML = steps.map((st, idx) => `
+            <div class="step-card ${doneSteps.has(idx) ? 'done' : ''}" onclick="toggleStepDone(${idx})">
+                <span class="step-num">${doneSteps.has(idx) ? '✓' : idx + 1}</span>
+                <div class="step-body">${formatStepWithTimers(st)}</div>
+            </div>
+        `).join('');
+    }
+
+    function toggleStepDone(idx) {
+        if (doneSteps.has(idx)) doneSteps.delete(idx);
+        else doneSteps.add(idx);
+        renderCookSteps();
+    }
+
+    function formatClock(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const r = s % 60;
+        if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+        return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function renderKitchenTimer() {
+        const bar = document.getElementById('kitchenTimerBar');
+        if (!bar) return;
+        if (ktTotalSec <= 0) {
+            bar.classList.remove('active', 'done');
+            return;
+        }
+        bar.classList.add('active');
+        bar.classList.toggle('done', ktRemainingSec === 0);
+        document.getElementById('ktTimeDisplay').textContent = formatClock(ktRemainingSec);
+        document.getElementById('ktLabelDisplay').textContent = ktRemainingSec === 0 ? `Done! (${ktLabel})` : ktLabel;
+        document.getElementById('ktPlayPauseBtn').textContent = ktRemainingSec === 0 ? 'Restart' : (ktRunning ? 'Pause' : 'Resume');
+    }
+
+    function startKitchenTimer(seconds, label) {
+        clearInterval(ktInterval);
+        ktTotalSec = seconds;
+        ktRemainingSec = seconds;
+        ktLabel = label || 'Step Timer';
+        ktRunning = true;
+        renderKitchenTimer();
+        ktInterval = setInterval(() => {
+            if (!ktRunning) return;
+            ktRemainingSec = Math.max(0, ktRemainingSec - 1);
+            renderKitchenTimer();
+            if (ktRemainingSec === 0) {
+                ktRunning = false;
+                clearInterval(ktInterval);
+                playTimerChime();
+                showToast(`⏱️ Timer finished: ${ktLabel}`, 4000);
+            }
+        }, 1000);
+    }
+
+    function toggleKitchenTimer() {
+        if (ktRemainingSec === 0) {
+            startKitchenTimer(ktTotalSec, ktLabel);
+            return;
+        }
+        ktRunning = !ktRunning;
+        renderKitchenTimer();
+    }
+
+    function addKitchenTimerSeconds(extra) {
+        ktRemainingSec += extra;
+        if (ktTotalSec < ktRemainingSec) ktTotalSec = ktRemainingSec;
+        renderKitchenTimer();
+    }
+
+    function dismissKitchenTimer() {
+        clearInterval(ktInterval);
+        ktTotalSec = 0;
+        ktRemainingSec = 0;
+        ktRunning = false;
+        renderKitchenTimer();
+    }
+
+    // --- Favorite & Delete ---
+    function toggleFavoriteActive() {
+        const r = getActiveRecipe();
+        if (!r) return;
+        r.favorite = !r.favorite;
+        r.updatedAt = Date.now();
+        saveStateToStorage();
+        renderCategoryPills();
+        renderRecipeList();
+        renderCookView();
+    }
+
+    function resetDeleteConfirm() {
+        clearTimeout(deleteConfirmTimer);
+        const btn = document.getElementById('cookDeleteBtn');
+        if (btn) {
+            btn.classList.remove('confirm');
+            btn.textContent = '🗑️ Delete';
+        }
+    }
+
+    function handleDeleteActiveRecipe() {
+        const btn = document.getElementById('cookDeleteBtn');
+        if (!btn) return;
+        if (btn.classList.contains('confirm')) {
+            clearTimeout(deleteConfirmTimer);
+            recipes = recipes.filter(r => String(r.id) !== String(activeRecipeId));
+            activeRecipeId = recipes.length > 0 ? recipes[0].id : null;
+            saveStateToStorage();
+            resetDeleteConfirm();
+            renderCategoryPills();
+            renderRecipeList();
+            if (activeRecipeId) {
+                selectRecipe(activeRecipeId);
+            } else {
+                document.getElementById('cbCookView').style.display = 'none';
+                document.getElementById('cbEmptyState').style.display = 'flex';
+                backToMobileList();
+            }
+            showToast('Recipe deleted');
+        } else {
+            btn.classList.add('confirm');
+            btn.textContent = 'Confirm?';
+            deleteConfirmTimer = setTimeout(resetDeleteConfirm, 3200);
+        }
+    }
+
+    // --- Editor ---
+    function populateEditorCategories(selected) {
+        const sel = document.getElementById('edCategory');
+        if (!sel) return;
+        const cats = getCategories();
+        const cur = selected && cats.includes(selected) ? selected : cats[0] || 'Mains';
+        sel.innerHTML = cats.map(c => `<option value="${escapeHtml(c)}" ${c === cur ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')
+            + `<option value="__new__">+ New Category...</option>`;
+    }
+
+    function buildUnitSelectHtml(selectedUnit) {
+        const norm = normalizeUnit(selectedUnit);
+        const hasOpt = UNIT_OPTIONS.some(o => o.val === norm);
+        const opts = UNIT_OPTIONS.map(o => `<option value="${escapeHtml(o.val)}" ${o.val === norm ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('');
+        return hasOpt ? opts : `<option value="${escapeHtml(norm)}" selected>${escapeHtml(norm)}</option>` + opts;
+    }
+
+    function addEditorIngRow(data = { qty: '', unit: 'cup', item: '', gramsOverride: null }) {
+        const list = document.getElementById('edIngredientsList');
+        const row = document.createElement('div');
+        row.className = 'edit-ing-row';
+        row.innerHTML = `
+            <input type="text" class="field-input ed-qty" placeholder="1 1/2" value="${escapeHtml(data.qty || '')}" aria-label="Quantity">
+            <select class="field-select ed-unit" aria-label="Unit">${buildUnitSelectHtml(data.unit || '')}</select>
+            <input type="text" class="field-input ed-item" placeholder="Ingredient name" value="${escapeHtml(data.item || '')}" aria-label="Ingredient">
+            <input type="number" class="field-input ing-g-ovr ed-grams" min="0" step="0.5" placeholder="g (opt)" value="${data.gramsOverride > 0 ? escapeHtml(data.gramsOverride) : ''}" aria-label="Custom grams">
+            <button type="button" class="del-row-btn" onclick="this.parentElement.remove()" title="Remove row">✕</button>
+        `;
+        list.appendChild(row);
+    }
+
+    function toggleBulkPasteBox() {
+        document.getElementById('bulkPasteBox').classList.toggle('open');
+    }
+
+    function parseBulkIngredients() {
+        const ta = document.getElementById('bulkPasteTextarea');
+        const lines = String(ta.value || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (lines.length === 0) {
+            showToast('Paste at least one ingredient line first');
+            return;
+        }
+        const list = document.getElementById('edIngredientsList');
+        // Clear completely blank starter rows before appending parsed items
+        Array.from(list.querySelectorAll('.edit-ing-row')).forEach(row => {
+            const q = row.querySelector('.ed-qty')?.value.trim();
+            const it = row.querySelector('.ed-item')?.value.trim();
+            if (!q && !it) row.remove();
+        });
+        let added = 0;
+        lines.forEach(line => {
+            const parsed = parseIngredientLine(line);
+            if (parsed) {
+                addEditorIngRow(parsed);
+                added += 1;
+            }
+        });
+        ta.value = '';
+        document.getElementById('bulkPasteBox').classList.remove('open');
+        showToast(`Parsed ${added} ingredient${added === 1 ? '' : 's'}!`);
+    }
+
+    function handleRecipePhotoUpload(input) {
+        if (!input.files || !input.files[0]) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+                const MAX_DIM = 560;
+                let w = img.width, h = img.height;
+                if (w > MAX_DIM || h > MAX_DIM) {
+                    const scale = Math.min(MAX_DIM / w, MAX_DIM / h);
+                    w = Math.max(1, Math.round(w * scale));
+                    h = Math.max(1, Math.round(h * scale));
+                }
+                const c = document.createElement('canvas');
+                c.width = w; c.height = h;
+                c.getContext('2d').drawImage(img, 0, 0, w, h);
+                const webp = c.toDataURL('image/webp', 0.62);
+                const jc = document.createElement('canvas');
+                jc.width = w; jc.height = h;
+                const jctx = jc.getContext('2d');
+                jctx.fillStyle = '#ffffff';
+                jctx.fillRect(0, 0, w, h);
+                jctx.drawImage(img, 0, 0, w, h);
+                const jpg = jc.toDataURL('image/jpeg', 0.58);
+                pendingPhotoDataUrl = (webp && webp.startsWith('data:image/webp') && webp.length < jpg.length) ? webp : jpg;
+                const p = document.getElementById('edPhotoPreview');
+                p.src = pendingPhotoDataUrl;
+                p.style.display = 'block';
+                document.getElementById('edPhotoClearBtn').style.display = 'inline-flex';
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(input.files[0]);
+        input.value = '';
+    }
+
+    function clearRecipePhoto() {
+        pendingPhotoDataUrl = '';
+        const p = document.getElementById('edPhotoPreview');
+        p.removeAttribute('src');
+        p.style.display = 'none';
+        document.getElementById('edPhotoClearBtn').style.display = 'none';
+    }
+
+    function openNewRecipeEditor() {
+        editingRecipeId = null;
+        document.getElementById('editViewTitle').textContent = 'New Recipe';
+        document.getElementById('edTitle').value = '';
+        populateEditorCategories(activeCategory !== 'all' && activeCategory !== '__fav__' ? activeCategory : 'Mains');
+        document.getElementById('edPrepMin').value = '';
+        document.getElementById('edCookMin').value = '';
+        document.getElementById('edServings').value = '2';
+        document.getElementById('edSteps').value = '';
+        document.getElementById('edNotes').value = '';
+        document.getElementById('bulkPasteBox').classList.remove('open');
+        document.getElementById('bulkPasteTextarea').value = '';
+        clearRecipePhoto();
+
+        const list = document.getElementById('edIngredientsList');
+        list.innerHTML = '';
+        addEditorIngRow();
+        addEditorIngRow();
+
+        document.getElementById('cbEmptyState').style.display = 'none';
+        document.getElementById('cbCookView').style.display = 'none';
+        document.getElementById('cbEditView').style.display = 'flex';
+        document.getElementById('cookbookShell').classList.add('mobile-viewing');
+        setTimeout(() => document.getElementById('edTitle').focus(), 40);
+    }
+
+    function openEditActiveRecipe() {
+        const r = getActiveRecipe();
+        if (!r) return;
+        editingRecipeId = r.id;
+        document.getElementById('editViewTitle').textContent = 'Edit Recipe';
+        document.getElementById('edTitle').value = r.title || '';
+        populateEditorCategories(r.category || 'Mains');
+        document.getElementById('edPrepMin').value = r.prepMin || '';
+        document.getElementById('edCookMin').value = r.cookMin || '';
+        document.getElementById('edServings').value = r.servings || 2;
+        document.getElementById('edSteps').value = Array.isArray(r.steps) ? r.steps.join('\n') : '';
+        document.getElementById('edNotes').value = r.notes || '';
+        document.getElementById('bulkPasteBox').classList.remove('open');
+        document.getElementById('bulkPasteTextarea').value = '';
+
+        if (r.img) {
+            pendingPhotoDataUrl = r.img;
+            const p = document.getElementById('edPhotoPreview');
+            p.src = r.img;
+            p.style.display = 'block';
+            document.getElementById('edPhotoClearBtn').style.display = 'inline-flex';
+        } else {
+            clearRecipePhoto();
+        }
+
+        const list = document.getElementById('edIngredientsList');
+        list.innerHTML = '';
+        const ings = Array.isArray(r.ingredients) ? r.ingredients : [];
+        if (ings.length > 0) ings.forEach(i => addEditorIngRow(i));
+        else addEditorIngRow();
+
+        document.getElementById('cbEmptyState').style.display = 'none';
+        document.getElementById('cbCookView').style.display = 'none';
+        document.getElementById('cbEditView').style.display = 'flex';
+        document.getElementById('cookbookShell').classList.add('mobile-viewing');
+    }
+
+    function cancelRecipeEdit() {
+        document.getElementById('cbEditView').style.display = 'none';
+        if (activeRecipeId && getActiveRecipe()) {
+            document.getElementById('cbCookView').style.display = 'flex';
+        } else {
+            document.getElementById('cbEmptyState').style.display = 'flex';
+            backToMobileList();
+        }
+    }
+
+    function saveRecipeFromEditor() {
+        const title = document.getElementById('edTitle').value.trim();
+        if (!title) {
+            showToast('Please enter a recipe title');
+            document.getElementById('edTitle').focus();
+            return;
+        }
+        const category = document.getElementById('edCategory').value || 'Mains';
+        const prepMin = Math.max(0, parseInt(document.getElementById('edPrepMin').value, 10) || 0);
+        const cookMin = Math.max(0, parseInt(document.getElementById('edCookMin').value, 10) || 0);
+        const servings = Math.max(0.5, parseFloat(document.getElementById('edServings').value) || 2);
+
+        const ingredients = [];
+        document.querySelectorAll('#edIngredientsList .edit-ing-row').forEach(row => {
+            const qty = row.querySelector('.ed-qty').value.trim();
+            const unit = row.querySelector('.ed-unit').value;
+            const item = row.querySelector('.ed-item').value.trim();
+            const gRaw = row.querySelector('.ed-grams').value.trim();
+            const gramsOverride = gRaw && Number(gRaw) > 0 ? Math.round(Number(gRaw) * 10) / 10 : null;
+            if (qty || item) {
+                ingredients.push({ qty, unit, item: item || 'ingredient', gramsOverride });
+            }
+        });
+
+        const steps = document.getElementById('edSteps').value
+            .split(/\r?\n/)
+            .map(s => s.replace(/^\s*\d+[.)]\s*/, '').trim())
+            .filter(Boolean);
+
+        const notes = document.getElementById('edNotes').value.trim();
+        const now = Date.now();
+
+        if (editingRecipeId) {
+            const idx = recipes.findIndex(r => String(r.id) === String(editingRecipeId));
+            if (idx !== -1) {
+                recipes[idx] = {
+                    ...recipes[idx],
+                    title, category, prepMin, cookMin, servings,
+                    ingredients, steps, notes, img: pendingPhotoDataUrl,
+                    updatedAt: now
+                };
+                activeRecipeId = recipes[idx].id;
+            }
+        } else {
+            const newRec = {
+                id: 'rec_' + now + '_' + Math.random().toString(36).slice(2, 6),
+                title, category, favorite: false,
+                prepMin, cookMin, servings,
+                ingredients, steps, notes, img: pendingPhotoDataUrl,
+                createdAt: now, updatedAt: now
+            };
+            recipes.unshift(newRec);
+            activeRecipeId = newRec.id;
+        }
+
+        saveStateToStorage();
+        renderCategoryPills();
+        renderRecipeList();
+        selectRecipe(activeRecipeId);
+        showToast('Recipe saved!');
+    }
+
+    function refreshAll() {
+        loadState();
+        renderCategoryPills();
+        renderRecipeList();
+        if (activeRecipeId && getActiveRecipe()) {
+            renderCookView();
+        } else if (document.getElementById('cbEditView').style.display !== 'flex') {
+            document.getElementById('cbCookView').style.display = 'none';
+            document.getElementById('cbEmptyState').style.display = 'flex';
+        }
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeModal('addCatModal');
+            closeModal('gramsOverrideModal');
+        }
+    });
+
+    window.addEventListener('storage', (e) => {
+        if (e.key === STATE_KEY) refreshAll();
+    });
+    if (window.FrogLiveSync) {
+        window.FrogLiveSync.registerPage({ onRemoteUpdate: refreshAll });
+    }
+
+    populateIngredientSuggestions();
+    updateQuickConverter();
+    loadState();
+    renderCategoryPills();
+    renderRecipeList();
+    if (recipes.length > 0 && window.innerWidth > 768) {
+        selectRecipe(recipes[0].id);
+    }
+</script>
+<script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+</script>
+</body>
+</html>

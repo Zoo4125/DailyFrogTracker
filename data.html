@@ -768,6 +768,45 @@
             font-size: 0.74rem;
             line-height: 1.45;
         }
+        .storage-opt-row {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed rgba(255,255,255,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .storage-opt-meta {
+            font-size: 0.73rem;
+            color: #a1a1aa;
+            line-height: 1.4;
+            flex: 1 1 200px;
+        }
+        .storage-opt-meta strong { color: #e4e4e7; }
+        .storage-opt-btn {
+            background: rgba(236, 72, 153, 0.14);
+            border: 1px solid rgba(236, 72, 153, 0.45);
+            color: #f9a8d4;
+            border-radius: 8px;
+            padding: 7px 12px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.15s;
+            font-family: inherit;
+            white-space: nowrap;
+        }
+        .storage-opt-btn:hover:not(:disabled) {
+            background: rgba(236, 72, 153, 0.25);
+            border-color: #ec4899;
+            color: #fff;
+        }
+        .storage-opt-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
     </style>
 
     <script type="module">
@@ -994,6 +1033,12 @@
                 <summary>📊 Size Breakdown by Feature ↓</summary>
                 <div class="storage-breakdown-list" id="storageBreakdownList"></div>
                 <div class="storage-breakdown-tip" id="storageBreakdownTip" style="display:none;"></div>
+                <div class="storage-opt-row" id="storageOptRow" style="display:none;">
+                    <div class="storage-opt-meta" id="optimizeFcImagesMeta">
+                        Shrink existing flashcard photos (560px WebP/JPEG) without losing clarity.
+                    </div>
+                    <button type="button" class="storage-opt-btn" id="optimizeFcImagesBtn" onclick="optimizeFlashcardImages()">🗜️ Optimize Flashcard Images</button>
+                </div>
             </details>
         </div>
 
@@ -1170,6 +1215,7 @@
         const workoutsCount = Object.values(workoutsObj).filter(w => w && Array.isArray(w.exercises) && w.exercises.length > 0).length;
         const climbingCount = Array.isArray(obj.climbingMaxes) ? obj.climbingMaxes.length : 0;
         const personalNotesCount = Array.isArray(obj.personalNotes) ? obj.personalNotes.length : 0;
+        const cookbookCount = Array.isArray(obj.cookbookRecipes) ? obj.cookbookRecipes.length : 0;
 
         return {
             daysLogged,
@@ -1182,7 +1228,8 @@
             backlogCount,
             workoutsCount,
             climbingCount,
-            personalNotesCount
+            personalNotesCount,
+            cookbookCount
         };
     }
 
@@ -1304,7 +1351,8 @@
             { val: stats.climbingCount, lbl: 'Climb Maxes' },
             { val: stats.flashcardsCount, lbl: 'Flashcards' },
             { val: stats.mileageCount, lbl: 'Trips' },
-            { val: stats.personalNotesCount, lbl: 'Notes' }
+            { val: stats.personalNotesCount, lbl: 'Notes' },
+            { val: stats.cookbookCount, lbl: 'Recipes' }
         ];
         grid.innerHTML = boxes.map(b => `
             <div class="stat-box">
@@ -1360,6 +1408,8 @@
         let fcCardsTextBytes = 0;
         let imgCount = 0;
         let cardsWithImg = 0;
+        let inlineImgCount = 0;
+        let inlineImgBytes = 0;
         const cardsArr = Array.isArray(clean.flashcards) ? clean.flashcards : [];
         if (cardsArr.length > 0) {
             const cardsAllBytes = Math.max(0, utf8ByteLength({ flashcards: cardsArr }) - 2);
@@ -1367,8 +1417,20 @@
                 if (!c || typeof c !== 'object') return c;
                 const hasFront = typeof c.frontImg === 'string' && c.frontImg.length > 0;
                 const hasBack = typeof c.backImg === 'string' && c.backImg.length > 0;
-                if (hasFront) imgCount += 1;
-                if (hasBack) imgCount += 1;
+                if (hasFront) {
+                    imgCount += 1;
+                    if (c.frontImg.startsWith('data:image/')) {
+                        inlineImgCount += 1;
+                        inlineImgBytes += utf8StringBytes(c.frontImg);
+                    }
+                }
+                if (hasBack) {
+                    imgCount += 1;
+                    if (c.backImg.startsWith('data:image/')) {
+                        inlineImgCount += 1;
+                        inlineImgBytes += utf8StringBytes(c.backImg);
+                    }
+                }
                 if (hasFront || hasBack) cardsWithImg += 1;
                 const copy = { ...c };
                 delete copy.frontImg;
@@ -1455,6 +1517,13 @@
                 detail: `${stats.personalNotesCount} note${stats.personalNotesCount === 1 ? '' : 's'}`
             },
             {
+                id: 'cookbook',
+                label: '🍳 Cookbook',
+                color: '#f97316',
+                bytes: bucketBytesForKeys(['cookbookRecipes', 'cookbookCategories']),
+                detail: `${stats.cookbookCount} recipe${stats.cookbookCount === 1 ? '' : 's'}`
+            },
+            {
                 id: 'mileage-breathing',
                 label: '🚗 Mileage & Breathing',
                 color: '#06b6d4',
@@ -1486,7 +1555,7 @@
             .filter(b => b.bytes > 0)
             .sort((a, b) => b.bytes - a.bytes);
 
-        return { totalBytes, rows, imgCount, cardsWithImg, fcImgBytes, intervalCount };
+        return { totalBytes, rows, imgCount, cardsWithImg, fcImgBytes, inlineImgCount, inlineImgBytes, intervalCount };
     }
 
     function renderStorageBreakdown(localObj) {
@@ -1495,7 +1564,7 @@
         if (!listEl) return;
 
         const data = localObj || loadLocalState();
-        const { totalBytes, rows, imgCount, cardsWithImg, fcImgBytes, intervalCount } = computeStorageBreakdown(data);
+        const { totalBytes, rows, imgCount, cardsWithImg, fcImgBytes, inlineImgCount, inlineImgBytes, intervalCount } = computeStorageBreakdown(data);
 
         if (rows.length === 0) {
             listEl.innerHTML = `<div style="color:#71717a; font-size:0.76rem; padding:4px 0;">No local save data yet (0.0 KB / 1,024 KB).</div>`;
@@ -1528,16 +1597,197 @@
             `;
         }).join('');
 
-        if (tipEl) {
+            if (tipEl) {
             const timerRow = rows.find(r => r.id === 'interval-timers');
             if (fcImgBytes > 20 * 1024) {
-                tipEl.innerHTML = `💡 <strong>Biggest space saver:</strong> ${imgCount} inline card image${imgCount === 1 ? '' : 's'} across ${cardsWithImg} card${cardsWithImg === 1 ? '' : 's'} use <strong>${escapeHtml(formatKbOrBytes(fcImgBytes))}</strong> (${((fcImgBytes / CLOUD_LIMIT_BYTES) * 100).toFixed(1)}% of limit). Re-compressing or removing large photos saves the most space.`;
+                tipEl.innerHTML = `💡 <strong>Biggest space saver:</strong> ${imgCount} inline card image${imgCount === 1 ? '' : 's'} across ${cardsWithImg} card${cardsWithImg === 1 ? '' : 's'} use <strong>${escapeHtml(formatKbOrBytes(fcImgBytes))}</strong> (${((fcImgBytes / CLOUD_LIMIT_BYTES) * 100).toFixed(1)}% of limit). Click Optimize below to shrink large photos.`;
                 tipEl.style.display = 'block';
             } else if (timerRow && timerRow.bytes > 20 * 1024) {
                 tipEl.innerHTML = `⏱️ <strong>Interval Timers:</strong> Your ${intervalCount} saved routine${intervalCount === 1 ? '' : 's'} use <strong>${escapeHtml(formatKbOrBytes(timerRow.bytes))}</strong> (${((timerRow.bytes / CLOUD_LIMIT_BYTES) * 100).toFixed(1)}% of your 1,024 KB cloud limit). Removing unused presets frees that space immediately.`;
                 tipEl.style.display = 'block';
             } else {
                 tipEl.style.display = 'none';
+            }
+        }
+
+        const optRow = document.getElementById('storageOptRow');
+        const optMeta = document.getElementById('optimizeFcImagesMeta');
+        const optBtn = document.getElementById('optimizeFcImagesBtn');
+        if (optRow) {
+            if (inlineImgCount > 0) {
+                optRow.style.display = 'flex';
+                if (optBtn) {
+                    optBtn.style.display = 'inline-flex';
+                    optBtn.disabled = false;
+                }
+                if (optMeta && !optRow.dataset.justOptimized) {
+                    optMeta.innerHTML = `<strong>${inlineImgCount} embedded photo${inlineImgCount === 1 ? '' : 's'}</strong> currently using <strong>${escapeHtml(formatKbOrBytes(inlineImgBytes))}</strong>. One click shrinks large photos cleanly.`;
+                }
+            } else if (imgCount > 0) {
+                optRow.style.display = 'flex';
+                if (optBtn) optBtn.style.display = 'none';
+                if (optMeta) {
+                    optMeta.innerHTML = `✓ <strong>${imgCount} card image${imgCount === 1 ? '' : 's'}</strong> (${escapeHtml(formatKbOrBytes(fcImgBytes))}) are lightweight URL links — nothing heavy to compress.`;
+                }
+            } else {
+                optRow.style.display = 'none';
+            }
+        }
+    }
+
+    function utf8StringBytes(str) {
+        try {
+            if (typeof TextEncoder !== 'undefined') {
+                return new TextEncoder().encode(String(str || '')).length;
+            }
+            return new Blob([String(str || '')]).size;
+        } catch (e) {
+            return String(str || '').length;
+        }
+    }
+
+    function compressDataUrlToLean(dataUrl, maxDim = 560) {
+        return new Promise((resolve) => {
+            if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
+                resolve(dataUrl);
+                return;
+            }
+            const origBytes = utf8StringBytes(dataUrl);
+            const img = new Image();
+            img.onload = () => {
+                try {
+                    let w = img.naturalWidth || img.width || 0;
+                    let h = img.naturalHeight || img.height || 0;
+                    if (w <= 0 || h <= 0) { resolve(dataUrl); return; }
+                    if (w > maxDim || h > maxDim) {
+                        const scale = Math.min(maxDim / w, maxDim / h);
+                        w = Math.max(1, Math.round(w * scale));
+                        h = Math.max(1, Math.round(h * scale));
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+
+                    const candidates = [];
+                    const webpUrl = canvas.toDataURL('image/webp', 0.62);
+                    if (webpUrl && webpUrl.startsWith('data:image/webp')) {
+                        candidates.push(webpUrl);
+                    }
+                    const jpgCanvas = document.createElement('canvas');
+                    jpgCanvas.width = w;
+                    jpgCanvas.height = h;
+                    const jctx = jpgCanvas.getContext('2d');
+                    jctx.fillStyle = '#ffffff';
+                    jctx.fillRect(0, 0, w, h);
+                    jctx.drawImage(img, 0, 0, w, h);
+                    const jpgUrl = jpgCanvas.toDataURL('image/jpeg', 0.58);
+                    if (jpgUrl && jpgUrl.startsWith('data:image/jpeg')) {
+                        candidates.push(jpgUrl);
+                    }
+
+                    let bestUrl = dataUrl;
+                    let bestBytes = origBytes;
+                    candidates.forEach(cUrl => {
+                        const cBytes = utf8StringBytes(cUrl);
+                        if (cBytes > 0 && cBytes < bestBytes) {
+                            bestUrl = cUrl;
+                            bestBytes = cBytes;
+                        }
+                    });
+                    resolve(bestUrl);
+                } catch (err) {
+                    resolve(dataUrl);
+                }
+            };
+            img.onerror = () => resolve(dataUrl);
+            img.src = dataUrl;
+        });
+    }
+
+    async function optimizeFlashcardImages() {
+        const btn = document.getElementById('optimizeFcImagesBtn');
+        const meta = document.getElementById('optimizeFcImagesMeta');
+        const optRow = document.getElementById('storageOptRow');
+        const local = loadLocalState();
+        const cards = Array.isArray(local.flashcards) ? local.flashcards : [];
+        const targets = cards.filter(c => c && ((typeof c.frontImg === 'string' && c.frontImg.startsWith('data:image/')) || (typeof c.backImg === 'string' && c.backImg.startsWith('data:image/'))));
+        if (targets.length === 0) {
+            if (meta) {
+                meta.innerHTML = '✓ No embedded photos to compress — your card image links are already lightweight.';
+            }
+            showToast('No embedded photos to compress.');
+            return;
+        }
+
+        if (btn) {
+            btn.disabled = true;
+            btn.innerText = 'Optimizing...';
+        }
+        try {
+            let beforeBytes = 0;
+            let afterBytes = 0;
+            let imagesChecked = 0;
+            let imagesShrunk = 0;
+            const nowTs = Date.now();
+
+            for (let i = 0; i < cards.length; i++) {
+                const c = cards[i];
+                if (!c || typeof c !== 'object') continue;
+                let cardChanged = false;
+                for (const key of ['frontImg', 'backImg']) {
+                    const orig = c[key];
+                    if (typeof orig === 'string' && orig.startsWith('data:image/')) {
+                        const b0 = utf8StringBytes(orig);
+                        beforeBytes += b0;
+                        imagesChecked += 1;
+                        const lean = await compressDataUrlToLean(orig, 560);
+                        const b1 = utf8StringBytes(lean);
+                        afterBytes += b1;
+                        if (lean !== orig && b1 < b0) {
+                            c[key] = lean;
+                            imagesShrunk += 1;
+                            cardChanged = true;
+                        }
+                    }
+                }
+                if (cardChanged) {
+                    c.updatedAt = nowTs;
+                }
+            }
+
+            const savedBytes = Math.max(0, beforeBytes - afterBytes);
+            const savedPct = beforeBytes > 0 ? Math.round((savedBytes / beforeBytes) * 100) : 0;
+
+            if (imagesShrunk > 0 && savedBytes > 0) {
+                createFullBackup('Pre-Image-Optimize Safety', 'safety');
+                local.lastUpdated = nowTs;
+                localStorage.setItem('discipline_v12', JSON.stringify(local));
+                if (window.FrogLiveSync && typeof window.FrogLiveSync.syncNow === 'function') {
+                    window.FrogLiveSync.syncNow().catch(() => {});
+                }
+                addSyncLog(`Optimized ${imagesShrunk}/${imagesChecked} flashcard images: ${formatKbOrBytes(beforeBytes)} -> ${formatKbOrBytes(afterBytes)} (saved ${formatKbOrBytes(savedBytes)}).`);
+                if (optRow) optRow.dataset.justOptimized = '1';
+                if (meta) {
+                    meta.innerHTML = `✅ Shrunk <strong>${imagesShrunk} of ${imagesChecked}</strong> images: <strong>${escapeHtml(formatKbOrBytes(beforeBytes))} → ${escapeHtml(formatKbOrBytes(afterBytes))}</strong> (saved ${escapeHtml(formatKbOrBytes(savedBytes))}, -${savedPct}%).`;
+                }
+                renderLocalSummary();
+                renderBackups();
+                showToast(`Saved ${formatKbOrBytes(savedBytes)} (-${savedPct}%) across ${imagesShrunk} image${imagesShrunk === 1 ? '' : 's'}!`);
+            } else {
+                if (optRow) optRow.dataset.justOptimized = '1';
+                if (meta) {
+                    meta.innerHTML = `✓ Checked <strong>${imagesChecked}</strong> image${imagesChecked === 1 ? '' : 's'} (${escapeHtml(formatKbOrBytes(beforeBytes))}) — already as compact as possible.`;
+                }
+                showToast('Flashcard images are already compact!');
+            }
+        } catch (err) {
+            showToast('Could not optimize images: ' + (err && err.message ? err.message : 'unknown error'));
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerText = '🗜️ Optimize Flashcard Images';
             }
         }
     }

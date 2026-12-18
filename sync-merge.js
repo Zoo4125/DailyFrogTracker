@@ -133,6 +133,8 @@
             intervalPresetsAddedFromIncoming: 0,
             personalNotesAddedFromIncoming: 0,
             personalNotesKeptFromLocal: 0,
+            cookbookAddedFromIncoming: 0,
+            cookbookKeptFromLocal: 0,
             notesMerged: 0,
             totalIncomingChanges: 0,
             totalLocalPreserved: 0,
@@ -1067,6 +1069,95 @@
             merged.personalNotes = outNotes;
         }
 
+        // 7c. Cookbook Recipes & Categories (cookbookRecipes, cookbookCategories)
+        const lRecipes = toArray(local.cookbookRecipes).filter(r => r && typeof r === 'object').map(deepClone);
+        const iRecipes = toArray(inc.cookbookRecipes).filter(r => r && typeof r === 'object').map(deepClone);
+        if (lRecipes.length > 0 || iRecipes.length > 0 || Array.isArray(local.cookbookRecipes) || Array.isArray(inc.cookbookRecipes)) {
+            const outRecipes = lRecipes.map(r => ({ ...r }));
+            const rIds = new Set();
+            const rById = new Map();
+            const rByTitle = new Map();
+            const matchedRecIdx = new Set();
+
+            outRecipes.forEach((r, idx) => {
+                if (r.id !== undefined && r.id !== null) {
+                    rIds.add(String(r.id));
+                    rById.set(String(r.id), idx);
+                }
+                const tk = normText(r.title);
+                if (tk && !rByTitle.has(tk)) rByTitle.set(tk, idx);
+            });
+
+            iRecipes.forEach(inRec => {
+                const keyId = (inRec.id !== undefined && inRec.id !== null) ? String(inRec.id) : '';
+                const tk = normText(inRec.title);
+                let mIdx = -1;
+                if (keyId && rById.has(keyId)) mIdx = rById.get(keyId);
+                else if (tk && rByTitle.has(tk)) mIdx = rByTitle.get(tk);
+
+                if (mIdx !== -1) {
+                    matchedRecIdx.add(mIdx);
+                    const target = outRecipes[mIdx];
+                    const locTime = Number(target.updatedAt) || 0;
+                    const incTime = Number(inRec.updatedAt) || 0;
+                    if (incTime > locTime) {
+                        const keepId = target.id;
+                        const keepCreated = Math.min(Number(target.createdAt) || Date.now(), Number(inRec.createdAt) || Date.now());
+                        const mergedRec = deepClone(inRec);
+                        mergedRec.id = keepId;
+                        mergedRec.createdAt = keepCreated;
+                        mergedRec.updatedAt = incTime;
+                        if (!mergedRec.img && target.img) mergedRec.img = target.img;
+                        if (!mergedRec.notes && target.notes) mergedRec.notes = String(target.notes);
+                        outRecipes[mIdx] = mergedRec;
+                    } else {
+                        if (!target.img && inRec.img) target.img = inRec.img;
+                        if (!target.notes && inRec.notes) target.notes = String(inRec.notes);
+                        target.updatedAt = Math.max(locTime, incTime);
+                        target.createdAt = Math.min(Number(target.createdAt) || Date.now(), Number(inRec.createdAt) || Date.now());
+                    }
+                } else {
+                    const cloned = deepClone(inRec);
+                    cloned.id = nextUniqueId(rIds, cloned.id);
+                    cloned.title = String(cloned.title || 'Untitled Recipe');
+                    cloned.category = String(cloned.category || 'Mains');
+                    cloned.favorite = Boolean(cloned.favorite);
+                    cloned.servings = Number(cloned.servings) > 0 ? Number(cloned.servings) : 2;
+                    cloned.ingredients = Array.isArray(cloned.ingredients) ? cloned.ingredients : [];
+                    cloned.steps = Array.isArray(cloned.steps) ? cloned.steps : [];
+                    cloned.createdAt = Number(cloned.createdAt) || Date.now();
+                    cloned.updatedAt = Number(cloned.updatedAt) || cloned.createdAt;
+                    outRecipes.push(cloned);
+                    summary.cookbookAddedFromIncoming += 1;
+                }
+            });
+
+            lRecipes.forEach((_, idx) => {
+                if (!matchedRecIdx.has(idx)) summary.cookbookKeptFromLocal += 1;
+            });
+
+            outRecipes.sort((a, b) => {
+                const fDiff = (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0);
+                if (fDiff !== 0) return fDiff;
+                return (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0);
+            });
+            merged.cookbookRecipes = outRecipes;
+        }
+
+        if (Array.isArray(local.cookbookCategories) || Array.isArray(inc.cookbookCategories)) {
+            const cSeen = new Set();
+            const mergedCbCats = [];
+            [...toArray(local.cookbookCategories), ...toArray(inc.cookbookCategories)].forEach(rawCat => {
+                const name = String(rawCat || '').trim();
+                const key = normText(name);
+                if (key && !cSeen.has(key)) {
+                    cSeen.add(key);
+                    mergedCbCats.push(name);
+                }
+            });
+            merged.cookbookCategories = mergedCbCats;
+        }
+
         // 8. Daily Routine, UI & Any Other Extra Keys
         const lRoutine = toArray(local.dailyRoutine);
         const iRoutine = toArray(inc.dailyRoutine);
@@ -1233,6 +1324,7 @@
             summary.breathingAddedFromIncoming +
             summary.intervalPresetsAddedFromIncoming +
             summary.personalNotesAddedFromIncoming +
+            summary.cookbookAddedFromIncoming +
             summary.notesMerged;
 
         summary.totalLocalPreserved =
@@ -1244,7 +1336,8 @@
             summary.mileageKeptFromLocal +
             summary.workoutsKeptFromLocal +
             summary.climbingKeptFromLocal +
-            summary.personalNotesKeptFromLocal;
+            summary.personalNotesKeptFromLocal +
+            summary.cookbookKeptFromLocal;
 
         summary.hasAnyDifference = summary.totalIncomingChanges > 0 || summary.totalLocalPreserved > 0;
 
@@ -1478,6 +1571,12 @@
             if (summary.personalNotesAddedFromIncoming) parts.push(`<span class="fm-green">+${summary.personalNotesAddedFromIncoming} note${summary.personalNotesAddedFromIncoming === 1 ? '' : 's'}</span>`);
             if (summary.personalNotesKeptFromLocal) parts.push(`<span class="fm-blue">${summary.personalNotesKeptFromLocal} local kept</span>`);
             rows.push({ label: 'Personal Notes', html: parts.join(' · ') });
+        }
+        if (summary.cookbookAddedFromIncoming || summary.cookbookKeptFromLocal) {
+            const parts = [];
+            if (summary.cookbookAddedFromIncoming) parts.push(`<span class="fm-green">+${summary.cookbookAddedFromIncoming} recipe${summary.cookbookAddedFromIncoming === 1 ? '' : 's'}</span>`);
+            if (summary.cookbookKeptFromLocal) parts.push(`<span class="fm-blue">${summary.cookbookKeptFromLocal} local kept</span>`);
+            rows.push({ label: 'Cookbook', html: parts.join(' · ') });
         }
         if (summary.notesMerged) {
             rows.push({ label: 'Notes', html: `<span class="fm-yellow">${summary.notesMerged} note${summary.notesMerged === 1 ? '' : 's'} combined</span>` });

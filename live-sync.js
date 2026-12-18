@@ -162,6 +162,7 @@
         if (Array.isArray(s.savedExercises) && s.savedExercises.length > 0) return false;
         if (Array.isArray(s.intervalPresets) && s.intervalPresets.length > 0) return false;
         if (Array.isArray(s.personalNotes) && s.personalNotes.length > 0) return false;
+        if (Array.isArray(s.cookbookRecipes) && s.cookbookRecipes.length > 0) return false;
 
         if (s.workouts && typeof s.workouts === 'object') {
             const hasWorkout = Object.values(s.workouts).some((w) => {
