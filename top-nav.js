@@ -22,6 +22,7 @@
     const ORDER_KEY = 'frog_nav_order';
     const HIDDEN_TABS_KEY = 'frog_nav_hidden_tabs';
     const REQUIRED_TABS = new Set(['index.html', 'data.html']);
+    const DEFAULT_HIDDEN_TABS = ['mileage.html'];
     const CHILL_PREFS_KEY = 'frog_chill_prefs';
     const CHILL_META_CACHE_KEY = 'frog_chill_track_meta';
     const CHILL_LIST_CACHE_KEY = 'frog_chill_playlist_ids';
@@ -110,8 +111,12 @@
             if (stateRaw && stateRaw.ui && Array.isArray(stateRaw.ui.hiddenNavTabs)) {
                 return new Set(normalizeHiddenTabs(stateRaw.ui.hiddenNavTabs));
             }
+            // Existing users who already have logged mileage trips keep Mileage visible by default
+            if (stateRaw && Array.isArray(stateRaw.mileage) && stateRaw.mileage.length > 0) {
+                return new Set();
+            }
         } catch (e) {}
-        return new Set();
+        return new Set(DEFAULT_HIDDEN_TABS);
     }
 
     function syncHiddenTabsFromMaster() {
