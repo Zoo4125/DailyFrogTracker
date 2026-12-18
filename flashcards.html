@@ -392,6 +392,63 @@
             outline: none;
         }
         .fc-limit-input:focus { border-color: var(--primary); }
+        .fc-card-corner-cat {
+            position: absolute;
+            top: 14px;
+            left: 16px;
+            color: var(--purple);
+            font-weight: 800;
+            font-size: 0.74rem;
+            letter-spacing: 0.6px;
+            opacity: 0.25;
+            cursor: default;
+            user-select: none;
+            max-width: calc(100% - 76px);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transform-origin: left center;
+            transition: all 0.3s ease;
+        }
+        .fc-card-corner-cat:hover {
+            opacity: 1;
+            transform: scale(1.1);
+            text-shadow: 0 0 15px rgba(192, 132, 252, 0.85);
+            filter: drop-shadow(0 0 6px rgba(192, 132, 252, 0.7));
+        }
+        .fc-card-edit-btn {
+            position: absolute;
+            top: 12px;
+            right: 14px;
+            width: 34px;
+            height: 34px;
+            border: none;
+            background: transparent;
+            color: #fafafa;
+            opacity: 0.25;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.05rem;
+            padding: 0;
+            user-select: none;
+            transition: all 0.3s ease;
+        }
+        .fc-card-edit-btn:hover,
+        .fc-card-edit-btn:focus-visible {
+            opacity: 1;
+            transform: scale(1.3);
+            text-shadow: 0 0 15px #ffd700;
+            filter: drop-shadow(0 0 6px #ffd700);
+            outline: none;
+        }
+        .fc-card-edit-btn:active {
+            opacity: 1;
+            transform: scale(0.95);
+            text-shadow: 0 0 18px #ffd700;
+            filter: drop-shadow(0 0 8px #ffd700);
+        }
         .fc-card-badges {
             display: flex;
             align-items: center;
@@ -399,6 +456,49 @@
             flex-wrap: wrap;
             gap: 8px;
             margin-bottom: 16px;
+            padding: 0 42px;
+        }
+        .fc-card-box.has-corner-cat .fc-card-badges {
+            padding: 0 115px;
+        }
+        .fc-layman-box {
+            margin-top: 14px;
+            padding: 8px 14px;
+            border-radius: 10px;
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.28);
+            color: #bbf7d0;
+            font-size: 0.9rem;
+            font-weight: 600;
+            line-height: 1.4;
+            max-width: 92%;
+            word-break: break-word;
+            display: none;
+        }
+        .fc-layman-label {
+            display: inline-block;
+            font-size: 0.65rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--success);
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+        .fc-manage-layman {
+            margin-top: -6px;
+            margin-bottom: 12px;
+            font-size: 0.78rem;
+            color: #86efac;
+            word-break: break-word;
+        }
+        .fc-manage-layman span {
+            font-size: 0.65rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--success);
+            margin-right: 6px;
         }
         .cat-badge {
             display: inline-block;
@@ -422,6 +522,12 @@
             gap: 10px;
             flex-wrap: wrap;
         }
+        .cat-settings-hdr-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
         .cat-settings-title {
             font-size: 0.8rem;
             color: #a1a1aa;
@@ -442,6 +548,58 @@
             font-size: 0.84rem;
             font-weight: 700;
         }
+        .cat-vis-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            border: 1px solid rgba(59, 130, 246, 0.35);
+            background: rgba(59, 130, 246, 0.1);
+            color: #93c5fd;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+        .cat-vis-btn:hover {
+            border-color: #60a5fa;
+            background: rgba(59, 130, 246, 0.2);
+            color: #fff;
+        }
+        .cat-vis-btn.is-hidden {
+            opacity: 0.55;
+            border-color: #27272a;
+            background: #141417;
+            color: #71717a;
+        }
+        .cat-vis-btn.is-hidden:hover {
+            opacity: 0.9;
+            border-color: #52525b;
+            color: #d4d4d8;
+        }
+        .cat-all-settings-hint {
+            padding: 12px 14px;
+            background: #0d0d10;
+            border: 1px dashed #27272a;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            color: #a1a1aa;
+            line-height: 1.45;
+        }
+        .cat-add-btn {
+            background: transparent;
+            border: 1px dashed #3f3f46;
+            color: #a1a1aa;
+            padding: 7px 12px;
+            border-radius: 8px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.18s;
+        }
+        .cat-add-btn:hover { border-color: var(--purple); color: var(--purple); }
         .cat-del-btn {
             background: transparent;
             border: 1px solid #3f3f46;
@@ -573,11 +731,26 @@
             transition: 0.18s;
         }
         .mini-reset-btn:hover { border-color: #fff; color: #fff; }
-        .manage-search-wrap {
+        .manage-search-row {
             width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .manage-search-wrap {
+            flex: 1;
+            min-width: 0;
             position: relative;
             display: flex;
             align-items: center;
+        }
+        .manage-sort-select {
+            width: auto;
+            flex-shrink: 0;
+            padding: 13px 12px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
         }
         .manage-search-clear {
             position: absolute;
@@ -600,6 +773,149 @@
         }
         .unburn-btn:hover { color: #fff; transform: scale(1.12); }
 
+        /* WaniKani 5-Stage SRS Mastery Strip */
+        .fc-srs-strip {
+            width: 100%;
+            max-width: 820px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .fc-srs-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 8px;
+            width: 100%;
+        }
+        .fc-srs-tile {
+            background: #121216;
+            border: 1px solid var(--border);
+            border-top: 3px solid var(--srs-color, #a1a1aa);
+            border-radius: 10px;
+            padding: 9px 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            cursor: pointer;
+            transition: transform 0.16s, border-color 0.16s, box-shadow 0.16s, background 0.16s;
+            min-width: 0;
+        }
+        .fc-srs-tile:hover {
+            transform: translateY(-2px);
+            border-color: var(--srs-color, #fff);
+            background: var(--srs-bg, rgba(255,255,255,0.04));
+        }
+        .fc-srs-tile.active {
+            border-color: var(--srs-color, #fff);
+            background: var(--srs-bg, rgba(255,255,255,0.08));
+            box-shadow: 0 0 14px var(--srs-glow, rgba(255,255,255,0.18));
+        }
+        .fc-srs-count {
+            font-size: 1.25rem;
+            font-weight: 900;
+            font-family: ui-monospace, monospace;
+            color: var(--srs-color, #fff);
+            line-height: 1.1;
+        }
+        .fc-srs-name {
+            font-size: 0.65rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #d4d4d8;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
+        }
+        .fc-srs-meta-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding: 0 2px;
+        }
+        .fc-srs-meta-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .fc-srs-new-chip {
+            background: transparent;
+            border: 1px solid #3f3f46;
+            color: #a1a1aa;
+            border-radius: 999px;
+            padding: 2px 10px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.16s;
+        }
+        .fc-srs-new-chip:hover, .fc-srs-new-chip.active {
+            border-color: #e4e4e7;
+            color: #fff;
+            background: rgba(255,255,255,0.08);
+        }
+        .fc-srs-clear-chip {
+            background: rgba(59, 130, 246, 0.14);
+            border: 1px solid rgba(59, 130, 246, 0.45);
+            color: #93c5fd;
+            border-radius: 999px;
+            padding: 2px 10px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .fc-srs-burn-pct {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #f97316;
+            font-family: monospace;
+            margin-left: auto;
+        }
+        .srs-pill {
+            display: inline-block;
+            font-weight: 800;
+            font-size: 0.68rem;
+            padding: 3px 10px;
+            border-radius: 999px;
+            letter-spacing: 0.5px;
+            border: 1px solid;
+        }
+        @keyframes srsPop {
+            0% { transform: translate(-50%, 8px) scale(0.85); opacity: 0; }
+            18% { transform: translate(-50%, -6px) scale(1.06); opacity: 1; }
+            80% { transform: translate(-50%, -18px) scale(1); opacity: 1; }
+            100% { transform: translate(-50%, -34px) scale(0.96); opacity: 0; }
+        }
+        .fc-stage-popup {
+            position: fixed;
+            top: 22%;
+            left: 50%;
+            transform: translate(-50%, 0);
+            background: rgba(18, 18, 22, 0.96);
+            border: 2px solid #fff;
+            color: #fff;
+            padding: 9px 22px;
+            border-radius: 999px;
+            font-size: 0.92rem;
+            font-weight: 900;
+            letter-spacing: 0.7px;
+            pointer-events: none;
+            display: none;
+            z-index: 5500;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.75);
+            white-space: nowrap;
+        }
+        .fc-stage-popup.show {
+            display: block;
+            animation: srsPop 1.5s ease-out forwards;
+        }
+
         @media (max-width: 640px) {
             body { padding: 20px 14px; }
             .nav-bar { display: flex; flex-direction: column; align-items: center; gap: 10px; }
@@ -609,8 +925,15 @@
             .score-row .tool-btn { padding: 8px 4px !important; font-size: 0.68rem; letter-spacing: 0.5px; min-width: 54px; }
             .shortcut-hint { display: none; }
             .fc-card-box { padding: 24px 16px; }
+            .fc-card-box.has-corner-cat .fc-card-badges { padding: 24px 8px 0; }
             .tab-row .tool-btn { font-size: 0.68rem; letter-spacing: 0.8px; padding: 10px 6px; }
             .fc-cat-pill, .fc-cat-action-btn { padding: 6px 11px; font-size: 0.72rem; }
+            .fc-srs-grid { gap: 5px; }
+            .fc-srs-tile { padding: 8px 1px; border-radius: 8px; }
+            .fc-srs-count { font-size: 1.05rem; }
+            .fc-srs-name { font-size: 0.44rem; letter-spacing: -0.2px; }
+            .manage-search-row { flex-direction: column; align-items: stretch; }
+            .manage-sort-select { width: 100%; padding: 10px 12px; }
             .cat-settings-top-grid { grid-template-columns: 1fr; }
             .intervals-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
@@ -659,6 +982,7 @@
 
 <div id="firework-container" class="firework-container"></div>
 <div id="toast" class="toast"></div>
+<div id="fcStagePopup" class="fc-stage-popup"></div>
 
 <!-- Edit Flashcard Modal -->
 <div id="editFcModal" class="modal-overlay">
@@ -671,6 +995,7 @@
         <input type="text" id="editFcHint" class="custom-input" placeholder="Hint (Optional)...">
         <textarea id="editFcAlt" class="custom-input" placeholder="Alt Questions (one per line)..." style="min-height:60px; resize:vertical;"></textarea>
         <textarea id="editFcBack" class="custom-input" placeholder="Answer..." style="min-height:90px; resize:vertical;"></textarea>
+        <input type="text" id="editFcLayman" class="custom-input" placeholder="Layman's Answer (Optional, short plain-English summary)...">
 
         <div style="display:flex; gap:10px; width:100%; margin:6px 0;">
             <div style="flex:1; display:flex; flex-direction:column; align-items:center;">
@@ -691,6 +1016,19 @@
 
         <button id="editFcSaveBtn" class="confirm-btn" onclick="saveEditFc()" style="width:100%;">Save Changes</button>
         <div id="editUploadSpinner" class="spinner"></div>
+    </div>
+</div>
+
+<!-- Add Category Modal -->
+<div id="addCatModal" class="modal-overlay" style="z-index:4600;" onclick="if(event.target === this) closeAddCatModal()">
+    <div class="sync-modal narrow">
+        <div class="modal-close" onclick="closeAddCatModal()">✕</div>
+        <h3 style="color:var(--purple); margin:0 0 6px 0;">New Category</h3>
+        <input type="text" id="newCatNameInput" class="custom-input" placeholder="e.g. Vocabulary, Formulas, Anatomy..." maxlength="40" onkeydown="if(event.key==='Enter') submitAddCategory()">
+        <div style="display:flex; gap:10px; width:100%; margin-top:6px;">
+            <button type="button" class="btn btn-outline" style="flex:1;" onclick="closeAddCatModal()">Cancel</button>
+            <button type="button" class="confirm-btn" style="flex:1; padding:10px 16px;" onclick="submitAddCategory()">Add</button>
+        </div>
     </div>
 </div>
 
@@ -724,8 +1062,9 @@
 
         <div id="fcCardContainer" style="width:100%; display:none; flex-direction:column; align-items:center;">
             <div class="fc-card-box">
+                <span id="fcCardCornerCat" class="fc-card-corner-cat" style="display:none;"></span>
+                <button type="button" id="fcCardEditBtn" class="fc-card-edit-btn" onclick="if(currentFc) openEditFc(currentFc.id);" title="Edit this card" aria-label="Edit this card">✏️</button>
                 <div id="fcCardBadges" class="fc-card-badges">
-                    <span id="fcCatBadge" class="cat-badge" style="display:none;"></span>
                     <span id="fcReverseBadge" class="cat-badge" style="display:none; color:var(--frog); border-color:rgba(250,204,21,0.4); background:rgba(250,204,21,0.12);">⇄ Reversed</span>
                     <span id="fcArticleBadge" class="article-badge" style="display:none; margin-bottom:0;"></span>
                 </div>
@@ -741,6 +1080,7 @@
 
                 <img id="fcBackImgDisplay" class="fc-review-img">
                 <div id="fcBackText" style="font-size:1.05rem; color:#d4d4d8; display:none; word-break:break-word; white-space:pre-wrap; line-height:1.5;"></div>
+                <div id="fcLaymanDisplay" class="fc-layman-box"></div>
             </div>
 
             <div id="fcShowBtnWrap" style="width:100%; margin-top:20px; max-width:500px;">
@@ -748,7 +1088,6 @@
             </div>
 
             <div id="fcScoreBtns" class="score-row" style="margin-top:20px;">
-                <button onclick="if(currentFc) openEditFc(currentFc.id);" class="tool-btn" style="padding:10px 12px; border-color:#3f3f46; color:#a1a1aa;" title="Edit this card">✏️</button>
                 <button onclick="fcAnswer(0)" class="tool-btn" style="flex:1; padding:10px 4px; border-color:var(--danger); color:var(--danger);">Again<br><span id="fcTime0" style="font-size:0.65rem; opacity:0.75;">1m</span></button>
                 <button onclick="fcAnswer(1)" class="tool-btn" style="flex:1; padding:10px 4px; border-color:#f97316; color:#f97316;">Hard<br><span id="fcTime1" style="font-size:0.65rem; opacity:0.75;">6h</span></button>
                 <button onclick="fcAnswer(2)" class="tool-btn" style="flex:1; padding:10px 4px; border-color:var(--frog); color:var(--frog);">Okay<br><span id="fcTime2" style="font-size:0.65rem; opacity:0.75;">12h</span></button>
@@ -770,34 +1109,42 @@
         <!-- Category Settings Card -->
         <div id="fcCatSettingsCard" class="manage-card">
             <div class="cat-settings-hdr">
-                <span class="cat-settings-title">⚙️ Category Settings</span>
-                <div class="cat-settings-hdr-right">
+                <div class="cat-settings-hdr-left">
                     <select id="fcSettingsCatSelect" class="custom-input fc-cat-select cat-settings-select" aria-label="Settings Category" onchange="onSettingsCategoryChange(this.value)"></select>
+                    <button type="button" id="fcCatVisBtn" class="cat-vis-btn" onclick="toggleSettingsCategoryVisibility()" title="Show or hide this category in the top bar" aria-label="Toggle category visibility in top bar" aria-pressed="true"></button>
+                </div>
+                <div class="cat-settings-hdr-right">
+                    <button type="button" id="fcAddCatBtn" class="cat-add-btn" onclick="openAddCatModal(null)">+ Category</button>
                     <button type="button" id="fcDeleteCatBtn" class="cat-del-btn" onclick="requestDeleteCategory()">✕ Delete Category</button>
                 </div>
             </div>
-            <div class="cat-settings-top-grid">
-                <div class="cat-setting-box">
-                    <div class="cat-setting-name">
-                        <span>Daily New Cards</span>
-                        <span id="fcSettingStudiedToday" class="cat-setting-sub">0/8 studied today</span>
-                    </div>
-                    <input type="number" id="fcSettingNewLimit" class="fc-limit-input" min="0" max="200" step="1" aria-label="Daily new cards limit" onchange="saveCategoryNewLimitFromSettings(this.value)">
-                </div>
-                <label class="cat-setting-box" style="cursor:pointer;">
-                    <span class="cat-setting-name">
-                        <span>Reverse Flip (Back → Front)</span>
-                        <span class="cat-setting-sub">Show answer side first in review</span>
-                    </span>
-                    <span class="toggle-switch">
-                        <input type="checkbox" id="fcReverseFlipToggle" onchange="saveCategoryReverseFromSettings(this.checked)">
-                    </span>
-                </label>
+            <div id="fcAllSettingsHint" class="cat-all-settings-hint" style="display:none;">
+                <strong>"All"</strong> combines due cards from every category in Review and all cards in Manage. Use the eye button above to show or hide the <strong>"All"</strong> tab in the top bar.
             </div>
-            <div class="intervals-grid" id="fcIntervalsGrid"></div>
-            <div class="cat-settings-footer">
-                <span class="cat-setting-sub">Adjust 1st-review timing &amp; limits per category (synced automatically).</span>
-                <button type="button" class="mini-reset-btn" onclick="resetCategorySettings()">↺ Reset Defaults</button>
+            <div id="fcCatSettingsBody">
+                <div class="cat-settings-top-grid">
+                    <div class="cat-setting-box">
+                        <div class="cat-setting-name">
+                            <span>Daily New Cards</span>
+                            <span id="fcSettingStudiedToday" class="cat-setting-sub">0/8 studied today</span>
+                        </div>
+                        <input type="number" id="fcSettingNewLimit" class="fc-limit-input" min="0" max="200" step="1" aria-label="Daily new cards limit" onchange="saveCategoryNewLimitFromSettings(this.value)">
+                    </div>
+                    <label class="cat-setting-box" style="cursor:pointer;">
+                        <span class="cat-setting-name">
+                            <span>Reverse Flip (Back → Front)</span>
+                            <span class="cat-setting-sub">Show answer side first in review</span>
+                        </span>
+                        <span class="toggle-switch">
+                            <input type="checkbox" id="fcReverseFlipToggle" onchange="saveCategoryReverseFromSettings(this.checked)">
+                        </span>
+                    </label>
+                </div>
+                <div class="intervals-grid" id="fcIntervalsGrid"></div>
+                <div class="cat-settings-footer">
+                    <span class="cat-setting-sub">Adjust 1st-review timing &amp; limits per category (synced automatically).</span>
+                    <button type="button" class="mini-reset-btn" onclick="resetCategorySettings()">↺ Reset Defaults</button>
+                </div>
             </div>
         </div>
 
@@ -809,6 +1156,7 @@
             <input type="text" id="fcHintInput" class="custom-input" placeholder="Hint (Optional)...">
             <textarea id="fcAltInput" class="custom-input" placeholder="Alternative Questions (one per line, optional)..." style="resize:vertical; min-height:55px;"></textarea>
             <textarea id="fcBackInput" class="custom-input" placeholder="Back (Answer/Definition)... use ==text== to highlight" style="resize:vertical; min-height:90px;"></textarea>
+            <input type="text" id="fcLaymanInput" class="custom-input" placeholder="Layman's Answer (Optional, short plain-English summary)...">
 
             <div style="display:flex; gap:10px; width:100%; margin-top:4px;">
                 <div style="flex:1; display:flex; flex-direction:column; align-items:center;">
@@ -831,9 +1179,19 @@
             <div id="uploadSpinner" class="spinner"></div>
         </div>
 
-        <div class="manage-search-wrap">
-            <input type="text" id="fcManageSearch" class="custom-input" style="padding-right:34px;" placeholder="Search cards by question, answer, or reference..." oninput="onManageSearchInput(this.value)">
-            <button type="button" id="fcManageSearchClear" class="manage-search-clear" onclick="clearManageSearch()" title="Clear search">✕</button>
+        <!-- WaniKani 5-Stage SRS Strip (Manage Only, above Existing Flashcards) -->
+        <div id="fcSrsStrip" class="fc-srs-strip"></div>
+
+        <div class="manage-search-row">
+            <div class="manage-search-wrap">
+                <input type="text" id="fcManageSearch" class="custom-input" style="padding-right:34px;" placeholder="Search cards by question, answer, or reference..." oninput="onManageSearchInput(this.value)">
+                <button type="button" id="fcManageSearchClear" class="manage-search-clear" onclick="clearManageSearch()" title="Clear search">✕</button>
+            </div>
+            <select id="fcManageSortSelect" class="custom-input fc-cat-select manage-sort-select" aria-label="Sort flashcards" onchange="onManageSortChange(this.value)">
+                <option value="rank_desc" selected>Sort: Rank (High → Low)</option>
+                <option value="rank_asc">Sort: Rank (Low → High)</option>
+                <option value="newest">Sort: Newest</option>
+            </select>
         </div>
 
         <div id="fcList" style="width:100%; text-align:left; display:flex; flex-direction:column; gap:10px;"></div>
@@ -874,6 +1232,10 @@
         if (!raw.fcCategoryLimits || typeof raw.fcCategoryLimits !== 'object' || Array.isArray(raw.fcCategoryLimits)) raw.fcCategoryLimits = {};
         if (!raw.fcCategorySettings || typeof raw.fcCategorySettings !== 'object' || Array.isArray(raw.fcCategorySettings)) raw.fcCategorySettings = {};
         if (!Array.isArray(raw.fcRemovedStarterCats)) raw.fcRemovedStarterCats = [];
+        if (!Array.isArray(raw.fcHiddenCategories)) raw.fcHiddenCategories = [];
+        if (typeof raw.fcLastCategory !== 'string') raw.fcLastCategory = '';
+        if (!raw.fcPrestige || typeof raw.fcPrestige !== 'object' || Array.isArray(raw.fcPrestige)) raw.fcPrestige = {};
+        if (!Number.isFinite(Number(raw.fcTotalBurns)) || Number(raw.fcTotalBurns) < 0) raw.fcTotalBurns = 0;
         if (!raw.fcNewTrackerByCat || typeof raw.fcNewTrackerByCat !== 'object' || Array.isArray(raw.fcNewTrackerByCat)) raw.fcNewTrackerByCat = {};
         if (!raw.studyNotes || typeof raw.studyNotes !== 'object') raw.studyNotes = {};
         return raw;
@@ -920,7 +1282,7 @@
     let editFrontRemoved = false;
     let editBackRemoved = false;
     let currentTab = 'review';
-    let activeCategory = localStorage.getItem(ACTIVE_FC_CAT_KEY) || 'all';
+    let activeCategory = localStorage.getItem(ACTIVE_FC_CAT_KEY) || state.fcLastCategory || 'all';
     let settingsCategory = activeCategory !== 'all' ? activeCategory : DEFAULT_FC_CATEGORY;
     let manageSearchQuery = '';
     let deleteCatConfirmTimer = null;
@@ -939,6 +1301,19 @@
     let isFirstSignalSnapshot = true;
     let seenSignalId = localStorage.getItem('frog_last_handled_signal_id') || '';
     let audioCtx = null;
+
+    const SRS_STAGES = [
+        { key: 'apprentice', label: 'Apprentice', color: '#ec4899', bg: 'rgba(236, 72, 153, 0.14)', glow: 'rgba(236, 72, 153, 0.25)' },
+        { key: 'guru', label: 'Guru', color: '#a855f7', bg: 'rgba(168, 85, 247, 0.14)', glow: 'rgba(168, 85, 247, 0.25)' },
+        { key: 'master', label: 'Master', color: '#3b82f6', bg: 'rgba(59, 130, 246, 0.14)', glow: 'rgba(59, 130, 246, 0.25)' },
+        { key: 'enlightened', label: 'Enlightened', color: '#0ea5e9', bg: 'rgba(14, 165, 233, 0.14)', glow: 'rgba(14, 165, 233, 0.25)' },
+        { key: 'burned', label: 'Burned', color: '#f97316', bg: 'rgba(249, 115, 22, 0.14)', glow: 'rgba(249, 115, 22, 0.25)' }
+    ];
+    const SRS_ORDER = { new: 0, apprentice: 1, guru: 2, master: 3, enlightened: 4, burned: 5 };
+
+    let activeSrsFilter = null;
+    let manageSortMode = 'rank_desc';
+    let stagePopupTimer = null;
 
     function getTodayKey(dateObj = new Date()) {
         const yyyy = dateObj.getFullYear();
@@ -966,12 +1341,155 @@
         fresh.fcCategoryLimits = (state.fcCategoryLimits && typeof state.fcCategoryLimits === 'object') ? state.fcCategoryLimits : {};
         fresh.fcCategorySettings = (state.fcCategorySettings && typeof state.fcCategorySettings === 'object') ? state.fcCategorySettings : {};
         fresh.fcRemovedStarterCats = Array.isArray(state.fcRemovedStarterCats) ? state.fcRemovedStarterCats : [];
+        fresh.fcHiddenCategories = Array.isArray(state.fcHiddenCategories) ? state.fcHiddenCategories : [];
+        fresh.fcLastCategory = typeof state.fcLastCategory === 'string' ? state.fcLastCategory : (activeCategory || 'all');
+        fresh.fcPrestige = (state.fcPrestige && typeof state.fcPrestige === 'object') ? state.fcPrestige : {};
+        fresh.fcTotalBurns = Math.max(0, Number(state.fcTotalBurns) || 0);
         fresh.fcNewTrackerByCat = (state.fcNewTrackerByCat && typeof state.fcNewTrackerByCat === 'object') ? state.fcNewTrackerByCat : {};
         fresh.studyNotes = state.studyNotes || {};
         fresh.lastUpdated = Date.now();
         state = fresh;
         localStorage.setItem('discipline_v12', JSON.stringify(state));
         updateHeaderCounts();
+    }
+
+    function getLifetimeBurns() {
+        const cardBurns = (state.flashcards || []).reduce((sum, c) => {
+            return sum + Math.max(Number(c.burnCount) || 0, c.status === 'burned' ? 1 : 0);
+        }, 0);
+        return Math.max(Number(state.fcTotalBurns) || 0, cardBurns);
+    }
+
+    function getCardSrsStage(card) {
+        if (!card) return 'new';
+        if (card.status === 'burned') return 'burned';
+        const reviews = Number(card.reviews) || 0;
+        const interval = Number(card.interval) || 0;
+        const streak = Number(card.consecutiveEasy) || 0;
+        if (reviews === 0 && interval === 0) return 'new';
+        if (interval >= 30 || streak >= 4) return 'enlightened';
+        if (interval >= 14 || streak === 3) return 'master';
+        if (interval >= 4 || streak === 2) return 'guru';
+        return 'apprentice';
+    }
+
+    function getSrsMeta(stageKey) {
+        if (stageKey === 'new') {
+            return { key: 'new', label: 'Unstarted', color: '#a1a1aa', bg: 'rgba(161, 161, 170, 0.12)', glow: 'rgba(161, 161, 170, 0.2)' };
+        }
+        return SRS_STAGES.find(s => s.key === stageKey) || SRS_STAGES[0];
+    }
+
+    function toggleSrsStageFilter(stageKey) {
+        activeSrsFilter = (activeSrsFilter === stageKey) ? null : stageKey;
+        if (activeSrsFilter && currentTab !== 'manage') {
+            setFcTab('manage');
+            return;
+        }
+        if (activeSrsFilter === 'burned') {
+            const masteredBox = document.getElementById('fcMasteredListContainer');
+            if (masteredBox) masteredBox.classList.add('show');
+        }
+        renderSrsStrip();
+        if (currentTab === 'manage') renderFcManageList();
+    }
+
+    function renderSrsStrip() {
+        const strip = document.getElementById('fcSrsStrip');
+        if (!strip) return;
+        const scopeCards = (activeCategory === 'all')
+            ? (state.flashcards || [])
+            : (state.flashcards || []).filter(c => getCardCategory(c) === activeCategory);
+
+        const counts = { new: 0, apprentice: 0, guru: 0, master: 0, enlightened: 0, burned: 0 };
+        scopeCards.forEach(c => {
+            const st = getCardSrsStage(c);
+            counts[st] = (counts[st] || 0) + 1;
+        });
+
+        const total = scopeCards.length;
+        const burnPct = total > 0 ? Math.round((counts.burned / total) * 100) : 0;
+
+        strip.innerHTML = '';
+        const grid = document.createElement('div');
+        grid.className = 'fc-srs-grid';
+
+        SRS_STAGES.forEach(stage => {
+            const tile = document.createElement('button');
+            tile.type = 'button';
+            tile.className = 'fc-srs-tile' + (activeSrsFilter === stage.key ? ' active' : '');
+            tile.dataset.srsStage = stage.key;
+            tile.style.setProperty('--srs-color', stage.color);
+            tile.style.setProperty('--srs-bg', stage.bg);
+            tile.style.setProperty('--srs-glow', stage.glow);
+            tile.title = `Filter Manage list by ${stage.label}`;
+            tile.innerHTML = `<span class="fc-srs-count">${counts[stage.key] || 0}</span><span class="fc-srs-name">${stage.label}</span>`;
+            tile.addEventListener('click', () => toggleSrsStageFilter(stage.key));
+            grid.appendChild(tile);
+        });
+        strip.appendChild(grid);
+
+        const metaRow = document.createElement('div');
+        metaRow.className = 'fc-srs-meta-row';
+
+        const metaLeft = document.createElement('div');
+        metaLeft.className = 'fc-srs-meta-left';
+
+        if (counts.new > 0 || activeSrsFilter === 'new') {
+            const newBtn = document.createElement('button');
+            newBtn.type = 'button';
+            newBtn.className = 'fc-srs-new-chip' + (activeSrsFilter === 'new' ? ' active' : '');
+            newBtn.textContent = `${counts.new} Unstarted (New)`;
+            newBtn.title = 'Filter Manage list by Unstarted cards';
+            newBtn.addEventListener('click', () => toggleSrsStageFilter('new'));
+            metaLeft.appendChild(newBtn);
+        }
+
+        if (activeSrsFilter) {
+            const clearBtn = document.createElement('button');
+            clearBtn.type = 'button';
+            clearBtn.id = 'fcSrsClearFilterBtn';
+            clearBtn.className = 'fc-srs-clear-chip';
+            clearBtn.textContent = `Showing: ${getSrsMeta(activeSrsFilter).label} ✕`;
+            clearBtn.addEventListener('click', () => toggleSrsStageFilter(activeSrsFilter));
+            metaLeft.appendChild(clearBtn);
+        }
+
+        const burnEl = document.createElement('span');
+        burnEl.className = 'fc-srs-burn-pct';
+        burnEl.textContent = `🔥 ${burnPct}% Burned (${counts.burned}/${total})`;
+
+        metaRow.appendChild(metaLeft);
+        metaRow.appendChild(burnEl);
+        strip.appendChild(metaRow);
+    }
+
+    function showStageDelta(prevStage, nextStage) {
+        if (!prevStage || !nextStage || nextStage === 'burned') return;
+        const popup = document.getElementById('fcStagePopup');
+        if (!popup) return;
+        const prevRank = SRS_ORDER[prevStage] || 0;
+        const nextRank = SRS_ORDER[nextStage] || 0;
+        const meta = getSrsMeta(nextStage);
+
+        popup.classList.remove('show');
+        void popup.offsetWidth;
+        if (nextRank > prevRank) {
+            popup.textContent = `▲ ${meta.label}!`;
+            popup.style.color = meta.color;
+            popup.style.borderColor = meta.color;
+        } else if (nextRank < prevRank) {
+            popup.textContent = `▼ ${meta.label}`;
+            popup.style.color = '#ef4444';
+            popup.style.borderColor = '#ef4444';
+        } else {
+            popup.textContent = `• ${meta.label}`;
+            popup.style.color = meta.color;
+            popup.style.borderColor = meta.color;
+        }
+        popup.classList.add('show');
+        clearTimeout(stagePopupTimer);
+        stagePopupTimer = setTimeout(() => popup.classList.remove('show'), 1550);
     }
 
     function escapeHtml(str) {
@@ -1094,12 +1612,30 @@
         return { dueCards, hiddenNewCount, newStudiedToday, newLimit };
     }
 
+    function isTopBarCatHidden(key) {
+        const target = String(key || '').trim().toLowerCase();
+        return (state.fcHiddenCategories || []).some(h => String(h || '').trim().toLowerCase() === target);
+    }
+
+    function getVisibleTopBarKeys() {
+        const keys = ['all', ...getAllCategories()];
+        return keys.filter(k => !isTopBarCatHidden(k));
+    }
+
+    function ensureValidActiveCategory() {
+        const cats = getAllCategories();
+        const visible = getVisibleTopBarKeys();
+        const isKnown = activeCategory === 'all' || cats.includes(activeCategory);
+        if (!isKnown || (visible.length > 0 && !visible.includes(activeCategory))) {
+            activeCategory = visible.length > 0 ? visible[0] : (cats[0] || 'all');
+            localStorage.setItem(ACTIVE_FC_CAT_KEY, activeCategory);
+            state.fcLastCategory = activeCategory;
+        }
+    }
+
     function getActiveDueData(now = Date.now(), todayKey = getTodayKey()) {
         const cats = getAllCategories();
-        if (activeCategory !== 'all' && !cats.includes(activeCategory)) {
-            activeCategory = 'all';
-            localStorage.setItem(ACTIVE_FC_CAT_KEY, 'all');
-        }
+        ensureValidActiveCategory();
         if (activeCategory === 'all') {
             let dueCards = [];
             let hiddenNewCount = 0;
@@ -1114,16 +1650,23 @@
         return getDueDataForCategory(activeCategory, now, todayKey);
     }
 
+    function syncFromUpdatedState() {
+        state = loadMasterState();
+        const remembered = localStorage.getItem(ACTIVE_FC_CAT_KEY) || state.fcLastCategory;
+        if (remembered) activeCategory = remembered;
+        ensureValidActiveCategory();
+        populateCategoryDropdowns();
+        updateHeaderCounts();
+        if (currentTab === 'review' && !isCramMode) renderNextFlashcard();
+        else if (currentTab === 'manage') {
+            renderCategorySettingsCard();
+            renderFcManageList();
+        }
+    }
+
     window.addEventListener('storage', (e) => {
         if (e.key === 'discipline_v12') {
-            state = loadMasterState();
-            populateCategoryDropdowns();
-            updateHeaderCounts();
-            if (currentTab === 'review' && !isCramMode) renderNextFlashcard();
-            else if (currentTab === 'manage') {
-                renderCategorySettingsCard();
-                renderFcManageList();
-            }
+            syncFromUpdatedState();
         }
     });
 
@@ -1256,30 +1799,29 @@
             document.getElementById('fcTabReview').classList.add('active-tab');
             document.getElementById('fcReviewArea').style.display = 'flex';
             renderCategoryBar();
+            renderSrsStrip();
             renderNextFlashcard();
         } else {
             document.getElementById('fcTabManage').classList.add('active-tab');
             document.getElementById('fcManageArea').style.display = 'flex';
             populateCategoryDropdowns();
             renderCategoryBar();
+            renderSrsStrip();
             renderCategorySettingsCard();
             renderFcManageList();
         }
     }
 
     function updateHeaderCounts() {
+        ensureValidActiveCategory();
         const dueCount = updateFcDueCount();
-        const cats = getAllCategories();
-        if (activeCategory !== 'all' && !cats.includes(activeCategory)) {
-            activeCategory = 'all';
-            localStorage.setItem(ACTIVE_FC_CAT_KEY, 'all');
-        }
         const totalCount = (activeCategory === 'all')
             ? state.flashcards.length
             : state.flashcards.filter(c => getCardCategory(c) === activeCategory).length;
         document.getElementById('fcTotalCount').innerText = totalCount;
         document.getElementById('studyDaysBadge').innerText = `${(state.fcStudyDays || []).length} Days Studied`;
         renderCategoryBar();
+        renderSrsStrip();
         return dueCount;
     }
 
@@ -1328,13 +1870,15 @@
     function setActiveCategory(cat) {
         const cats = getAllCategories();
         activeCategory = (cat === 'all' || cats.includes(cat)) ? cat : 'all';
+        ensureValidActiveCategory();
         localStorage.setItem(ACTIVE_FC_CAT_KEY, activeCategory);
+        state.fcLastCategory = activeCategory;
         if (activeCategory !== 'all') {
             settingsCategory = activeCategory;
         }
         exitCramMode(false);
+        saveFlashcardData();
         populateCategoryDropdowns();
-        updateHeaderCounts();
         if (currentTab === 'review') renderNextFlashcard();
         else if (currentTab === 'manage') {
             renderCategorySettingsCard();
@@ -1342,27 +1886,42 @@
         }
     }
 
-    function promptAddCategory(selectTarget = null) {
-        const raw = prompt('Enter new flashcard category name (e.g. Vocabulary, Formulas, Anatomy):');
-        if (raw === null) {
-            if (selectTarget === 'add') {
-                const sel = document.getElementById('fcCategorySelect');
-                if (sel) sel.value = lastAddCategory;
-            } else if (selectTarget === 'edit') {
-                const sel = document.getElementById('editFcCategory');
-                if (sel) sel.value = lastEditCategory;
-            }
-            return;
+    let pendingAddCatTarget = null;
+
+    function openAddCatModal(selectTarget = null) {
+        pendingAddCatTarget = selectTarget;
+        const modal = document.getElementById('addCatModal');
+        const inp = document.getElementById('newCatNameInput');
+        if (!modal || !inp) return;
+        inp.value = '';
+        modal.style.display = 'flex';
+        setTimeout(() => inp.focus(), 20);
+    }
+
+    function closeAddCatModal() {
+        const modal = document.getElementById('addCatModal');
+        if (modal) modal.style.display = 'none';
+        if (pendingAddCatTarget === 'add') {
+            const sel = document.getElementById('fcCategorySelect');
+            if (sel) sel.value = lastAddCategory;
+        } else if (pendingAddCatTarget === 'edit') {
+            const sel = document.getElementById('editFcCategory');
+            if (sel) sel.value = lastEditCategory;
         }
-        const trimmed = raw.trim().slice(0, 40);
+        pendingAddCatTarget = null;
+    }
+
+    function submitAddCategory() {
+        const inp = document.getElementById('newCatNameInput');
+        if (!inp) return;
+        const trimmed = inp.value.trim().slice(0, 40);
         if (!trimmed) {
             showToast('Category name cannot be empty.');
-            if (selectTarget === 'add') document.getElementById('fcCategorySelect').value = lastAddCategory;
-            if (selectTarget === 'edit') document.getElementById('editFcCategory').value = lastEditCategory;
+            inp.focus();
             return;
         }
         const existing = getAllCategories().find(c => c.toLowerCase() === trimmed.toLowerCase());
-        let finalName = existing || trimmed;
+        const finalName = existing || trimmed;
         if (!existing) {
             if (!Array.isArray(state.fcCategories)) state.fcCategories = [];
             state.fcCategories.push(trimmed);
@@ -1374,17 +1933,26 @@
         } else {
             showToast(`Selected existing category "${existing}".`);
         }
-        if (selectTarget === 'add') {
+
+        const target = pendingAddCatTarget;
+        pendingAddCatTarget = null;
+        const modal = document.getElementById('addCatModal');
+        if (modal) modal.style.display = 'none';
+
+        if (target === 'add') {
             lastAddCategory = finalName;
             populateCategoryDropdowns();
             document.getElementById('fcCategorySelect').value = finalName;
             syncRefPlaceholder('fcCategorySelect', 'fcArticleInput');
-        } else if (selectTarget === 'edit') {
+            renderCategorySettingsCard();
+        } else if (target === 'edit') {
             lastEditCategory = finalName;
             populateCategoryDropdowns();
             document.getElementById('editFcCategory').value = finalName;
             syncRefPlaceholder('editFcCategory', 'editFcArticle');
+            renderCategorySettingsCard();
         } else {
+            settingsCategory = finalName;
             setActiveCategory(finalName);
         }
     }
@@ -1393,7 +1961,7 @@
         const sel = document.getElementById(mode === 'edit' ? 'editFcCategory' : 'fcCategorySelect');
         if (!sel) return;
         if (sel.value === '__new__') {
-            promptAddCategory(mode);
+            openAddCatModal(mode);
             return;
         }
         if (mode === 'edit') {
@@ -1516,14 +2084,22 @@
             }
             if (state.fcCategorySettings) delete state.fcCategorySettings[target];
             if (state.fcCategoryLimits) delete state.fcCategoryLimits[target];
-
-            if (activeCategory === target) {
-                activeCategory = 'all';
-                localStorage.setItem(ACTIVE_FC_CAT_KEY, 'all');
+            if (state.fcPrestige) delete state.fcPrestige[target];
+            if (Array.isArray(state.fcHiddenCategories)) {
+                state.fcHiddenCategories = state.fcHiddenCategories.filter(
+                    c => String(c || '').trim().toLowerCase() !== target.toLowerCase()
+                );
             }
+
             settingsCategory = fallbackCat;
             if (lastAddCategory === target) lastAddCategory = fallbackCat;
             if (lastEditCategory === target) lastEditCategory = fallbackCat;
+            ensureValidActiveCategory();
+            if (activeCategory === target) {
+                activeCategory = fallbackCat;
+                localStorage.setItem(ACTIVE_FC_CAT_KEY, activeCategory);
+                state.fcLastCategory = activeCategory;
+            }
 
             saveFlashcardData();
             populateCategoryDropdowns();
@@ -1537,6 +2113,47 @@
         }
     }
 
+    function renderCatVisibilityBtn(target) {
+        const visBtn = document.getElementById('fcCatVisBtn');
+        if (!visBtn) return;
+        const hidden = isTopBarCatHidden(target);
+        visBtn.classList.toggle('is-hidden', hidden);
+        visBtn.setAttribute('aria-pressed', hidden ? 'false' : 'true');
+        const label = target === 'all' ? 'All' : target;
+        visBtn.title = hidden ? `"${label}" is hidden from top bar — click to show` : `"${label}" is shown in top bar — click to hide`;
+        visBtn.innerHTML = hidden
+            ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
+            : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+    }
+
+    function toggleSettingsCategoryVisibility() {
+        const cats = getAllCategories();
+        const target = (settingsCategory === 'all' || cats.includes(settingsCategory)) ? settingsCategory : cats[0];
+        if (!Array.isArray(state.fcHiddenCategories)) state.fcHiddenCategories = [];
+        const hidden = isTopBarCatHidden(target);
+
+        if (!hidden) {
+            const visible = getVisibleTopBarKeys();
+            if (visible.length <= 1 && visible.includes(target)) {
+                showToast('Keep at least 1 category visible in the top bar.');
+                return;
+            }
+            state.fcHiddenCategories.push(target);
+            showToast(target === 'all' ? 'Hid "All" tab from top bar' : `Hid "${target}" from top bar`);
+        } else {
+            state.fcHiddenCategories = state.fcHiddenCategories.filter(
+                c => String(c || '').trim().toLowerCase() !== target.toLowerCase()
+            );
+            showToast(target === 'all' ? 'Showing "All" tab in top bar' : `Showing "${target}" in top bar`);
+        }
+
+        ensureValidActiveCategory();
+        saveFlashcardData();
+        renderCategorySettingsCard();
+        if (currentTab === 'review' && !isCramMode) renderNextFlashcard();
+        else if (currentTab === 'manage') renderFcManageList();
+    }
+
     function renderCategorySettingsCard() {
         const sel = document.getElementById('fcSettingsCatSelect');
         const newInp = document.getElementById('fcSettingNewLimit');
@@ -1544,24 +2161,35 @@
         const revChk = document.getElementById('fcReverseFlipToggle');
         const grid = document.getElementById('fcIntervalsGrid');
         const delBtn = document.getElementById('fcDeleteCatBtn');
+        const settingsBody = document.getElementById('fcCatSettingsBody');
+        const allHint = document.getElementById('fcAllSettingsHint');
         if (!sel || !newInp || !revChk || !grid) return;
 
         const cats = getAllCategories();
-        if (!cats.includes(settingsCategory)) {
+        if (settingsCategory !== 'all' && !cats.includes(settingsCategory)) {
             settingsCategory = (activeCategory !== 'all' && cats.includes(activeCategory)) ? activeCategory : cats[0];
         }
 
-        sel.innerHTML = cats.map(c => `<option value="${escapeHtml(c)}"${c === settingsCategory ? ' selected' : ''}>${escapeHtml(c)}</option>`).join('');
+        sel.innerHTML = `<option value="all"${settingsCategory === 'all' ? ' selected' : ''}>All (Top Bar)</option>` +
+            cats.map(c => `<option value="${escapeHtml(c)}"${c === settingsCategory ? ' selected' : ''}>${escapeHtml(c)}</option>`).join('');
+
+        renderCatVisibilityBtn(settingsCategory);
+
+        const isAllSelected = settingsCategory === 'all';
+        if (settingsBody) settingsBody.style.display = isAllSelected ? 'none' : 'block';
+        if (allHint) allHint.style.display = isAllSelected ? 'block' : 'none';
+
+        if (delBtn) {
+            clearDeleteCatConfirm();
+            delBtn.disabled = isAllSelected || cats.length <= 1;
+        }
+        if (isAllSelected) return;
+
         const cfg = getCategorySettings(settingsCategory);
         const studied = getCategoryNewCountToday(settingsCategory, getTodayKey());
         newInp.value = String(cfg.newPerDay);
         if (studiedEl) studiedEl.textContent = `${studied}/${cfg.newPerDay} studied today`;
         revChk.checked = Boolean(cfg.reverseFlip);
-
-        if (delBtn) {
-            clearDeleteCatConfirm();
-            delBtn.disabled = cats.length <= 1;
-        }
 
         grid.innerHTML = '';
         INTERVAL_RATING_META.forEach(meta => {
@@ -1613,6 +2241,11 @@
         renderFcManageList();
     }
 
+    function onManageSortChange(val) {
+        manageSortMode = ['rank_desc', 'rank_asc', 'newest'].includes(val) ? val : 'rank_desc';
+        renderFcManageList();
+    }
+
     function clearManageSearch() {
         const inp = document.getElementById('fcManageSearch');
         if (inp) inp.value = '';
@@ -1648,16 +2281,17 @@
             return btn;
         };
 
-        bar.appendChild(makePill('All', allCount, 'all'));
-        cats.forEach(cat => bar.appendChild(makePill(cat, catCounts[cat] || 0, cat)));
-
-        const addBtn = document.createElement('button');
-        addBtn.type = 'button';
-        addBtn.className = 'fc-cat-action-btn';
-        addBtn.textContent = '+ Category';
-        addBtn.title = 'Create a new flashcard category';
-        addBtn.addEventListener('click', () => promptAddCategory(null));
-        bar.appendChild(addBtn);
+        if (!isTopBarCatHidden('all')) {
+            bar.appendChild(makePill('All', allCount, 'all'));
+        }
+        cats.forEach(cat => {
+            if (!isTopBarCatHidden(cat)) {
+                bar.appendChild(makePill(cat, catCounts[cat] || 0, cat));
+            }
+        });
+        if (bar.children.length === 0 && cats[0]) {
+            bar.appendChild(makePill(cats[0], catCounts[cats[0]] || 0, cats[0]));
+        }
     }
 
     // --- Add, Edit, Delete Cards ---
@@ -1666,6 +2300,7 @@
         const category = (catSel && catSel.value && catSel.value !== '__new__') ? catSel.value : DEFAULT_FC_CATEGORY;
         const front = document.getElementById('fcFrontInput').value.trim();
         const back = document.getElementById('fcBackInput').value.trim();
+        const laymanAnswer = document.getElementById('fcLaymanInput').value.trim();
         const article = document.getElementById('fcArticleInput').value.trim();
         const hint = document.getElementById('fcHintInput').value.trim();
         const altRaw = document.getElementById('fcAltInput').value.trim();
@@ -1690,13 +2325,14 @@
                 finalBackUrl = await window.fbGetDownloadURL(r);
             }
             state.flashcards.push({
-                id: cardId, category, front, back, frontImg: finalFrontUrl, backImg: finalBackUrl,
+                id: cardId, category, front, back, laymanAnswer, frontImg: finalFrontUrl, backImg: finalBackUrl,
                 articleRef: article, hint, altQuestions,
                 interval: 0, ease: 2.5, consecutiveEasy: 0, status: 'active', nextReview: Date.now(), reviews: 0,
                 updatedAt: Date.now()
             });
             document.getElementById('fcFrontInput').value = '';
             document.getElementById('fcBackInput').value = '';
+            document.getElementById('fcLaymanInput').value = '';
             document.getElementById('fcArticleInput').value = '';
             document.getElementById('fcHintInput').value = '';
             document.getElementById('fcAltInput').value = '';
@@ -1736,6 +2372,7 @@
         document.getElementById('editFcHint').value = c.hint || '';
         document.getElementById('editFcAlt').value = (c.altQuestions || []).join('\n');
         document.getElementById('editFcBack').value = c.back || '';
+        document.getElementById('editFcLayman').value = c.laymanAnswer || '';
 
         const fp = document.getElementById('editFcFrontPreview');
         const bp = document.getElementById('editFcBackPreview');
@@ -1800,6 +2437,7 @@
             const altRaw = document.getElementById('editFcAlt').value.trim();
             c.altQuestions = altRaw ? altRaw.split('\n').map(q => q.trim()).filter(q => q) : [];
             c.back = document.getElementById('editFcBack').value.trim();
+            c.laymanAnswer = document.getElementById('editFcLayman').value.trim();
             c.updatedAt = Date.now();
 
             saveFlashcardData();
@@ -1840,12 +2478,13 @@
         if (!c) return;
         c.status = 'active';
         c.consecutiveEasy = 0;
-        c.interval = 1;
+        c.interval = 0.25;
+        c.reviews = Math.max(1, Number(c.reviews) || 1);
         c.nextReview = Date.now();
         c.updatedAt = Date.now();
         saveFlashcardData();
         renderFcManageList();
-        showToast('Returned card to active deck!');
+        showToast('Resurrected card back to Apprentice!');
     }
 
     function cardMatchesQuery(c, qLower) {
@@ -1853,6 +2492,7 @@
         const haystack = [
             c.front || '',
             c.back || '',
+            c.laymanAnswer || '',
             c.articleRef || '',
             c.hint || '',
             ...(Array.isArray(c.altQuestions) ? c.altQuestions : [])
@@ -1867,30 +2507,60 @@
         const catFiltered = (activeCategory === 'all')
             ? state.flashcards
             : state.flashcards.filter(c => getCardCategory(c) === activeCategory);
-        const filtered = qLower ? catFiltered.filter(c => cardMatchesQuery(c, qLower)) : catFiltered;
-        const activeCards = filtered.filter(c => c.status !== 'burned');
-        const burnedCards = filtered.filter(c => c.status === 'burned');
+        const searchFiltered = qLower ? catFiltered.filter(c => cardMatchesQuery(c, qLower)) : catFiltered;
+        const filtered = activeSrsFilter
+            ? searchFiltered.filter(c => getCardSrsStage(c) === activeSrsFilter)
+            : searchFiltered;
+        const activeCards = filtered.filter(c => c.status !== 'burned').sort((a, b) => {
+            if (manageSortMode === 'newest') {
+                return (Number(b.id) || 0) - (Number(a.id) || 0);
+            }
+            const rA = SRS_ORDER[getCardSrsStage(a)] || 0;
+            const rB = SRS_ORDER[getCardSrsStage(b)] || 0;
+            if (manageSortMode === 'rank_asc') {
+                if (rA !== rB) return rA - rB;
+                const iDiff = (Number(a.interval) || 0) - (Number(b.interval) || 0);
+                if (iDiff !== 0) return iDiff;
+                return (Number(a.id) || 0) - (Number(b.id) || 0);
+            }
+            if (rB !== rA) return rB - rA;
+            const iDiffDesc = (Number(b.interval) || 0) - (Number(a.interval) || 0);
+            if (iDiffDesc !== 0) return iDiffDesc;
+            return (Number(b.id) || 0) - (Number(a.id) || 0);
+        });
+        const burnedCards = filtered.filter(c => c.status === 'burned').sort((a, b) => (Number(b.burnedAt) || 0) - (Number(a.burnedAt) || 0));
         document.getElementById('fcMasteredCount').innerText = burnedCards.length;
 
         if (activeCards.length === 0) {
             let emptyLabel = 'No active cards yet.';
-            if (qLower) emptyLabel = `No cards match "${escapeHtml(manageSearchQuery.trim())}".`;
+            if (activeSrsFilter && activeSrsFilter !== 'burned') emptyLabel = `No cards in ${escapeHtml(getSrsMeta(activeSrsFilter).label)}.`;
+            else if (activeSrsFilter === 'burned') emptyLabel = 'Showing Burned cards below ↓';
+            else if (qLower) emptyLabel = `No cards match "${escapeHtml(manageSearchQuery.trim())}".`;
             else if (activeCategory !== 'all') emptyLabel = `No active cards in ${escapeHtml(activeCategory)}.`;
             list.innerHTML = `<div style="color:#71717a; text-align:center; padding:20px;">${emptyLabel}</div>`;
         } else {
             list.innerHTML = activeCards.map(c => {
                 const imgIcon = (c.frontImg || c.backImg) ? '🖼️ ' : '';
                 const catName = getCardCategory(c);
+                const srsMeta = getSrsMeta(getCardSrsStage(c));
                 const catBadge = `<span style="background:rgba(192,132,252,0.16); color:var(--purple); border:1px solid rgba(192,132,252,0.35); padding:2px 8px; border-radius:4px; font-size:0.65rem; margin-right:6px;">${escapeHtml(catName)}</span>`;
+                const srsBadge = `<span class="srs-pill" style="color:${srsMeta.color}; background:${srsMeta.bg}; border-color:${srsMeta.color}55; padding:1px 7px; font-size:0.62rem; margin-right:6px;">${escapeHtml(srsMeta.label)}</span>`;
                 const badge = c.articleRef ? `<span style="background:var(--primary); color:#fff; padding:2px 8px; border-radius:4px; font-size:0.65rem; margin-right:6px;">${escapeHtml(c.articleRef)}</span>` : '';
-                return `<div style="background:var(--card); padding:16px; border-radius:10px; border:1px solid var(--border);"><div style="font-weight:bold; font-size:0.95rem; margin-bottom:8px; color:var(--text); word-break:break-word;">${catBadge}${badge}${imgIcon}${formatText(c.front)}</div><div style="color:#a1a1aa; font-size:0.85rem; margin-bottom:12px; white-space:pre-wrap; word-break:break-word;">${formatText(c.back)}</div><div style="display:flex; justify-content:space-between; align-items:center; border-top:1px dashed #333; padding-top:8px;"><div style="font-size:0.7rem; color:#71717a; font-family:monospace;">Streak: ${c.consecutiveEasy || 0} | Ease: ${(c.ease || 2.5).toFixed(2)} | Next: ${new Date(c.nextReview).toLocaleDateString()}</div><div style="display:flex; gap:12px;"><div class="pen-btn" onclick="openEditFc(${c.id})" title="Edit">✏️</div><div class="delete-btn" onclick="deleteFlashcard(${c.id})" title="Delete">✕</div></div></div></div>`;
+                const laymanHtml = c.laymanAnswer ? `<div class="fc-manage-layman"><span>Layman's:</span>${formatText(c.laymanAnswer)}</div>` : '';
+                return `<div style="background:var(--card); padding:16px; border-radius:10px; border:1px solid var(--border);"><div style="font-weight:bold; font-size:0.95rem; margin-bottom:8px; color:var(--text); word-break:break-word;">${catBadge}${srsBadge}${badge}${imgIcon}${formatText(c.front)}</div><div style="color:#a1a1aa; font-size:0.85rem; margin-bottom:12px; white-space:pre-wrap; word-break:break-word;">${formatText(c.back)}</div>${laymanHtml}<div style="display:flex; justify-content:space-between; align-items:center; border-top:1px dashed #333; padding-top:8px;"><div style="font-size:0.7rem; color:#71717a; font-family:monospace;">Streak: ${c.consecutiveEasy || 0} | Ease: ${(c.ease || 2.5).toFixed(2)} | Next: ${new Date(c.nextReview).toLocaleDateString()}</div><div style="display:flex; gap:12px;"><div class="pen-btn" onclick="openEditFc(${c.id})" title="Edit">✏️</div><div class="delete-btn" onclick="deleteFlashcard(${c.id})" title="Delete">✕</div></div></div></div>`;
             }).join('');
         }
 
         if (burnedCards.length === 0) {
-            masteredList.innerHTML = `<div style="color:#71717a; font-size:0.85rem; text-align:center;">${qLower ? 'No mastered cards match search.' : 'No mastered cards yet. Keep studying!'}</div>`;
+            masteredList.innerHTML = `<div style="color:#71717a; font-size:0.85rem; text-align:center;">${qLower ? 'No mastered cards match search.' : 'No burned cards yet. Keep studying!'}</div>`;
         } else {
-            masteredList.innerHTML = burnedCards.map(c => `<div style="background:#0a0a0a; padding:12px; border-radius:8px; border:1px solid #f97316; opacity:0.85;"><div style="font-weight:bold; font-size:0.85rem; margin-bottom:4px; color:#f97316;">🔥 <span style="background:rgba(192,132,252,0.16); color:var(--purple); padding:1px 6px; border-radius:4px; font-size:0.65rem; margin-right:6px;">${escapeHtml(getCardCategory(c))}</span>${formatText(c.front)}</div><div style="color:#71717a; font-size:0.75rem; margin-bottom:8px; white-space:pre-wrap;">${formatText(c.back)}</div><div style="display:flex; justify-content:flex-end; gap:12px;"><div class="unburn-btn" onclick="unburnFlashcard(${c.id})" title="Study again (return to active deck)">↺</div><div class="pen-btn" onclick="openEditFc(${c.id})" title="Edit">✏️</div><div class="delete-btn" onclick="deleteFlashcard(${c.id})" title="Delete">✕</div></div></div>`).join('');
+            masteredList.innerHTML = burnedCards.map(c => {
+                const burnDateStr = c.burnedAt ? 'Burned ' + new Date(c.burnedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Burned';
+                const burnCountNum = Number(c.burnCount) || 1;
+                const burnTimesStr = burnCountNum > 1 ? ` · 🔥×${burnCountNum}` : '';
+                const burnedLaymanHtml = c.laymanAnswer ? `<div style="color:#86efac; font-size:0.72rem; margin-bottom:8px;"><strong>Layman's:</strong> ${formatText(c.laymanAnswer)}</div>` : '';
+                return `<div style="background:#0a0a0a; padding:12px; border-radius:8px; border:1px solid #f97316; opacity:0.85;"><div style="font-weight:bold; font-size:0.85rem; margin-bottom:4px; color:#f97316;">🔥 <span style="background:rgba(192,132,252,0.16); color:var(--purple); padding:1px 6px; border-radius:4px; font-size:0.65rem; margin-right:6px;">${escapeHtml(getCardCategory(c))}</span>${formatText(c.front)}</div><div style="color:#71717a; font-size:0.75rem; margin-bottom:8px; white-space:pre-wrap;">${formatText(c.back)}</div>${burnedLaymanHtml}<div style="display:flex; justify-content:space-between; align-items:center; gap:10px;"><span style="font-size:0.7rem; color:#a1a1aa; font-family:monospace;">${escapeHtml(burnDateStr + burnTimesStr)}</span><div style="display:flex; gap:12px;"><div class="unburn-btn" onclick="unburnFlashcard(${c.id})" title="Resurrect card (return to Apprentice)">↺</div><div class="pen-btn" onclick="openEditFc(${c.id})" title="Edit">✏️</div><div class="delete-btn" onclick="deleteFlashcard(${c.id})" title="Delete">✕</div></div></div></div>`;
+            }).join('');
         }
     }
 
@@ -1915,10 +2585,32 @@
         document.getElementById('fcFrontText').innerHTML = promptHtml;
         document.getElementById('fcBackText').innerHTML = answerHtml;
 
-        const catBadge = document.getElementById('fcCatBadge');
-        if (catBadge) {
-            catBadge.innerText = cat;
-            catBadge.style.display = 'inline-block';
+        const laymanEl = document.getElementById('fcLaymanDisplay');
+        if (laymanEl) {
+            const laymanText = (card.laymanAnswer || '').trim();
+            if (laymanText) {
+                laymanEl.innerHTML = `<span class="fc-layman-label">Layman's</span>${formatText(laymanText)}`;
+                laymanEl.dataset.hasLayman = '1';
+            } else {
+                laymanEl.innerHTML = '';
+                laymanEl.dataset.hasLayman = '';
+            }
+            laymanEl.style.display = 'none';
+        }
+
+        const cornerCat = document.getElementById('fcCardCornerCat');
+        const cardBox = cornerCat ? cornerCat.closest('.fc-card-box') : null;
+        if (cornerCat) {
+            if (activeCategory === 'all') {
+                cornerCat.textContent = cat;
+                cornerCat.title = `Category: ${cat}`;
+                cornerCat.style.display = 'inline-block';
+                if (cardBox) cardBox.classList.add('has-corner-cat');
+            } else {
+                cornerCat.textContent = '';
+                cornerCat.style.display = 'none';
+                if (cardBox) cardBox.classList.remove('has-corner-cat');
+            }
         }
         const revBadge = document.getElementById('fcReverseBadge');
         if (revBadge) revBadge.style.display = reversed ? 'inline-block' : 'none';
@@ -1926,6 +2618,10 @@
         const badge = document.getElementById('fcArticleBadge');
         if (card.articleRef) { badge.innerText = card.articleRef; badge.style.display = 'inline-block'; }
         else { badge.style.display = 'none'; }
+
+        const hasVisibleBadge = Boolean(reversed || card.articleRef);
+        const badgesWrap = document.getElementById('fcCardBadges');
+        if (badgesWrap) badgesWrap.style.display = hasVisibleBadge ? 'flex' : 'none';
 
         const hintWrap = document.getElementById('fcHintWrapper');
         if (card.hint) {
@@ -2069,6 +2765,8 @@
         if (backEl && backEl.innerHTML.trim() !== '') backEl.style.display = 'block';
         const backImgEl = document.getElementById('fcBackImgDisplay');
         if (backImgEl && backImgEl.dataset.hasImg === '1') backImgEl.style.display = 'block';
+        const laymanEl = document.getElementById('fcLaymanDisplay');
+        if (laymanEl && laymanEl.dataset.hasLayman === '1') laymanEl.style.display = 'inline-block';
         document.getElementById('fcShowBtnWrap').style.display = 'none';
         if (isCramMode) {
             document.getElementById('fcScoreBtns').style.display = 'none';
@@ -2159,6 +2857,7 @@
         const cardIndex = state.flashcards.findIndex(c => c.id === currentFc.id);
         if (cardIndex === -1) return;
         const card = state.flashcards[cardIndex];
+        const prevStage = getCardSrsStage(card);
         const todayKey = getTodayKey();
 
         if (card.reviews === 0 || (card.interval === 0 && card.reviews === undefined)) {
@@ -2181,11 +2880,19 @@
         card.reviews = (card.reviews || 0) + 1;
 
         if (quality === 4) {
+            const result = calculateNextInterval(card, 4);
             card.consecutiveEasy = (card.consecutiveEasy || 0) + 1;
             card.ease = (card.ease || 2.5) + 0.15;
-            const result = calculateNextInterval(card, 4);
-            if (result === 'BURN') { card.status = 'burned'; card.interval = 9999; triggerBurnEffect(); }
-            else { card.interval = result; }
+            if (result === 'BURN') {
+                card.status = 'burned';
+                card.interval = 9999;
+                card.burnedAt = Date.now();
+                card.burnCount = (Number(card.burnCount) || 0) + 1;
+                state.fcTotalBurns = Math.max((Number(state.fcTotalBurns) || 0) + 1, getLifetimeBurns());
+                triggerBurnEffect();
+            } else {
+                card.interval = result;
+            }
         } else {
             card.consecutiveEasy = 0;
             if (quality === 0) {
@@ -2216,17 +2923,24 @@
             state.fcStudyDays.push(todayKey);
         }
 
+        const nextStage = getCardSrsStage(card);
         saveFlashcardData();
+        showStageDelta(prevStage, nextStage);
         renderNextFlashcard();
     }
 
     document.addEventListener('keydown', (e) => {
+        const addModal = document.getElementById('addCatModal');
+        const editModal = document.getElementById('editFcModal');
         if (e.key === 'Escape') {
+            if (addModal && addModal.style.display === 'flex') {
+                closeAddCatModal();
+                return;
+            }
             closeEditFc();
             return;
         }
-        const editModal = document.getElementById('editFcModal');
-        if (editModal && editModal.style.display === 'flex') return;
+        if ((addModal && addModal.style.display === 'flex') || (editModal && editModal.style.display === 'flex')) return;
         const active = document.activeElement;
         const tag = (active && active.tagName || '').toUpperCase();
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (active && active.isContentEditable)) return;
@@ -2272,18 +2986,12 @@
     if (window.FrogLiveSync) {
         window.FrogLiveSync.registerPage({
             onRemoteUpdate: () => {
-                state = loadMasterState();
-                populateCategoryDropdowns();
-                updateHeaderCounts();
-                if (currentTab === 'review' && !isCramMode) renderNextFlashcard();
-                else if (currentTab === 'manage') {
-                    renderCategorySettingsCard();
-                    renderFcManageList();
-                }
+                syncFromUpdatedState();
             }
         });
     }
 
+    ensureValidActiveCategory();
     populateCategoryDropdowns();
     updateHeaderCounts();
     renderNextFlashcard();

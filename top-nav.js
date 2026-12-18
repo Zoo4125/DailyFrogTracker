@@ -19,6 +19,8 @@
     const SESSION_KEY = 'frog_nav_session_active';
     const HIDDEN_KEY = 'frog_topnav_hidden';
     const ORDER_KEY = 'frog_nav_order';
+    const HIDDEN_TABS_KEY = 'frog_nav_hidden_tabs';
+    const REQUIRED_TABS = new Set(['index.html', 'data.html']);
     const CHILL_PLAYLIST_ID = 'PLWGC5pHwnCsrfo7aIeWRw-taMn79IBfdl';
     const CHILL_POPUP_URL = 'https://www.youtube.com/watch?v=mw4k1tCnAuE&list=PLWGC5pHwnCsrfo7aIeWRw-taMn79IBfdl';
     const CHILL_PREFS_KEY = 'frog_chill_prefs';
@@ -70,6 +72,85 @@
         } catch (e) {}
     }
 
+    function normalizeHiddenTabs(files) {
+        const result = [];
+        const seen = new Set();
+        if (Array.isArray(files)) {
+            files.forEach(file => {
+                if (typeof file === 'string' && VALID_FILES.has(file) && !REQUIRED_TABS.has(file) && !seen.has(file)) {
+                    seen.add(file);
+                    result.push(file);
+                }
+            });
+        }
+        return result;
+    }
+
+    function getHiddenTabsSet() {
+        try {
+            const raw = localStorage.getItem(HIDDEN_TABS_KEY);
+            if (raw !== null) {
+                return new Set(normalizeHiddenTabs(JSON.parse(raw)));
+            }
+            const stateRaw = JSON.parse(localStorage.getItem('discipline_v12') || '{}');
+            if (stateRaw && stateRaw.ui && Array.isArray(stateRaw.ui.hiddenNavTabs)) {
+                return new Set(normalizeHiddenTabs(stateRaw.ui.hiddenNavTabs));
+            }
+        } catch (e) {}
+        return new Set();
+    }
+
+    function syncHiddenTabsFromMaster() {
+        try {
+            const stateRaw = JSON.parse(localStorage.getItem('discipline_v12') || '{}');
+            if (stateRaw && stateRaw.ui && Array.isArray(stateRaw.ui.hiddenNavTabs)) {
+                localStorage.setItem(HIDDEN_TABS_KEY, JSON.stringify(normalizeHiddenTabs(stateRaw.ui.hiddenNavTabs)));
+            }
+        } catch (e) {}
+    }
+
+    function saveHiddenTabs(filesArr) {
+        const normalized = normalizeHiddenTabs(filesArr);
+        try {
+            localStorage.setItem(HIDDEN_TABS_KEY, JSON.stringify(normalized));
+        } catch (e) {}
+        try {
+            const stateRaw = JSON.parse(localStorage.getItem('discipline_v12') || '{}');
+            if (!stateRaw.ui || typeof stateRaw.ui !== 'object') stateRaw.ui = { goals: true, calendar: true };
+            stateRaw.ui.hiddenNavTabs = normalized;
+            stateRaw.lastUpdated = Date.now();
+            localStorage.setItem('discipline_v12', JSON.stringify(stateRaw));
+        } catch (e) {}
+        try {
+            window.dispatchEvent(new CustomEvent('frog-nav-visibility-changed', { detail: { hidden: normalized } }));
+        } catch (e) {}
+        if (isEmbeddedInShell) {
+            try { window.parent.postMessage({ type: 'frog-nav-visibility', hidden: normalized }, window.location.origin); } catch (e) {}
+        }
+        return normalized;
+    }
+
+    function getVisibleOrderedPages() {
+        const hiddenSet = getHiddenTabsSet();
+        return getOrderedPages().filter(p => !hiddenSet.has(p.file));
+    }
+
+    const FrogTopNavApi = {
+        getPages: () => getOrderedPages(),
+        getHiddenTabs: () => Array.from(getHiddenTabsSet()),
+        isRequired: (file) => REQUIRED_TABS.has(file),
+        isTabVisible: (file) => REQUIRED_TABS.has(file) || !getHiddenTabsSet().has(file),
+        setTabVisible: (file, visible) => {
+            if (!VALID_FILES.has(file) || REQUIRED_TABS.has(file)) return Array.from(getHiddenTabsSet());
+            const set = getHiddenTabsSet();
+            if (visible) set.delete(file);
+            else set.add(file);
+            return saveHiddenTabs(Array.from(set));
+        },
+        showAllTabs: () => saveHiddenTabs([])
+    };
+    window.FrogTopNav = FrogTopNavApi;
+
     function getCurrentFile() {
         const seg = (window.location.pathname || '').split('/').pop();
         if (!seg || seg === '') return 'index.html';
@@ -88,7 +169,7 @@
 
             if (!isEmbeddedInShell && currentFile === 'index.html' && !sessionActive && !isSameOriginNav && !forceHome) {
                 const savedPage = localStorage.getItem(LAST_PAGE_KEY);
-                if (savedPage && savedPage !== 'index.html' && VALID_FILES.has(savedPage)) {
+                if (savedPage && savedPage !== 'index.html' && VALID_FILES.has(savedPage) && !getHiddenTabsSet().has(savedPage)) {
                     sessionStorage.setItem(SESSION_KEY, '1');
                     window.location.replace(savedPage);
                     return;
@@ -721,14 +802,14 @@
 
         function renderDesktopLinks() {
             if (!linksWrap) return;
-            linksWrap.innerHTML = getOrderedPages()
+            linksWrap.innerHTML = getVisibleOrderedPages()
                 .map(p => `<a href="${p.file}" class="fdn-link ${p.file === activeFile ? 'active' : ''}" draggable="true" data-file="${p.file}" title="Click to open · Drag to reorder">${p.short}</a>`)
                 .join('');
         }
 
         function renderMobileLinks() {
             if (!mobileLinksWrap) return;
-            mobileLinksWrap.innerHTML = getOrderedPages()
+            mobileLinksWrap.innerHTML = getVisibleOrderedPages()
                 .map(p => `<a href="${p.file}" class="fmn-item ${p.file === activeFile ? 'active' : ''}">${p.label}</a>`)
                 .join('');
         }
@@ -788,9 +869,13 @@
             linksWrap.addEventListener('dragend', () => {
                 if (!draggedEl) return;
                 draggedEl.classList.remove('is-dragging');
-                const newOrder = Array.from(linksWrap.querySelectorAll('.fdn-link')).map(el => el.dataset.file);
-                if (newOrder.join('|') !== startOrder.join('|')) {
-                    savePageOrder(newOrder);
+                const visibleOrder = Array.from(linksWrap.querySelectorAll('.fdn-link')).map(el => el.dataset.file);
+                if (visibleOrder.join('|') !== startOrder.join('|')) {
+                    const fullOrder = getOrderedPages().map(p => p.file);
+                    const visSet = new Set(visibleOrder);
+                    let vIdx = 0;
+                    const mergedOrder = fullOrder.map(f => visSet.has(f) ? visibleOrder[vIdx++] : f);
+                    savePageOrder(mergedOrder);
                     renderMobileLinks();
                 }
                 suppressClickUntil = Date.now() + 120;
@@ -805,8 +890,20 @@
             });
         }
 
+        window.addEventListener('frog-nav-visibility-changed', () => {
+            renderDesktopLinks();
+            renderMobileLinks();
+        });
+
+        window.addEventListener('frog-live-sync-applied', () => {
+            syncHiddenTabsFromMaster();
+            renderDesktopLinks();
+            renderMobileLinks();
+        });
+
         window.addEventListener('storage', (e) => {
-            if (e.key === ORDER_KEY) {
+            if (e.key === ORDER_KEY || e.key === HIDDEN_TABS_KEY || e.key === 'discipline_v12') {
+                if (e.key === 'discipline_v12') syncHiddenTabsFromMaster();
                 renderDesktopLinks();
                 renderMobileLinks();
             }
@@ -1795,6 +1892,9 @@
                 if (e.data.cmd === 'open') openChillPlayer();
                 else if (e.data.cmd === 'close') closeChillPlayer();
                 else toggleChillPlayer();
+            } else if (e.data.type === 'frog-nav-visibility') {
+                renderDesktopLinks();
+                renderMobileLinks();
             }
         });
 

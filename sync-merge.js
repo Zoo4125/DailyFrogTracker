@@ -549,6 +549,11 @@
                 if (!winner.backImg && other.backImg) winner.backImg = other.backImg;
                 if (!winner.hint && other.hint) winner.hint = other.hint;
                 if (!winner.articleRef && other.articleRef) winner.articleRef = other.articleRef;
+                if (!winner.laymanAnswer && other.laymanAnswer) {
+                    winner.laymanAnswer = other.laymanAnswer;
+                } else if (other.laymanAnswer && Number(other.updatedAt || 0) > Number(winner.updatedAt || 0)) {
+                    winner.laymanAnswer = other.laymanAnswer;
+                }
                 if (!winner.category && other.category) {
                     winner.category = other.category;
                 } else if (other.category && Number(other.updatedAt || 0) > Number(winner.updatedAt || 0)) {
@@ -556,6 +561,10 @@
                 }
                 const maxUpd = Math.max(Number(winner.updatedAt) || 0, Number(other.updatedAt) || 0);
                 if (maxUpd > 0) winner.updatedAt = maxUpd;
+                const maxBurnedAt = Math.max(Number(winner.burnedAt) || 0, Number(other.burnedAt) || 0);
+                if (maxBurnedAt > 0) winner.burnedAt = maxBurnedAt;
+                const maxBurnCount = Math.max(Number(winner.burnCount) || 0, Number(other.burnCount) || 0);
+                if (maxBurnCount > 0) winner.burnCount = maxBurnCount;
                 const altUnion = Array.from(new Set([...toArray(winner.altQuestions), ...toArray(other.altQuestions)]));
                 if (altUnion.length > 0) winner.altQuestions = altUnion;
                 mergedCards[matchIdx] = winner;
@@ -652,6 +661,55 @@
                 }
             });
             merged.fcRemovedStarterCats = mergedRemoved;
+        }
+
+        const hasHiddenCats = Array.isArray(local.fcHiddenCategories) || Array.isArray(inc.fcHiddenCategories);
+        if (hasHiddenCats) {
+            const incNewerHidden = (Number(inc.lastUpdated) || 0) > (Number(local.lastUpdated) || 0);
+            let chosenHidden = [];
+            if (Array.isArray(local.fcHiddenCategories) && Array.isArray(inc.fcHiddenCategories)) {
+                chosenHidden = incNewerHidden ? inc.fcHiddenCategories : local.fcHiddenCategories;
+            } else {
+                chosenHidden = Array.isArray(inc.fcHiddenCategories) ? inc.fcHiddenCategories : local.fcHiddenCategories;
+            }
+            const hidSeen = new Set();
+            const mergedHidden = [];
+            chosenHidden.forEach(rawCat => {
+                const cName = String(rawCat || '').trim();
+                const cKey = normText(cName);
+                if (cKey && !hidSeen.has(cKey)) {
+                    hidSeen.add(cKey);
+                    mergedHidden.push(cKey === 'all' ? 'all' : cName);
+                }
+            });
+            merged.fcHiddenCategories = mergedHidden;
+        }
+
+        if (typeof local.fcLastCategory === 'string' || typeof inc.fcLastCategory === 'string') {
+            const incNewerLast = (Number(inc.lastUpdated) || 0) > (Number(local.lastUpdated) || 0);
+            if (typeof local.fcLastCategory === 'string' && typeof inc.fcLastCategory === 'string') {
+                merged.fcLastCategory = incNewerLast ? inc.fcLastCategory : local.fcLastCategory;
+            } else {
+                merged.fcLastCategory = typeof inc.fcLastCategory === 'string' ? inc.fcLastCategory : local.fcLastCategory;
+            }
+        }
+
+        const lPrestige = (local.fcPrestige && typeof local.fcPrestige === 'object' && !Array.isArray(local.fcPrestige)) ? local.fcPrestige : null;
+        const iPrestige = (inc.fcPrestige && typeof inc.fcPrestige === 'object' && !Array.isArray(inc.fcPrestige)) ? inc.fcPrestige : null;
+        if (lPrestige || iPrestige) {
+            const mergedPrestige = {};
+            const pKeys = new Set([
+                ...(lPrestige ? Object.keys(lPrestige) : []),
+                ...(iPrestige ? Object.keys(iPrestige) : [])
+            ]);
+            pKeys.forEach(k => {
+                mergedPrestige[k] = Math.max(Number(lPrestige && lPrestige[k]) || 0, Number(iPrestige && iPrestige[k]) || 0);
+            });
+            merged.fcPrestige = mergedPrestige;
+        }
+        const maxTotalBurns = Math.max(Number(local.fcTotalBurns) || 0, Number(inc.fcTotalBurns) || 0);
+        if (maxTotalBurns > 0 || local.fcTotalBurns !== undefined || inc.fcTotalBurns !== undefined) {
+            merged.fcTotalBurns = maxTotalBurns;
         }
 
         const lStudyDays = new Set(toArray(local.fcStudyDays).map(String));
@@ -1040,7 +1098,22 @@
             merged.dailyRoutine = rOut;
         }
 
-        merged.ui = local.ui || inc.ui || { goals: true, calendar: true };
+        const lUi = (local.ui && typeof local.ui === 'object' && !Array.isArray(local.ui)) ? local.ui : null;
+        const iUi = (inc.ui && typeof inc.ui === 'object' && !Array.isArray(inc.ui)) ? inc.ui : null;
+        const baseUi = deepClone(lUi || iUi || { goals: true, calendar: true });
+        if (lUi && iUi) {
+            const lHasHidden = Array.isArray(lUi.hiddenNavTabs);
+            const iHasHidden = Array.isArray(iUi.hiddenNavTabs);
+            if (lHasHidden && iHasHidden) {
+                const incNewerUi = (Number(inc.lastUpdated) || 0) > (Number(local.lastUpdated) || 0);
+                baseUi.hiddenNavTabs = deepClone(incNewerUi ? iUi.hiddenNavTabs : lUi.hiddenNavTabs);
+            } else if (iHasHidden) {
+                baseUi.hiddenNavTabs = deepClone(iUi.hiddenNavTabs);
+            } else if (lHasHidden) {
+                baseUi.hiddenNavTabs = deepClone(lUi.hiddenNavTabs);
+            }
+        }
+        merged.ui = baseUi;
 
         Object.keys(inc).forEach(k => {
             if (merged[k] === undefined && !SYNC_META_KEYS.includes(k)) {

@@ -574,6 +574,46 @@
             .wk-day-pct { font-size: 0.64rem; }
             .wk-day-icons { font-size: 0.6rem; }
         }
+
+        /* Header Navigation Tab Toggles */
+        .nav-tabs-toggle-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            width: 100%;
+        }
+        .nav-tab-toggle-row {
+            background: #111;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .nav-tab-toggle-label {
+            font-size: 0.86rem;
+            font-weight: 700;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .nav-tab-req-pill {
+            font-size: 0.68rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #71717a;
+            border: 1px solid #27272a;
+            border-radius: 999px;
+            padding: 5px 10px;
+            background: #18181b;
+        }
+        @media (max-width: 640px) {
+            .nav-tabs-toggle-grid { grid-template-columns: 1fr; }
+        }
     </style>
 
     <script type="module">
@@ -679,6 +719,18 @@
             </label>
             <button class="btn btn-outline" onclick="inspectCurrentSave()">👁️ Inspect Raw JSON</button>
         </div>
+    </div>
+
+    <!-- 1b. Header Navigation Tabs -->
+    <div class="card" id="headerNavTabsCard">
+        <div class="card-header">
+            <h2 class="card-title">🧭 Header Navigation Tabs</h2>
+            <button type="button" class="btn btn-outline" style="padding: 6px 12px; font-size: 0.76rem;" onclick="showAllHeaderTabs()">↺ Show All</button>
+        </div>
+        <div style="font-size: 0.8rem; color: #a1a1aa; margin-top: -8px;">
+            Turn top header &amp; menu tabs on or off. Daily and Data stay visible so you can always get back here.
+        </div>
+        <div class="nav-tabs-toggle-grid" id="headerTabsToggleGrid"></div>
     </div>
 
     <!-- 2. Firebase Cloud Sync -->
@@ -2073,6 +2125,68 @@
         }
     }
 
+    function renderHeaderTabsCard() {
+        const grid = document.getElementById('headerTabsToggleGrid');
+        if (!grid) return;
+        const nav = window.FrogTopNav;
+        if (!nav || typeof nav.getPages !== 'function') {
+            grid.innerHTML = '<div style="color:#71717a; font-size:0.82rem;">Navigation controls loading...</div>';
+            return;
+        }
+        const pages = nav.getPages();
+        grid.innerHTML = '';
+        pages.forEach(p => {
+            const isReq = nav.isRequired(p.file);
+            const isOn = nav.isTabVisible(p.file);
+
+            const row = document.createElement('div');
+            row.className = 'nav-tab-toggle-row';
+
+            const lbl = document.createElement('span');
+            lbl.className = 'nav-tab-toggle-label';
+            lbl.textContent = p.label || p.short || p.file;
+
+            row.appendChild(lbl);
+
+            if (isReq) {
+                const badge = document.createElement('span');
+                badge.className = 'nav-tab-req-pill';
+                badge.textContent = 'Required';
+                row.appendChild(badge);
+            } else {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'live-toggle-btn' + (isOn ? ' on' : '');
+                btn.dataset.navFile = p.file;
+                btn.textContent = isOn ? 'On' : 'Off';
+                btn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+                btn.addEventListener('click', () => toggleHeaderTabVisibility(p.file));
+                row.appendChild(btn);
+            }
+            grid.appendChild(row);
+        });
+    }
+
+    function toggleHeaderTabVisibility(file) {
+        const nav = window.FrogTopNav;
+        if (!nav) return;
+        const nextVisible = !nav.isTabVisible(file);
+        nav.setTabVisible(file, nextVisible);
+        renderHeaderTabsCard();
+        renderLocalSummary();
+    }
+
+    function showAllHeaderTabs() {
+        const nav = window.FrogTopNav;
+        if (!nav) return;
+        nav.showAllTabs();
+        renderHeaderTabsCard();
+        renderLocalSummary();
+        showToast('All header tabs turned On');
+    }
+
+    window.addEventListener('frog-nav-visibility-changed', renderHeaderTabsCard);
+
     window.addEventListener('frog-live-sync-status', (e) => updateLiveSyncPanel(e.detail));
     window.addEventListener('frog-auth-changed', (e) => {
         renderCloudAuthUI();
@@ -2089,6 +2203,7 @@
                 renderLocalSummary();
                 renderBackups();
                 refreshCloudSummary();
+                renderHeaderTabsCard();
             }
         });
     } else {
@@ -2096,9 +2211,10 @@
     }
 
     window.addEventListener('storage', (e) => {
-        if (e.key === 'discipline_v12' || e.key === BACKUPS_KEY) {
+        if (e.key === 'discipline_v12' || e.key === BACKUPS_KEY || e.key === 'frog_nav_hidden_tabs' || e.key === 'frog_nav_order') {
             renderLocalSummary();
             renderBackups();
+            renderHeaderTabsCard();
         }
     });
 
@@ -2111,6 +2227,7 @@
 
     renderLocalSummary();
     renderBackups();
+    renderHeaderTabsCard();
 </script>
 
 <script>
