@@ -428,16 +428,22 @@
         }
         .routine-auto-pill.inline-sm { padding: 4px 9px; font-size: 0.66rem; }
         .routine-days-picker {
-            display: none; gap: 5px; align-items: center; flex-wrap: wrap;
+            display: flex; gap: 4px; align-items: center; flex-wrap: wrap;
         }
-        .routine-days-picker.show { display: flex; }
         .routine-day-btn {
-            min-width: 30px; height: 30px; border-radius: 8px; border: 1px solid #3f3f46;
-            background: #09090b; color: #a1a1aa; font-size: 0.72rem; font-weight: 800;
-            cursor: pointer; transition: 0.15s;
+            min-width: 30px; height: 30px; padding: 0 5px; border-radius: 8px; border: 1px solid #3f3f46;
+            background: #09090b; color: #71717a; font-size: 0.72rem; font-weight: 800;
+            cursor: pointer; transition: 0.15s; font-family: inherit;
         }
+        .routine-day-btn:hover { color: #e4e4e7; border-color: #71717a; }
         .routine-day-btn.active {
-            background: rgba(59, 130, 246, 0.22); border-color: var(--primary); color: #fff;
+            background: rgba(34, 197, 94, 0.18); border-color: var(--success); color: var(--success);
+        }
+        .routine-inline-days {
+            display: inline-flex; gap: 3px; align-items: center; flex-wrap: wrap;
+        }
+        .routine-day-btn.sm {
+            min-width: 26px; height: 24px; padding: 0 4px; border-radius: 6px; font-size: 0.65rem;
         }
         .routine-daily-row {
             background: #111;
@@ -767,13 +773,13 @@
                     <option value="custom">Custom Days</option>
                 </select>
                 <div id="routineCustomDaysPicker" class="routine-days-picker">
-                    <button type="button" class="routine-day-btn" data-dow="0" onclick="toggleEditorCustomDay(0)">S</button>
-                    <button type="button" class="routine-day-btn active" data-dow="1" onclick="toggleEditorCustomDay(1)">M</button>
-                    <button type="button" class="routine-day-btn active" data-dow="2" onclick="toggleEditorCustomDay(2)">T</button>
-                    <button type="button" class="routine-day-btn active" data-dow="3" onclick="toggleEditorCustomDay(3)">W</button>
-                    <button type="button" class="routine-day-btn active" data-dow="4" onclick="toggleEditorCustomDay(4)">T</button>
-                    <button type="button" class="routine-day-btn active" data-dow="5" onclick="toggleEditorCustomDay(5)">F</button>
-                    <button type="button" class="routine-day-btn" data-dow="6" onclick="toggleEditorCustomDay(6)">S</button>
+                    <button type="button" class="routine-day-btn" data-dow="1" onclick="toggleEditorCustomDay(1)">M</button>
+                    <button type="button" class="routine-day-btn" data-dow="2" onclick="toggleEditorCustomDay(2)">T</button>
+                    <button type="button" class="routine-day-btn" data-dow="3" onclick="toggleEditorCustomDay(3)">W</button>
+                    <button type="button" class="routine-day-btn" data-dow="4" onclick="toggleEditorCustomDay(4)">Th</button>
+                    <button type="button" class="routine-day-btn" data-dow="5" onclick="toggleEditorCustomDay(5)">F</button>
+                    <button type="button" class="routine-day-btn" data-dow="6" onclick="toggleEditorCustomDay(6)">Sa</button>
+                    <button type="button" class="routine-day-btn" data-dow="0" onclick="toggleEditorCustomDay(0)">Su</button>
                 </div>
                 <button type="button" id="newRoutineAutoBtn" class="routine-auto-pill on" onclick="toggleEditorAutoLoad()">⚡ Auto-Load: ON</button>
                 <span class="routine-field-label">Habit Log:</span>
@@ -1766,9 +1772,18 @@
 
     // --- Recurring Baseline Tasks & Habit Chart Auto-Logging ---
     const ROUTINE_DOW_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const ROUTINE_DAY_CHIPS = [
+        { dow: 1, short: 'M', full: 'Monday' },
+        { dow: 2, short: 'T', full: 'Tuesday' },
+        { dow: 3, short: 'W', full: 'Wednesday' },
+        { dow: 4, short: 'Th', full: 'Thursday' },
+        { dow: 5, short: 'F', full: 'Friday' },
+        { dow: 6, short: 'Sa', full: 'Saturday' },
+        { dow: 0, short: 'Su', full: 'Sunday' }
+    ];
     let editingRoutineId = null;
     let editorAutoLoad = true;
-    let editorCustomDays = [1, 2, 3, 4, 5];
+    let editorCustomDays = [0, 1, 2, 3, 4, 5, 6];
     let activeLinkTaskId = null;
 
     function getFreshLifeHabits() {
@@ -1878,6 +1893,27 @@
         return true;
     }
 
+    function getRoutineScheduledDows(item) {
+        if (!item || typeof item !== 'object') return [0, 1, 2, 3, 4, 5, 6];
+        if (item.days === 'weekdays') return [1, 2, 3, 4, 5];
+        if (item.days === 'weekends') return [0, 6];
+        if (item.days === 'custom') {
+            const clean = Array.isArray(item.customDays)
+                ? Array.from(new Set(item.customDays.map(n => Number(n)).filter(n => Number.isInteger(n) && n >= 0 && n <= 6))).sort((a, b) => a - b)
+                : [];
+            return clean.length > 0 ? clean : [1, 2, 3, 4, 5];
+        }
+        return [0, 1, 2, 3, 4, 5, 6];
+    }
+
+    function classifyDowsToSchedule(dows) {
+        const clean = Array.from(new Set((Array.isArray(dows) ? dows : []).map(n => Number(n)).filter(n => Number.isInteger(n) && n >= 0 && n <= 6))).sort((a, b) => a - b);
+        if (clean.length === 7) return { days: 'daily', customDays: [] };
+        if (clean.length === 5 && clean.every((d, i) => d === i + 1)) return { days: 'weekdays', customDays: [] };
+        if (clean.length === 2 && clean[0] === 0 && clean[1] === 6) return { days: 'weekends', customDays: [] };
+        return { days: 'custom', customDays: clean };
+    }
+
     function formatRoutineSchedule(item) {
         if (item.days === 'weekdays') return 'Weekdays';
         if (item.days === 'weekends') return 'Weekends';
@@ -1895,12 +1931,12 @@
             autoBtn.innerText = editorAutoLoad ? '⚡ Auto-Load: ON' : '✋ Manual Only';
         }
         const daysSel = document.getElementById('newDailyRoutineDays');
-        const picker = document.getElementById('routineCustomDaysPicker');
-        const isCustom = daysSel && daysSel.value === 'custom';
-        if (picker) picker.classList.toggle('show', Boolean(isCustom));
+        if (daysSel && editorCustomDays.length > 0) {
+            daysSel.value = classifyDowsToSchedule(editorCustomDays).days;
+        }
         document.querySelectorAll('#routineCustomDaysPicker .routine-day-btn').forEach(btn => {
             const dow = Number(btn.dataset.dow);
-            btn.classList.toggle('active', editorCustomDays.includes(dow));
+            btn.classList.toggle('active', Boolean(editorAutoLoad && editorCustomDays.includes(dow)));
         });
         const saveBtn = document.getElementById('saveDailyRoutineBtn');
         const cancelBtn = document.getElementById('cancelEditRoutineBtn');
@@ -1911,7 +1947,7 @@
     function resetRoutineEditorForm() {
         editingRoutineId = null;
         editorAutoLoad = true;
-        editorCustomDays = [1, 2, 3, 4, 5];
+        editorCustomDays = [0, 1, 2, 3, 4, 5, 6];
         const inp = document.getElementById('newDailyRoutineText');
         const colSel = document.getElementById('newDailyRoutineCol');
         const daysSel = document.getElementById('newDailyRoutineDays');
@@ -1927,21 +1963,30 @@
 
     function toggleEditorAutoLoad() {
         editorAutoLoad = !editorAutoLoad;
+        if (editorAutoLoad && editorCustomDays.length === 0) {
+            editorCustomDays = [0, 1, 2, 3, 4, 5, 6];
+        }
         syncRoutineEditorControls();
     }
 
     function setEditorScheduleMode(val) {
-        if (val === 'custom' && editorCustomDays.length === 0) editorCustomDays = [1, 2, 3, 4, 5];
+        if (val === 'daily') editorCustomDays = [0, 1, 2, 3, 4, 5, 6];
+        else if (val === 'weekdays') editorCustomDays = [1, 2, 3, 4, 5];
+        else if (val === 'weekends') editorCustomDays = [0, 6];
+        else if (editorCustomDays.length === 0) editorCustomDays = [1, 2, 3, 4, 5];
+        editorAutoLoad = true;
         syncRoutineEditorControls();
     }
 
     function toggleEditorCustomDay(dow) {
-        if (editorCustomDays.includes(dow)) {
-            if (editorCustomDays.length <= 1) {
-                showToast('Select at least 1 day.');
-                return;
-            }
+        if (!editorAutoLoad) {
+            editorAutoLoad = true;
+            editorCustomDays = [dow];
+        } else if (editorCustomDays.includes(dow)) {
             editorCustomDays = editorCustomDays.filter(d => d !== dow);
+            if (editorCustomDays.length === 0) {
+                editorAutoLoad = false;
+            }
         } else {
             editorCustomDays = [...editorCustomDays, dow].sort((a, b) => a - b);
         }
@@ -1961,7 +2006,7 @@
 
         editingRoutineId = String(item.id);
         editorAutoLoad = Boolean(item.autoLoad);
-        editorCustomDays = Array.isArray(item.customDays) && item.customDays.length > 0 ? [...item.customDays] : [1, 2, 3, 4, 5];
+        editorCustomDays = getRoutineScheduledDows(item);
 
         const inp = document.getElementById('newDailyRoutineText');
         const colSel = document.getElementById('newDailyRoutineCol');
@@ -2026,6 +2071,11 @@
                 habitTagHtml = `<span class="routine-habit-tag" title="Auto-logs to ${escapeGoalHtml(linkedHabit.name || 'Habit')}${escapeGoalHtml(vLabel)} when checked off"><span class="task-habit-dot" style="background:${escapeGoalHtml(hColor)};"></span>${escapeGoalHtml((linkedHabit.name || 'Habit') + vLabel)}</span>`;
             }
             const isEditing = editingRoutineId && String(editingRoutineId) === String(item.id);
+            const activeDows = getRoutineScheduledDows(item);
+            const inlineDaysHtml = ROUTINE_DAY_CHIPS.map(d => {
+                const isOn = Boolean(item.autoLoad && activeDows.includes(d.dow));
+                return `<button type="button" class="routine-day-btn sm ${isOn ? 'active' : ''}" onclick="toggleRoutineRowDay('${safeId}', ${d.dow})" title="${isOn ? 'Auto-load ON' : 'Auto-load OFF'} for ${d.full}">${d.short}</button>`;
+            }).join('');
             return `
                 <div class="routine-daily-row ${isEditing ? 'editing' : ''}">
                     <div class="routine-row-main">
@@ -2034,7 +2084,7 @@
                             <span style="font-size:0.92rem; font-weight:600; word-break:break-word;">${escapeGoalHtml(item.text)}</span>
                         </div>
                         <div class="routine-badges-wrap">
-                            <span class="routine-sched-badge">${escapeGoalHtml(formatRoutineSchedule(item))}</span>
+                            <div class="routine-inline-days" role="group" aria-label="Auto-load days">${inlineDaysHtml}</div>
                             <button type="button" class="routine-auto-pill inline-sm ${item.autoLoad ? 'on' : ''}" onclick="toggleRoutineRowAutoLoad('${safeId}')" title="Toggle auto-load on Today">${item.autoLoad ? '⚡ Auto' : 'Manual'}</button>
                             ${habitTagHtml}
                         </div>
@@ -2052,7 +2102,6 @@
     function saveDailyRoutineItem() {
         const inp = document.getElementById('newDailyRoutineText');
         const colSel = document.getElementById('newDailyRoutineCol');
-        const daysSel = document.getElementById('newDailyRoutineDays');
         const habitSel = document.getElementById('newDailyRoutineHabit');
         const varSel = document.getElementById('newDailyRoutineVar');
 
@@ -2060,7 +2109,9 @@
         if (!text) return;
 
         normalizeDailyRoutineItems();
-        const days = daysSel ? daysSel.value : 'daily';
+        const sched = editorCustomDays.length > 0
+            ? classifyDowsToSchedule(editorCustomDays)
+            : { days: 'daily', customDays: [] };
         const linkedHabitRaw = habitSel ? habitSel.value : '';
         const matchedHabit = linkedHabitRaw ? getFreshLifeHabits().find(h => String(h.id) === String(linkedHabitRaw)) : null;
         const linkedHabitId = matchedHabit ? matchedHabit.id : (linkedHabitRaw || null);
@@ -2069,8 +2120,8 @@
         const nextData = {
             text,
             col: colSel ? Number(colSel.value) : 1,
-            days,
-            customDays: days === 'custom' ? [...editorCustomDays] : [],
+            days: sched.days,
+            customDays: sched.customDays,
             autoLoad: Boolean(editorAutoLoad),
             linkedHabitId,
             linkedVariationId
@@ -2097,6 +2148,45 @@
 
     function addDailyRoutineItem() {
         saveDailyRoutineItem();
+    }
+
+    function toggleRoutineRowDay(id, dow) {
+        normalizeDailyRoutineItems();
+        const item = state.dailyRoutine.find(r => String(r.id) === String(id));
+        if (!item) return;
+
+        if (!item.autoLoad) {
+            item.autoLoad = true;
+            const sched = classifyDowsToSchedule([dow]);
+            item.days = sched.days;
+            item.customDays = sched.customDays;
+        } else {
+            const cur = getRoutineScheduledDows(item);
+            if (cur.includes(dow)) {
+                const next = cur.filter(d => d !== dow);
+                if (next.length === 0) {
+                    item.autoLoad = false;
+                } else {
+                    const sched = classifyDowsToSchedule(next);
+                    item.days = sched.days;
+                    item.customDays = sched.customDays;
+                }
+            } else {
+                const sched = classifyDowsToSchedule([...cur, dow]);
+                item.days = sched.days;
+                item.customDays = sched.customDays;
+            }
+        }
+
+        if (editingRoutineId && String(editingRoutineId) === String(item.id)) {
+            editorAutoLoad = Boolean(item.autoLoad);
+            editorCustomDays = getRoutineScheduledDows(item);
+            syncRoutineEditorControls();
+        }
+
+        if (item.autoLoad) applyAutoRoutineIfEligible();
+        saveAndRender();
+        renderDailyRoutineList();
     }
 
     function toggleRoutineRowAutoLoad(id) {
