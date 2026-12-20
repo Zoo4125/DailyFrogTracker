@@ -323,6 +323,67 @@
         }
         .rollover-dismiss:hover { color: #fafafa; background: rgba(255,255,255,0.06); }
 
+        .move-review-list {
+            width: 100%; display: flex; flex-direction: column; gap: 8px;
+            max-height: 36vh; overflow-y: auto; text-align: left; margin-bottom: 12px;
+        }
+        .move-review-row {
+            background: #111; border: 1px solid #27272a; border-radius: 10px;
+            padding: 10px 12px; display: flex; align-items: center; justify-content: space-between;
+            gap: 10px; flex-wrap: wrap;
+        }
+        .move-review-row.is-frog-row {
+            border-color: rgba(250, 204, 21, 0.55); background: rgba(250, 204, 21, 0.06);
+        }
+        .move-review-row.is-skip { opacity: 0.48; }
+        .move-review-left {
+            display: flex; align-items: center; gap: 8px; flex: 1 1 180px;
+            min-width: 0; font-size: 0.86rem; color: #fafafa; line-height: 1.35; word-break: break-word;
+        }
+        .move-review-dot { width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0; }
+        .move-review-dot.col-0 { background: var(--success); }
+        .move-review-dot.col-1 { background: var(--frog); }
+        .move-review-dot.col-2 { background: var(--danger); }
+        .move-review-pills { display: inline-flex; gap: 4px; flex-shrink: 0; }
+        .mr-pill {
+            background: #09090b; border: 1px solid #27272a; color: #a1a1aa;
+            border-radius: 7px; padding: 5px 8px; font-size: 0.7rem; font-weight: 700;
+            cursor: pointer; font-family: inherit; transition: 0.14s;
+        }
+        .mr-pill:hover { color: #fff; border-color: #52525b; }
+        .mr-pill.active-move { background: rgba(59, 130, 246, 0.18); border-color: var(--primary); color: #93c5fd; }
+        .mr-pill.active-backlog { background: rgba(168, 85, 247, 0.18); border-color: #a855f7; color: #d8b4fe; }
+        .mr-pill.active-skip { background: rgba(113, 113, 122, 0.18); border-color: #71717a; color: #d4d4d8; }
+        .frog-keep-box {
+            width: 100%; background: rgba(250, 204, 21, 0.07);
+            border: 1px solid rgba(250, 204, 21, 0.4); border-radius: 12px;
+            padding: 12px 14px; text-align: left; display: flex; flex-direction: column;
+            gap: 8px; margin-bottom: 12px; box-sizing: border-box;
+        }
+        .frog-keep-title { font-size: 0.84rem; font-weight: 800; color: var(--frog); }
+        .frog-keep-current {
+            font-size: 0.82rem; color: #fafafa; background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(250, 204, 21, 0.25); border-radius: 8px;
+            padding: 7px 10px; word-break: break-word;
+        }
+        .frog-keep-note { font-size: 0.74rem; color: #fde68a; line-height: 1.35; }
+        .frog-keep-choices { display: flex; gap: 6px; flex-wrap: wrap; }
+        .frog-choice-btn {
+            flex: 1 1 130px; background: #111; border: 1px solid #3f3f46; color: #d4d4d8;
+            border-radius: 8px; padding: 8px 10px; font-size: 0.76rem; font-weight: 700;
+            cursor: pointer; font-family: inherit; transition: 0.14s;
+        }
+        .frog-choice-btn:hover { color: #fff; border-color: #71717a; }
+        .frog-choice-btn.active {
+            background: rgba(250, 204, 21, 0.2); border-color: var(--frog); color: #fef08a;
+        }
+        .frog-pick-select {
+            width: 100%; background: #09090b; border: 1px solid #3f3f46;
+            border-radius: 8px; color: #fafafa; padding: 8px 10px;
+            font-size: 0.78rem; font-family: inherit; outline: none; box-sizing: border-box;
+        }
+        .frog-pick-select:focus { border-color: var(--frog); }
+
         #dailyRoutineModal .sync-modal {
             max-width: 780px; width: 94vw; max-height: 88vh; display: flex; flex-direction: column;
             padding: 28px 26px; text-align: left;
@@ -646,8 +707,23 @@
             <button onclick="executeSweep(2)" class="tool-btn" style="border-color: var(--danger); color: var(--danger);">Sweep Priority 3 (Red) to Tomorrow</button>
             <button onclick="sweepToBacklog(2)" class="tool-btn" style="border-color: var(--danger); color: var(--danger); opacity: 0.7;">Move Priority 3 (Red) to Backlog</button>
             <hr style="width:100%; border:0; border-top:1px solid #333; margin:5px 0;">
+            <button onclick="openMoveReviewFromSweep()" class="tool-btn" style="border-color: var(--frog); color: var(--frog);">📋 Review &amp; Move to Tomorrow...</button>
             <button onclick="executeSweep('all')" class="tool-btn" style="border-color: var(--text); color: var(--text);">Sweep All to Tomorrow</button>
             <button onclick="closeSweepModal(); openDailyRoutineModal();" class="tool-btn" style="border-color: var(--success); color: var(--success);">🔁 Recurring Baseline Tasks</button>
+        </div>
+    </div>
+</div>
+
+<div id="moveTasksReviewModal" class="modal-overlay" onclick="if(event.target===this) closeMoveTasksReviewModal()">
+    <div class="sync-modal" style="max-width: 520px; max-height: 88vh; display:flex; flex-direction:column;">
+        <div class="modal-close" onclick="closeMoveTasksReviewModal()">✕</div>
+        <div class="modal-title" id="moveReviewTitle" style="font-size: 1.4rem; margin-bottom: 4px;">Review Tasks</div>
+        <div class="modal-text" id="moveReviewSub" style="margin-bottom: 10px;">Choose what to move, send to Backlog, or skip.</div>
+        <div id="moveReviewList" class="move-review-list"></div>
+        <div id="moveReviewFrogBox" class="frog-keep-box"></div>
+        <div style="display:flex; gap:10px; width:100%; margin-top: 2px;">
+            <button type="button" class="tool-btn" style="width:auto; margin:0; padding: 10px 16px;" onclick="closeMoveTasksReviewModal()">Cancel</button>
+            <button type="button" id="moveReviewConfirmBtn" class="confirm-btn" style="flex:1; margin-top:0;" onclick="confirmMoveTasksReview()">Apply Changes</button>
         </div>
     </div>
 </div>
@@ -1067,7 +1143,7 @@
             if (!targetState.ui || typeof targetState.ui !== 'object') {
                 targetState.ui = { goals: true, calendar: true };
             }
-            ['hiddenNavTabs', 'playerPlaylists', 'playerPlaylistsTs', 'playerLabels', 'playerTitlePos', 'playerMusicBtnChannel'].forEach(k => {
+            ['hiddenNavTabs', 'playerPlaylists', 'playerPlaylistsTs', 'playerLabels', 'playerTitlePos', 'playerMusicBtnChannel', 'playerStartShuffled'].forEach(k => {
                 if (latestLocal.ui[k] !== undefined) {
                     targetState.ui[k] = JSON.parse(JSON.stringify(latestLocal.ui[k]));
                 }
@@ -1380,7 +1456,8 @@
                 <div class="rollover-sub">${previewNames}${extraSuffix}</div>
             </div>
             <div class="rollover-actions">
-                <button type="button" class="rollover-btn" onclick="rollOverFromYesterday()">Roll Over to Today</button>
+                <button type="button" class="rollover-btn" onclick="openMoveReviewFromYesterday()">Review &amp; Move</button>
+                <button type="button" class="rollover-btn outline" onclick="rollOverFromYesterday()">Roll Over All</button>
                 <button type="button" class="rollover-btn outline" onclick="moveYesterdayToBacklog()">→ Backlog</button>
                 <button type="button" class="rollover-dismiss" onclick="dismissMorningRollover()" title="Dismiss for today">✕</button>
             </div>
@@ -1444,6 +1521,247 @@
         try { localStorage.setItem(ROLLOVER_DISMISS_KEY, todayKey); } catch (e) {}
         const banner = document.getElementById('morningRolloverBanner');
         if (banner) banner.style.display = 'none';
+    }
+
+    // --- Review Tasks & Keep Daily Frog Modal ---
+    let moveReviewCtx = null;
+
+    function openMoveTasksReview({ fromKey, toKey, targetLabel, tasks }) {
+        if (!fromKey || !toKey || !Array.isArray(tasks) || tasks.length === 0) {
+            showToast('No incomplete tasks to review.');
+            return;
+        }
+        const targetList = getNormalizedHabitsList(state.dailyData[toKey]);
+        const existingFrog = targetList.find(h => h.isFrog) || null;
+        const sourceFrog = tasks.find(t => t.isFrog) || null;
+
+        moveReviewCtx = {
+            fromKey,
+            toKey,
+            targetLabel: targetLabel || 'Tomorrow',
+            existingTargetFrogText: existingFrog ? String(existingFrog.text || '') : '',
+            items: tasks.map(t => ({
+                id: t.id,
+                text: String(t.text || ''),
+                col: [0, 1, 2].includes(Number(t.col)) ? Number(t.col) : 1,
+                isFrog: Boolean(t.isFrog),
+                linkedHabitId: t.linkedHabitId,
+                linkedVariationId: t.linkedVariationId,
+                routineId: t.routineId,
+                action: 'move'
+            })),
+            frogMode: (sourceFrog && !existingFrog) ? 'keep' : 'clear',
+            pickedFrogId: ''
+        };
+
+        const modal = document.getElementById('moveTasksReviewModal');
+        if (modal) modal.style.display = 'flex';
+        renderMoveTasksReviewModal();
+    }
+
+    function closeMoveTasksReviewModal() {
+        const modal = document.getElementById('moveTasksReviewModal');
+        if (modal) modal.style.display = 'none';
+        moveReviewCtx = null;
+    }
+
+    function openMoveReviewFromYesterday() {
+        const { todayKey, yKey, tasks } = getYesterdayUnfinishedTasks();
+        openMoveTasksReview({ fromKey: yKey, toKey: todayKey, targetLabel: 'Today', tasks });
+    }
+
+    function openMoveReviewFromSweep() {
+        closeSweepModal();
+        const currentKey = getTodayKey(viewingDate);
+        const tomorrow = new Date(viewingDate.getFullYear(), viewingDate.getMonth(), viewingDate.getDate() + 1);
+        const nextKey = getTodayKey(tomorrow);
+        const curList = getNormalizedHabitsList(state.dailyData[currentKey]);
+        const nextNorms = new Set(
+            getNormalizedHabitsList(state.dailyData[nextKey])
+                .map(h => String(h.text || '').trim().toLowerCase())
+                .filter(Boolean)
+        );
+        const tasks = curList.filter(h => {
+            if (h.done) return false;
+            const norm = String(h.text || '').trim().toLowerCase();
+            return norm && !nextNorms.has(norm);
+        });
+        openMoveTasksReview({ fromKey: currentKey, toKey: nextKey, targetLabel: 'Tomorrow', tasks });
+    }
+
+    function setMoveReviewItemAction(idx, action) {
+        if (!moveReviewCtx || !moveReviewCtx.items[idx]) return;
+        const item = moveReviewCtx.items[idx];
+        item.action = action;
+        if (item.isFrog && action !== 'move' && moveReviewCtx.frogMode === 'keep') {
+            moveReviewCtx.frogMode = 'clear';
+        }
+        if (moveReviewCtx.frogMode === 'pick' && String(moveReviewCtx.pickedFrogId) === String(item.id) && action !== 'move') {
+            moveReviewCtx.frogMode = 'clear';
+            moveReviewCtx.pickedFrogId = '';
+        }
+        renderMoveTasksReviewModal();
+    }
+
+    function setMoveReviewFrogMode(mode, pickedId) {
+        if (!moveReviewCtx) return;
+        if (mode === 'pick') {
+            if (pickedId) {
+                moveReviewCtx.frogMode = 'pick';
+                moveReviewCtx.pickedFrogId = String(pickedId);
+            } else {
+                moveReviewCtx.frogMode = 'clear';
+                moveReviewCtx.pickedFrogId = '';
+            }
+        } else {
+            moveReviewCtx.frogMode = mode;
+            if (mode !== 'pick') moveReviewCtx.pickedFrogId = '';
+        }
+        renderMoveTasksReviewModal();
+    }
+
+    function renderMoveTasksReviewModal() {
+        if (!moveReviewCtx) return;
+        const { targetLabel, existingTargetFrogText, items, frogMode, pickedFrogId } = moveReviewCtx;
+        document.getElementById('moveReviewTitle').textContent = `Review Tasks → ${targetLabel}`;
+        document.getElementById('moveReviewSub').textContent = `${items.length} unfinished task${items.length === 1 ? '' : 's'} — choose Move, Backlog, or Skip for each.`;
+
+        const listEl = document.getElementById('moveReviewList');
+        listEl.innerHTML = items.map((item, idx) => `
+            <div class="move-review-row ${item.isFrog ? 'is-frog-row' : ''} ${item.action === 'skip' ? 'is-skip' : ''}">
+                <div class="move-review-left">
+                    <span class="move-review-dot col-${item.col}"></span>
+                    <span>${item.isFrog ? '🐸 ' : ''}${escapeGoalHtml(item.text)}</span>
+                </div>
+                <div class="move-review-pills">
+                    <button type="button" class="mr-pill ${item.action === 'move' ? 'active-move' : ''}" onclick="setMoveReviewItemAction(${idx}, 'move')">Move</button>
+                    <button type="button" class="mr-pill ${item.action === 'backlog' ? 'active-backlog' : ''}" onclick="setMoveReviewItemAction(${idx}, 'backlog')">Backlog</button>
+                    <button type="button" class="mr-pill ${item.action === 'skip' ? 'active-skip' : ''}" onclick="setMoveReviewItemAction(${idx}, 'skip')">Skip</button>
+                </div>
+            </div>
+        `).join('');
+
+        const frogBox = document.getElementById('moveReviewFrogBox');
+        const sourceFrog = items.find(i => i.isFrog) || null;
+        const movedItems = items.filter(i => i.action === 'move');
+
+        if (sourceFrog && sourceFrog.action === 'move') {
+            const otherMoved = movedItems.filter(i => String(i.id) !== String(sourceFrog.id));
+            const existingNote = existingTargetFrogText
+                ? `<div class="frog-keep-note">⚠️ ${escapeGoalHtml(targetLabel)} already has Frog: "<strong>${escapeGoalHtml(existingTargetFrogText)}</strong>" (keeping same will replace it).</div>`
+                : '';
+            const pickSelect = otherMoved.length > 0
+                ? `<select class="frog-pick-select" onchange="setMoveReviewFrogMode('pick', this.value)">
+                        <option value="">Or pick a different moved task as Frog...</option>
+                        ${otherMoved.map(m => `<option value="${escapeGoalHtml(String(m.id))}" ${frogMode === 'pick' && String(pickedFrogId) === String(m.id) ? 'selected' : ''}>${escapeGoalHtml(m.text)}</option>`).join('')}
+                   </select>`
+                : '';
+            frogBox.innerHTML = `
+                <div class="frog-keep-title">🐸 Keep Daily Frog the same for ${escapeGoalHtml(targetLabel)}?</div>
+                <div class="frog-keep-current">Current Frog: <strong>🐸 ${escapeGoalHtml(sourceFrog.text)}</strong></div>
+                ${existingNote}
+                <div class="frog-keep-choices">
+                    <button type="button" class="frog-choice-btn ${frogMode === 'keep' ? 'active' : ''}" onclick="setMoveReviewFrogMode('keep')">🐸 Keep Same Frog</button>
+                    <button type="button" class="frog-choice-btn ${frogMode === 'clear' ? 'active' : ''}" onclick="setMoveReviewFrogMode('clear')">Clear Frog (Pick Later)</button>
+                </div>
+                ${pickSelect}
+            `;
+        } else {
+            const infoParts = [];
+            if (existingTargetFrogText) {
+                infoParts.push(`<div class="frog-keep-current">${escapeGoalHtml(targetLabel)}'s Frog: <strong>🐸 ${escapeGoalHtml(existingTargetFrogText)}</strong></div>`);
+            }
+            if (sourceFrog && sourceFrog.action !== 'move') {
+                infoParts.push(`<div class="frog-keep-note">Previous Frog ("${escapeGoalHtml(sourceFrog.text)}") is set to ${escapeGoalHtml(sourceFrog.action === 'backlog' ? 'Backlog' : 'Skip')}.</div>`);
+            }
+            const pickSelect = movedItems.length > 0
+                ? `<select class="frog-pick-select" onchange="setMoveReviewFrogMode('pick', this.value)">
+                        <option value="">${existingTargetFrogText ? 'Keep existing Frog / pick different...' : 'Leave empty (pick a new Frog later)'}</option>
+                        ${movedItems.map(m => `<option value="${escapeGoalHtml(String(m.id))}" ${frogMode === 'pick' && String(pickedFrogId) === String(m.id) ? 'selected' : ''}>🐸 ${escapeGoalHtml(m.text)}</option>`).join('')}
+                   </select>`
+                : `<div class="frog-keep-note">No tasks selected to Move.</div>`;
+            frogBox.innerHTML = `
+                <div class="frog-keep-title">🐸 Daily Frog for ${escapeGoalHtml(targetLabel)}</div>
+                ${infoParts.join('')}
+                ${pickSelect}
+            `;
+        }
+
+        const moveCount = movedItems.length;
+        const backlogCount = items.filter(i => i.action === 'backlog').length;
+        const confirmBtn = document.getElementById('moveReviewConfirmBtn');
+        const parts = [];
+        if (moveCount > 0) parts.push(`Move ${moveCount}`);
+        if (backlogCount > 0) parts.push(`Backlog ${backlogCount}`);
+        if (parts.length > 0) {
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = parts.join(' · ');
+        } else {
+            confirmBtn.disabled = true;
+            confirmBtn.textContent = 'No Changes';
+        }
+    }
+
+    function confirmMoveTasksReview() {
+        if (!moveReviewCtx) return;
+        const { fromKey, toKey, targetLabel, items, frogMode, pickedFrogId } = moveReviewCtx;
+        const toMove = items.filter(i => i.action === 'move');
+        const toBacklog = items.filter(i => i.action === 'backlog');
+        if (toMove.length === 0 && toBacklog.length === 0) {
+            closeMoveTasksReviewModal();
+            return;
+        }
+
+        const removeIds = new Set([...toMove, ...toBacklog].map(i => String(i.id)));
+        if (state.dailyData[fromKey]) {
+            state.dailyData[fromKey].habits = getNormalizedHabitsList(state.dailyData[fromKey])
+                .filter(h => !removeIds.has(String(h.id)));
+        }
+
+        if (toMove.length > 0) {
+            if (!state.dailyData[toKey]) state.dailyData[toKey] = { habits: [], percent: 0 };
+            let targetList = getNormalizedHabitsList(state.dailyData[toKey]);
+            const sourceFrog = toMove.find(i => i.isFrog) || null;
+            const willSetNewFrog = (frogMode === 'keep' && Boolean(sourceFrog)) || (frogMode === 'pick' && Boolean(pickedFrogId));
+            if (willSetNewFrog) {
+                targetList = targetList.map(h => h.isFrog ? { ...h, isFrog: false } : h);
+            }
+            toMove.forEach((t, idx) => {
+                const isFrogNow = (frogMode === 'keep' && sourceFrog && String(t.id) === String(sourceFrog.id))
+                    || (frogMode === 'pick' && String(t.id) === String(pickedFrogId));
+                const nextTask = {
+                    id: Date.now() + idx + Math.floor(Math.random() * 10000),
+                    text: t.text,
+                    done: false,
+                    col: t.col,
+                    isFrog: Boolean(isFrogNow)
+                };
+                if (t.linkedHabitId !== undefined) nextTask.linkedHabitId = t.linkedHabitId;
+                if (t.linkedVariationId !== undefined) nextTask.linkedVariationId = t.linkedVariationId;
+                if (t.routineId !== undefined) nextTask.routineId = t.routineId;
+                targetList.push(nextTask);
+            });
+            state.dailyData[toKey].habits = targetList;
+        }
+
+        if (toBacklog.length > 0) {
+            if (!Array.isArray(state.backlog)) state.backlog = state.backlog ? Object.values(state.backlog) : [];
+            const existingBacklog = new Set(state.backlog.map(b => String(b.text || '').trim().toLowerCase()));
+            toBacklog.forEach((t, idx) => {
+                const norm = String(t.text || '').trim().toLowerCase();
+                if (norm && !existingBacklog.has(norm)) {
+                    existingBacklog.add(norm);
+                    state.backlog.push({ id: Date.now() + idx + Math.floor(Math.random() * 10000), text: t.text });
+                }
+            });
+        }
+
+        saveAndRender();
+        closeMoveTasksReviewModal();
+        const msgParts = [];
+        if (toMove.length > 0) msgParts.push(`Moved ${toMove.length} to ${targetLabel}`);
+        if (toBacklog.length > 0) msgParts.push(`${toBacklog.length} to Backlog`);
+        showToast(msgParts.join(' · '));
     }
 
     // --- Recurring Baseline Tasks & Habit Chart Auto-Logging ---
@@ -3278,7 +3596,7 @@
 
     document.addEventListener('keydown', (e) => { 
         if (e.key === 'Escape') { 
-            closeGoalModal(); closeGoalVaultModal(); closeRichTextModal(); closeMilestoneModal(); closeRoutineModal(); closeDailyRoutineModal(); closeTaskHabitLinkModal(); closeCustomTimerModal(); closeStatsModal(); closeStudyModal(); closeSweepModal(); closeBacklogModal(); closeQuoteGuessModal();
+            closeGoalModal(); closeGoalVaultModal(); closeRichTextModal(); closeMilestoneModal(); closeRoutineModal(); closeDailyRoutineModal(); closeTaskHabitLinkModal(); closeCustomTimerModal(); closeStatsModal(); closeStudyModal(); closeSweepModal(); closeMoveTasksReviewModal(); closeBacklogModal(); closeQuoteGuessModal();
             if (window.FrogSyncMerge) window.FrogSyncMerge.closeMergePreview();
             return;
         }

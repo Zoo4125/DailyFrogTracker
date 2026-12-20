@@ -1289,6 +1289,16 @@
             } else if (lBtnCh) {
                 baseUi.playerMusicBtnChannel = lBtnCh;
             }
+
+            const lHasStartShuf = typeof lUi.playerStartShuffled === 'boolean';
+            const iHasStartShuf = typeof iUi.playerStartShuffled === 'boolean';
+            if (lHasStartShuf && iHasStartShuf) {
+                baseUi.playerStartShuffled = incNewerUi ? iUi.playerStartShuffled : lUi.playerStartShuffled;
+            } else if (iHasStartShuf) {
+                baseUi.playerStartShuffled = iUi.playerStartShuffled;
+            } else if (lHasStartShuf) {
+                baseUi.playerStartShuffled = lUi.playerStartShuffled;
+            }
         }
         merged.ui = baseUi;
 

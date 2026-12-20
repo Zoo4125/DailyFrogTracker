@@ -32,6 +32,7 @@
     const PLAYER_LABELS_KEY = 'frog_player_labels';
     const PLAYER_TITLE_POS_KEY = 'frog_player_title_pos';
     const PLAYER_MUSIC_BTN_CH_KEY = 'frog_player_music_btn_channel';
+    const PLAYER_START_SHUFFLED_KEY = 'frog_player_start_shuffled';
     const PLAYER_CHANNELS = ['stretch', 'meditate', 'chill'];
     const DEFAULT_MUSIC_BTN_CHANNEL = 'chill';
     const DEFAULT_PLAYER_LABELS = { stretch: 'Stretch', meditate: 'Meditate', chill: 'Chill' };
@@ -342,6 +343,18 @@
         return 'below';
     }
 
+    function getPlayerStartShuffled() {
+        try {
+            const ui = readMasterUi();
+            if (ui && typeof ui.playerStartShuffled === 'boolean') {
+                return ui.playerStartShuffled;
+            }
+            const raw = localStorage.getItem(PLAYER_START_SHUFFLED_KEY);
+            if (raw !== null) return raw === 'true';
+        } catch (e) {}
+        return false;
+    }
+
     function syncPlayerConfigFromMaster() {
         try {
             const ui = readMasterUi();
@@ -360,6 +373,9 @@
             }
             if (typeof ui.playerMusicBtnChannel === 'string') {
                 localStorage.setItem(PLAYER_MUSIC_BTN_CH_KEY, normalizeMusicBtnChannel(ui.playerMusicBtnChannel));
+            }
+            if (typeof ui.playerStartShuffled === 'boolean') {
+                localStorage.setItem(PLAYER_START_SHUFFLED_KEY, ui.playerStartShuffled ? 'true' : 'false');
             }
         } catch (e) {}
     }
@@ -382,6 +398,7 @@
         let nextPlaylistsTs = getPlayerPlaylistsTs();
         let nextTitlePos = getPlayerTitlePos();
         let nextMusicBtnCh = getMusicBtnChannel();
+        let nextStartShuffled = getPlayerStartShuffled();
 
         if (p.labels) {
             nextLabels = normalizePlayerLabels(p.labels);
@@ -403,6 +420,10 @@
             nextMusicBtnCh = normalizeMusicBtnChannel(p.musicBtnChannel);
             try { localStorage.setItem(PLAYER_MUSIC_BTN_CH_KEY, nextMusicBtnCh); } catch (e) {}
         }
+        if (p.startShuffled !== undefined) {
+            nextStartShuffled = Boolean(p.startShuffled);
+            try { localStorage.setItem(PLAYER_START_SHUFFLED_KEY, nextStartShuffled ? 'true' : 'false'); } catch (e) {}
+        }
 
         try {
             const stateRaw = JSON.parse(localStorage.getItem('discipline_v12') || '{}');
@@ -412,11 +433,12 @@
             if (p.playlistsTs) stateRaw.ui.playerPlaylistsTs = nextPlaylistsTs;
             if (p.titlePos !== undefined) stateRaw.ui.playerTitlePos = nextTitlePos;
             if (p.musicBtnChannel !== undefined) stateRaw.ui.playerMusicBtnChannel = nextMusicBtnCh;
+            if (p.startShuffled !== undefined) stateRaw.ui.playerStartShuffled = nextStartShuffled;
             stateRaw.lastUpdated = Date.now();
             localStorage.setItem('discipline_v12', JSON.stringify(stateRaw));
         } catch (e) {}
 
-        if ((p.playlists || p.labels || p.musicBtnChannel !== undefined) && window.FrogLiveSync && typeof window.FrogLiveSync.syncNow === 'function') {
+        if ((p.playlists || p.labels || p.musicBtnChannel !== undefined || p.startShuffled !== undefined) && window.FrogLiveSync && typeof window.FrogLiveSync.syncNow === 'function') {
             try { window.FrogLiveSync.syncNow(); } catch (e) {}
         }
 
@@ -425,7 +447,8 @@
             playlists: nextPlaylists,
             playlistsTs: nextPlaylistsTs,
             titlePos: nextTitlePos,
-            musicBtnChannel: nextMusicBtnCh
+            musicBtnChannel: nextMusicBtnCh,
+            startShuffled: nextStartShuffled
         });
     }
 
@@ -489,6 +512,12 @@
         setMusicBtnChannel: (ch) => {
             const norm = normalizeMusicBtnChannel(ch);
             savePlayerConfigPatch({ musicBtnChannel: norm });
+            return norm;
+        },
+        getStartShuffled: getPlayerStartShuffled,
+        setStartShuffled: (enabled) => {
+            const norm = Boolean(enabled);
+            savePlayerConfigPatch({ startShuffled: norm });
             return norm;
         },
         parseYouTubeSource
@@ -954,6 +983,9 @@
             .fcp-seg-row {
                 display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px;
             }
+            .fcp-seg-row.two-col {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
             .fcp-seg-btn {
                 padding: 5px 6px; border-radius: 7px; border: 1px solid #27272a;
                 background: #0d0d10; color: #a1a1aa; font-size: 0.69rem; font-weight: 700;
@@ -1285,6 +1317,11 @@
                         <button type="button" class="fcp-seg-btn" data-title-pos="above">Above Video</button>
                         <button type="button" class="fcp-seg-btn" data-title-pos="below">Below Video</button>
                         <button type="button" class="fcp-seg-btn" data-title-pos="hidden">Hidden</button>
+                    </div>
+                    <div class="fcp-set-label">Start on Open</div>
+                    <div id="frogChillStartShuffleGroup" class="fcp-seg-row two-col">
+                        <button type="button" class="fcp-seg-btn" data-start-shuffled="false">In Order</button>
+                        <button type="button" class="fcp-seg-btn" data-start-shuffled="true">🔀 Shuffled</button>
                     </div>
                 </div>
             </div>
@@ -1774,6 +1811,7 @@
         })();
         let chillCurrentVid = '';
         let chillPendingVid = '';
+        let chillPendingStartShuffle = false;
         let chillExpectedVid = '';
         let chillLoadedSourceKey = '';
         let chillPlayHistory = [];
@@ -1922,6 +1960,12 @@
 
             document.querySelectorAll('#frogChillTitlePosGroup .fcp-seg-btn').forEach(btn => {
                 btn.classList.toggle('active', btn.dataset.titlePos === titlePos);
+            });
+
+            const startShuffled = getPlayerStartShuffled();
+            document.querySelectorAll('#frogChillStartShuffleGroup .fcp-seg-btn').forEach(btn => {
+                const wantsShuffled = btn.dataset.startShuffled === 'true';
+                btn.classList.toggle('active', wantsShuffled === startShuffled);
             });
         }
 
@@ -2384,6 +2428,10 @@
             if (expectedListId) {
                 playerVars.listType = 'playlist';
                 playerVars.list = expectedListId;
+                if (chillPendingVid) {
+                    const startIdx = chillPlaylistIds.indexOf(chillPendingVid);
+                    if (startIdx >= 0) playerVars.index = startIdx;
+                }
             }
             const opts = {
                 width: '280',
@@ -2414,6 +2462,11 @@
                             } catch (e) {}
                         } else if (readySrc.videoId && !readySrc.listId) {
                             chillPlaylistIds = [readySrc.videoId];
+                        }
+                        if (chillPendingStartShuffle && !chillPendingVid && expectedListId) {
+                            chillPendingStartShuffle = false;
+                            const pick = pickRandomPlayableVid('');
+                            if (pick) chillPendingVid = pick;
                         }
                         if (chillPendingVid) {
                             playTrackByVid(chillPendingVid, { recordHistory: false });
@@ -2528,6 +2581,14 @@
             document.head.appendChild(tag);
         }
 
+        function pickRandomPlayableVid(excludeVid) {
+            const pool = getPlayablePool();
+            if (!pool.length) return '';
+            let candidates = excludeVid ? pool.filter((v) => v !== excludeVid) : pool;
+            if (!candidates.length) candidates = pool;
+            return candidates[Math.floor(Math.random() * candidates.length)];
+        }
+
         function applyActiveChannelSource(opts) {
             const o = opts && typeof opts === 'object' ? opts : {};
             const ch = getActiveChannel();
@@ -2539,6 +2600,7 @@
             if (sourceChanged) {
                 chillCurrentVid = '';
                 chillPendingVid = '';
+                chillPendingStartShuffle = false;
                 chillExpectedVid = '';
                 chillPlayHistory = [];
                 chillShuffleVisited = new Set();
@@ -2569,6 +2631,23 @@
                 chillPlaylistIds = [src.videoId];
             } else {
                 chillPlaylistIds = [];
+            }
+
+            if (o.startShuffled && src.listId) {
+                if (getPlayablePool().length > 1) {
+                    const pick = pickRandomPlayableVid('');
+                    if (pick) {
+                        chillPendingVid = pick;
+                        chillCurrentVid = pick;
+                        chillExpectedVid = pick;
+                        chillShuffleVisited.add(pick);
+                    }
+                    chillPendingStartShuffle = false;
+                } else {
+                    chillPendingStartShuffle = true;
+                }
+            } else {
+                chillPendingStartShuffle = false;
             }
 
             setSettingsMsg('', '');
@@ -2611,7 +2690,7 @@
             saveChillPrefs();
             if (changed) urlInputDirty = false;
             if (changed || o.forceReload || !chillLoadedSourceKey) {
-                applyActiveChannelSource({ forceReload: Boolean(changed || o.forceReload), autoPlay: o.autoPlay !== false });
+                applyActiveChannelSource({ forceReload: Boolean(changed || o.forceReload), autoPlay: o.autoPlay !== false, startShuffled: Boolean(o.startShuffled) });
             } else {
                 syncChillUI(true);
             }
@@ -2620,21 +2699,25 @@
         function openChillPlayer(channel) {
             const targetCh = (typeof channel === 'string' && isValidChannel(channel)) ? channel : '';
             const wasOpen = chillOpen;
+            const shouldStartShuffled = !wasOpen && getPlayerStartShuffled();
             chillOpen = true;
             chillMetaSessionSkipped.clear();
             setMobileOpen(false);
             if (targetCh) {
-                switchChannel(targetCh, { forceReload: !wasOpen || chillPrefs.channel !== targetCh, autoPlay: true });
+                switchChannel(targetCh, { forceReload: !wasOpen || chillPrefs.channel !== targetCh, autoPlay: true, startShuffled: shouldStartShuffled });
             } else {
                 const curSrc = getChannelSource(getActiveChannel());
                 if (curSrc.empty) {
                     applyActiveChannelSource({ forceReload: false, autoPlay: false });
                 } else if (!chillLoadedSourceKey) {
-                    applyActiveChannelSource({ forceReload: true, autoPlay: true });
+                    applyActiveChannelSource({ forceReload: true, autoPlay: true, startShuffled: shouldStartShuffled });
                 } else {
                     syncChillUI(true);
                     ensureYouTubeApiAndPlayer();
-                    if (ytReady && ytPlayer) {
+                    if (shouldStartShuffled && curSrc.listId && getPlayablePool().length > 1) {
+                        const pick = pickRandomPlayableVid(chillCurrentVid);
+                        if (pick) playTrackByVid(pick, { recordHistory: false });
+                    } else if (ytReady && ytPlayer) {
                         if (chillPendingVid) {
                             playTrackByVid(chillPendingVid, { recordHistory: false });
                         } else {
@@ -3061,6 +3144,12 @@
                 syncChillUI();
             });
         });
+        document.querySelectorAll('#frogChillStartShuffleGroup .fcp-seg-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                FrogPlayerConfigApi.setStartShuffled(btn.dataset.startShuffled === 'true');
+                syncChillUI();
+            });
+        });
         function handleSaveChannelUrl() {
             const ch = getActiveChannel();
             const label = getActiveChannelLabel(ch);
@@ -3129,6 +3218,7 @@
                 e.key === PLAYER_PLAYLISTS_TS_KEY ||
                 e.key === PLAYER_TITLE_POS_KEY ||
                 e.key === PLAYER_MUSIC_BTN_CH_KEY ||
+                e.key === PLAYER_START_SHUFFLED_KEY ||
                 e.key === 'discipline_v12'
             ) {
                 if (e.key === 'discipline_v12') syncPlayerConfigFromMaster();
