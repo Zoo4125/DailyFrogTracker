@@ -435,6 +435,174 @@
             .bh-graph-card { padding: 10px 8px; }
             .bh-graph-readout { font-size: 0.71rem; flex: 1 1 100%; }
         }
+
+        .history-header-right {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .bh-add-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 999px;
+            border: 1px solid rgba(34, 211, 238, 0.5);
+            background: rgba(34, 211, 238, 0.14);
+            color: #67e8f9;
+            font-size: 1.05rem;
+            font-weight: 800;
+            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.15s;
+            font-family: inherit;
+            padding: 0;
+        }
+        .bh-add-btn:hover {
+            background: rgba(34, 211, 238, 0.28);
+            border-color: var(--cyan);
+            color: #fff;
+            transform: scale(1.06);
+        }
+        .history-row-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .btn-edit-sm {
+            background: transparent;
+            border: 1px solid #3f3f46;
+            color: #a1a1aa;
+            border-radius: 7px;
+            padding: 4px 8px;
+            font-size: 0.76rem;
+            cursor: pointer;
+            transition: 0.14s;
+        }
+        .btn-edit-sm:hover {
+            color: #67e8f9;
+            border-color: rgba(34, 211, 238, 0.6);
+            background: rgba(34, 211, 238, 0.1);
+        }
+        .bh-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.82);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 5000;
+            padding: 16px;
+        }
+        .bh-modal-overlay.open { display: flex; }
+        .bh-modal-box {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            width: 100%;
+            max-width: 420px;
+            max-height: 88vh;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+        }
+        .bh-modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .bh-modal-title {
+            margin: 0;
+            font-size: 1.08rem;
+            font-weight: 800;
+            color: var(--text);
+        }
+        .bh-modal-close {
+            background: none;
+            border: none;
+            color: #71717a;
+            font-size: 1.15rem;
+            cursor: pointer;
+            padding: 4px 6px;
+            border-radius: 6px;
+        }
+        .bh-modal-close:hover {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.08);
+        }
+        .bh-modal-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 120px;
+            gap: 10px;
+        }
+        .bh-field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 0;
+        }
+        .bh-field label {
+            font-size: 0.7rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--muted);
+        }
+        .bh-input {
+            width: 100%;
+            box-sizing: border-box;
+            background: #09090b;
+            border: 1px solid #3f3f46;
+            border-radius: 9px;
+            color: var(--text);
+            padding: 9px 10px;
+            font-size: 0.86rem;
+            font-family: inherit;
+            outline: none;
+        }
+        .bh-input:focus { border-color: var(--cyan); }
+        .bh-rounds-list {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+        .bh-round-row {
+            display: grid;
+            grid-template-columns: 58px minmax(0, 1fr) 30px;
+            gap: 8px;
+            align-items: center;
+        }
+        .bh-round-lbl {
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: var(--muted);
+            font-family: ui-monospace, monospace;
+        }
+        .bh-modal-preview {
+            font-size: 0.78rem;
+            color: var(--muted);
+            background: #09090b;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            padding: 8px 11px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .bh-modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding-top: 4px;
+        }
     </style>
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
@@ -712,7 +880,10 @@
         <div class="card" style="align-items:stretch;">
             <div class="card-header">
                 <h2 class="card-title">📜 Breath-Hold History</h2>
-                <span class="meta-pill" id="deepAvgHoldPill">Avg Best: --</span>
+                <div class="history-header-right">
+                    <span class="meta-pill" id="deepAvgHoldPill">Avg Best: --</span>
+                    <button type="button" id="deepManualAddBtn" class="bh-add-btn" onclick="openDeepSessionModal()" title="Log manual Deep Breathe session" aria-label="Log manual Deep Breathe session">+</button>
+                </div>
             </div>
             <div id="deepHistoryGraphWrap" class="bh-graph-card" style="display:none;">
                 <div class="bh-graph-top">
@@ -736,6 +907,40 @@
         </div>
 
         <a href="https://deepbreathe.app/" target="_blank" rel="noopener noreferrer" class="ext-link">Open external deepbreathe.app ↗</a>
+    </div>
+</div>
+
+<div id="deepSessionModal" class="bh-modal-overlay" onclick="if(event.target===this) closeDeepSessionModal()">
+    <div class="bh-modal-box">
+        <div class="bh-modal-head">
+            <h3 class="bh-modal-title" id="deepModalTitle">🌊 Log Deep Breathe Session</h3>
+            <button type="button" class="bh-modal-close" onclick="closeDeepSessionModal()" aria-label="Close">✕</button>
+        </div>
+        <div class="bh-modal-grid">
+            <div class="bh-field">
+                <label for="deepModalDate">Date</label>
+                <input type="date" id="deepModalDate" class="bh-input">
+            </div>
+            <div class="bh-field">
+                <label for="deepModalBreaths">Breaths / Rd</label>
+                <input type="number" id="deepModalBreaths" class="bh-input" min="1" max="100" value="30">
+            </div>
+        </div>
+        <div class="bh-field">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                <label>Round Holds (m:ss or seconds)</label>
+                <button type="button" class="bh-toggle-btn" onclick="addDeepModalRoundRow()">+ Round</button>
+            </div>
+            <div id="deepModalRoundsList" class="bh-rounds-list"></div>
+        </div>
+        <div class="bh-modal-preview">
+            <span>Calculated Best Hold:</span>
+            <strong id="deepModalBestPreview" style="color:var(--cyan); font-family:ui-monospace,monospace;">--</strong>
+        </div>
+        <div class="bh-modal-actions">
+            <button type="button" class="btn btn-outline" style="padding:8px 14px;" onclick="closeDeepSessionModal()">Cancel</button>
+            <button type="button" id="deepModalSaveBtn" class="btn" style="padding:8px 16px; background:var(--cyan); color:#09090b; border-color:var(--cyan);" onclick="saveDeepSessionFromModal()">Save Session</button>
+        </div>
     </div>
 </div>
 
@@ -2093,8 +2298,198 @@
         setGraphActiveSession(defaultActive, bestEver > 0 && (Number(defaultActive.bestHoldSec) || 0) === bestEver);
     }
 
+    let editingDeepSessionId = null;
+
+    function parseHoldInputToSeconds(raw) {
+        const s = String(raw || '').trim().toLowerCase();
+        if (!s) return null;
+        const colonMatch = s.match(/^(\d+):(\d{1,2})$/);
+        if (colonMatch) {
+            const mins = parseInt(colonMatch[1], 10);
+            const secs = parseInt(colonMatch[2], 10);
+            if (!Number.isFinite(mins) || !Number.isFinite(secs) || secs >= 60) return null;
+            return Math.max(0, mins * 60 + secs);
+        }
+        const hmMatch = s.match(/^(?:(\d+)\s*m(?:in|ins)?)?\s*(?:(\d+)\s*s(?:ec|ecs)?)?$/);
+        if (hmMatch && (hmMatch[1] !== undefined || hmMatch[2] !== undefined)) {
+            const mins = hmMatch[1] ? parseInt(hmMatch[1], 10) : 0;
+            const secs = hmMatch[2] ? parseInt(hmMatch[2], 10) : 0;
+            return Math.max(0, mins * 60 + secs);
+        }
+        if (/^\d+(?:\.\d+)?$/.test(s)) {
+            const n = Math.round(parseFloat(s));
+            return Number.isFinite(n) && n >= 0 ? n : null;
+        }
+        return null;
+    }
+
+    function sortBreathingSessionsDesc(sessions) {
+        return (Array.isArray(sessions) ? sessions : []).slice().sort((a, b) => {
+            const dDiff = String(b && b.date || '').localeCompare(String(a && a.date || ''));
+            if (dDiff !== 0) return dDiff;
+            return (Number(b && b.timestamp) || 0) - (Number(a && a.timestamp) || 0);
+        });
+    }
+
+    function dateStrToNoonTs(dateStr) {
+        const parts = String(dateStr || '').split('-').map(n => parseInt(n, 10));
+        if (parts.length === 3 && parts.every(n => Number.isFinite(n))) {
+            return new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0).getTime();
+        }
+        return Date.now();
+    }
+
+    function renumberDeepModalRounds() {
+        document.querySelectorAll('#deepModalRoundsList .bh-round-row').forEach((row, idx) => {
+            const lbl = row.querySelector('.bh-round-lbl');
+            if (lbl) lbl.textContent = `Round ${idx + 1}`;
+        });
+    }
+
+    function updateDeepModalBestPreview() {
+        const el = document.getElementById('deepModalBestPreview');
+        if (!el) return;
+        let best = -1;
+        document.querySelectorAll('#deepModalRoundsList .deep-modal-hold-inp').forEach(inp => {
+            const sec = parseHoldInputToSeconds(inp.value);
+            if (sec !== null && sec > best) best = sec;
+        });
+        el.textContent = best >= 0 ? formatMinSec(best) : '--';
+    }
+
+    function addDeepModalRoundRow(initialSec = null) {
+        const list = document.getElementById('deepModalRoundsList');
+        if (!list) return;
+        const row = document.createElement('div');
+        row.className = 'bh-round-row';
+        const val = (initialSec !== null && initialSec !== undefined && Number.isFinite(Number(initialSec)) && Number(initialSec) >= 0)
+            ? formatMinSec(Math.round(Number(initialSec)))
+            : '';
+        row.innerHTML = `
+            <span class="bh-round-lbl">Round 1</span>
+            <input type="text" class="bh-input deep-modal-hold-inp" placeholder="e.g. 1:30 or 90" value="${escapeHtml(val)}" oninput="updateDeepModalBestPreview()">
+            <button type="button" class="btn-danger-sm" style="height:34px; width:30px; padding:0;" onclick="this.parentElement.remove(); renumberDeepModalRounds(); updateDeepModalBestPreview();" title="Remove round">✕</button>
+        `;
+        list.appendChild(row);
+        renumberDeepModalRounds();
+        updateDeepModalBestPreview();
+    }
+
+    function openDeepSessionModal(sessionId = null) {
+        const modal = document.getElementById('deepSessionModal');
+        const titleEl = document.getElementById('deepModalTitle');
+        const dateEl = document.getElementById('deepModalDate');
+        const breathsEl = document.getElementById('deepModalBreaths');
+        const list = document.getElementById('deepModalRoundsList');
+        if (!modal || !list) return;
+
+        list.innerHTML = '';
+        if (sessionId) {
+            const sessions = loadMasterState().breathingSessions || [];
+            const found = sessions.find(s => String(s.id) === String(sessionId));
+            if (!found) return;
+            editingDeepSessionId = found.id;
+            if (titleEl) titleEl.textContent = '✏️ Edit Deep Breathe Session';
+            if (dateEl) dateEl.value = found.date || getTodayIso();
+            if (breathsEl) breathsEl.value = String(found.breathsPerRound || 30);
+            const holds = Array.isArray(found.holds) && found.holds.length > 0
+                ? found.holds
+                : [Number(found.bestHoldSec) || 0];
+            holds.forEach(h => addDeepModalRoundRow(h));
+        } else {
+            editingDeepSessionId = null;
+            if (titleEl) titleEl.textContent = '🌊 Log Deep Breathe Session';
+            if (dateEl) dateEl.value = getTodayIso();
+            if (breathsEl) breathsEl.value = String(deepSettings.breaths || 30);
+            const count = Math.max(1, Math.min(6, Number(deepSettings.rounds) || 3));
+            for (let i = 0; i < count; i++) addDeepModalRoundRow(null);
+        }
+
+        updateDeepModalBestPreview();
+        modal.classList.add('open');
+        setTimeout(() => {
+            if (sessionId && dateEl) dateEl.focus();
+            else {
+                const firstInp = list.querySelector('.deep-modal-hold-inp');
+                if (firstInp) firstInp.focus();
+            }
+        }, 40);
+    }
+
+    function closeDeepSessionModal() {
+        const modal = document.getElementById('deepSessionModal');
+        if (modal) modal.classList.remove('open');
+        editingDeepSessionId = null;
+    }
+
+    function saveDeepSessionFromModal() {
+        const dateEl = document.getElementById('deepModalDate');
+        const breathsEl = document.getElementById('deepModalBreaths');
+        const dateStr = (dateEl && dateEl.value) ? dateEl.value : getTodayIso();
+        const breathsPerRound = Math.max(1, Math.min(100, parseInt(breathsEl ? breathsEl.value : '30', 10) || 30));
+
+        const holds = [];
+        let badInput = false;
+        document.querySelectorAll('#deepModalRoundsList .deep-modal-hold-inp').forEach(inp => {
+            const raw = inp.value.trim();
+            if (!raw) return;
+            const sec = parseHoldInputToSeconds(raw);
+            if (sec === null) {
+                badInput = true;
+            } else {
+                holds.push(sec);
+            }
+        });
+
+        if (badInput || holds.length === 0) {
+            showToast('Enter at least one valid hold (e.g. 1:30 or 90).');
+            return;
+        }
+
+        const bestHoldSec = holds.reduce((m, v) => Math.max(m, v), 0);
+        const master = loadMasterState();
+        if (!Array.isArray(master.breathingSessions)) master.breathingSessions = [];
+
+        if (editingDeepSessionId) {
+            const idx = master.breathingSessions.findIndex(s => String(s.id) === String(editingDeepSessionId));
+            if (idx !== -1) {
+                const prev = master.breathingSessions[idx];
+                const nextTs = prev.date === dateStr ? (Number(prev.timestamp) || dateStrToNoonTs(dateStr)) : dateStrToNoonTs(dateStr);
+                master.breathingSessions[idx] = {
+                    ...prev,
+                    date: dateStr,
+                    timestamp: nextTs,
+                    rounds: holds.length,
+                    breathsPerRound,
+                    holds,
+                    bestHoldSec
+                };
+            }
+            master.breathingSessions = sortBreathingSessionsDesc(master.breathingSessions);
+            saveBreathingSessions(master.breathingSessions);
+            renderDeepHistory();
+            closeDeepSessionModal();
+            showToast(`✏️ Updated session! Best hold: ${formatMinSec(bestHoldSec)}`, 2600);
+        } else {
+            master.breathingSessions.push({
+                id: 'br_' + Date.now(),
+                date: dateStr,
+                timestamp: dateStr === getTodayIso() ? Date.now() : dateStrToNoonTs(dateStr),
+                rounds: holds.length,
+                breathsPerRound,
+                holds,
+                bestHoldSec
+            });
+            master.breathingSessions = sortBreathingSessionsDesc(master.breathingSessions);
+            saveBreathingSessions(master.breathingSessions);
+            renderDeepHistory();
+            closeDeepSessionModal();
+            showToast(`🌊 Saved! Best hold: ${formatMinSec(bestHoldSec)}`, 2800);
+        }
+    }
+
     function renderDeepHistory() {
-        const sessions = loadMasterState().breathingSessions || [];
+        const sessions = sortBreathingSessionsDesc(loadMasterState().breathingSessions || []);
         const bestEver = sessions.reduce((m, s) => Math.max(m, Number(s.bestHoldSec) || 0), 0);
         const avgBest = sessions.length > 0
             ? Math.round(sessions.reduce((sum, s) => sum + (Number(s.bestHoldSec) || 0), 0) / sessions.length)
@@ -2106,7 +2501,7 @@
 
         const list = document.getElementById('deepHistoryList');
         if (sessions.length === 0) {
-            list.innerHTML = `<div style="color:var(--dim); text-align:center; padding:18px; font-size:0.85rem;">No Deep Breathe sessions logged yet. Finish a session above to track your breath-hold PRs!</div>`;
+            list.innerHTML = `<div style="color:var(--dim); text-align:center; padding:18px; font-size:0.85rem;">No Deep Breathe sessions logged yet. Finish a session above or click <strong>+</strong> to log one manually!</div>`;
             renderDeepHistoryGraph([], 0, 0);
             return;
         }
@@ -2118,7 +2513,10 @@
                         <div class="history-title">🌊 Best Hold: <span style="color:var(--cyan);">${formatMinSec(s.bestHoldSec)}</span> <span style="font-size:0.76rem; color:var(--muted); font-weight:600;">(${s.rounds || (s.holds || []).length} rds × ${s.breathsPerRound || 30})</span></div>
                         <div class="history-sub">${escapeHtml(s.date || '')}${holdsTxt ? ' · ' + escapeHtml(holdsTxt) : ''}</div>
                     </div>
-                    <button type="button" class="btn-danger-sm" onclick="deleteDeepSession(this, '${escapeHtml(s.id)}')">✕</button>
+                    <div class="history-row-actions">
+                        <button type="button" class="btn-edit-sm" onclick="openDeepSessionModal('${escapeHtml(s.id)}')" title="Edit date or holds" aria-label="Edit session">✎</button>
+                        <button type="button" class="btn-danger-sm" onclick="deleteDeepSession(this, '${escapeHtml(s.id)}')">✕</button>
+                    </div>
                 </div>
             `;
         }).join('');
@@ -2129,13 +2527,19 @@
         if (activeBreathTab !== 'deep' || deepPhase !== 'hold' || !deepRunning) return;
         const target = e.target;
         if (!target || typeof target.closest !== 'function') return;
-        if (target.closest('button, input, select, summary, a, .voice-panel, label, #frogDesktopBarWrap, #frogDesktopPullTab, #frogMobileMenuBtn, #frogMobileMenuPanel')) {
+        if (target.closest('button, input, select, summary, a, .voice-panel, label, .bh-modal-overlay, #frogDesktopBarWrap, #frogDesktopPullTab, #frogMobileMenuBtn, #frogMobileMenuPanel')) {
             return;
         }
         enterDeepRecoveryPhase();
     });
 
     document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeDeepSessionModal();
+            return;
+        }
+        const modal = document.getElementById('deepSessionModal');
+        if (modal && modal.classList.contains('open')) return;
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
         if (e.code === 'Space') {
             e.preventDefault();
