@@ -57,7 +57,127 @@
             padding-bottom: 14px;
             border-bottom: 1px solid var(--border);
         }
-        .nav-bar > .nav-btn { justify-self: start; }
+        .nav-bar > .nav-btn,
+        .nav-bar > .nav-left { justify-self: start; }
+        .nav-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            min-width: 0;
+        }
+        .cat-menu-wrap {
+            position: relative;
+        }
+        .cat-menu-badge {
+            background: rgba(249, 115, 22, 0.2);
+            color: #fdba74;
+            border-radius: 999px;
+            padding: 1px 6px;
+            font-size: 0.66rem;
+            font-weight: 800;
+            margin-left: 2px;
+        }
+        .cat-menu-dropdown {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 0;
+            width: 292px;
+            max-width: calc(100vw - 24px);
+            background: var(--card);
+            border: 1px solid #3f3f46;
+            border-radius: 12px;
+            padding: 10px;
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75);
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 4200;
+        }
+        .cat-menu-dropdown.open { display: flex; }
+        .cat-menu-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 0 2px;
+        }
+        .cat-menu-title {
+            font-size: 0.68rem;
+            font-weight: 800;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+        }
+        .cat-menu-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            max-height: 320px;
+            overflow-y: auto;
+        }
+        .cat-menu-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 8px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            font-size: 0.78rem;
+            transition: border-color 0.14s, opacity 0.14s;
+        }
+        .cat-menu-row.is-hidden { opacity: 0.52; }
+        .cat-menu-row.dragging { opacity: 0.35; }
+        .cat-menu-row.drag-over {
+            border-color: var(--accent);
+            box-shadow: inset 0 2px 0 var(--accent);
+        }
+        .cat-drag-handle {
+            cursor: grab;
+            color: var(--dim);
+            font-size: 0.85rem;
+            user-select: none;
+            padding: 0 2px;
+            line-height: 1;
+        }
+        .cat-drag-handle:active { cursor: grabbing; }
+        .cat-menu-name {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-weight: 700;
+            color: var(--text);
+            cursor: pointer;
+        }
+        .cat-menu-name:hover { color: #fdba74; }
+        .cat-menu-cnt {
+            color: var(--dim);
+            font-size: 0.68rem;
+            font-weight: 600;
+            margin-left: 3px;
+        }
+        .cat-menu-icon-btn {
+            background: none;
+            border: 1px solid transparent;
+            color: var(--muted);
+            border-radius: 6px;
+            padding: 3px 5px;
+            cursor: pointer;
+            font-size: 0.74rem;
+            line-height: 1;
+            transition: 0.12s;
+            font-family: inherit;
+        }
+        .cat-menu-icon-btn:hover { color: #fff; background: #27272a; }
+        .cat-menu-icon-btn.del:hover { color: #fca5a5; }
+        .cat-menu-icon-btn:disabled { opacity: 0.25; cursor: default; }
+        .cat-menu-foot {
+            border-top: 1px solid var(--border);
+            padding-top: 8px;
+        }
         .nav-bar > .page-title { justify-self: center; }
         .nav-actions {
             justify-self: end;
@@ -291,6 +411,13 @@
             align-items: center;
             transition: 0.14s;
             max-width: 100%;
+        }
+        .cat-pill-group[draggable="true"] { cursor: grab; }
+        .cat-pill-group[draggable="true"]:active { cursor: grabbing; }
+        .cat-pill-group.dragging { opacity: 0.38; }
+        .cat-pill-group.drag-over {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 1px var(--accent);
         }
         .cat-pill-group:hover { border-color: #52525b; color: #fff; }
         .cat-pill-group.active {
@@ -878,19 +1005,66 @@
             font-size: 0.85rem;
         }
         .del-row-btn:hover { color: var(--danger); border-color: var(--danger); }
-        .photo-upload-row {
+        .photo-dropzone {
+            border: 1.5px dashed #3f3f46;
+            background: #0d0d10;
+            border-radius: 12px;
+            padding: 12px 14px;
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 12px;
+            flex-wrap: wrap;
+            transition: border-color 0.15s, background 0.15s;
+        }
+        .photo-dropzone.drag-over {
+            border-color: var(--accent);
+            background: rgba(249, 115, 22, 0.1);
+        }
+        .photo-drop-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            flex: 1 1 220px;
+            min-width: 0;
+        }
+        .photo-drop-hint {
+            font-size: 0.76rem;
+            color: var(--muted);
+            line-height: 1.4;
+        }
+        .photo-drop-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
             flex-wrap: wrap;
         }
         .photo-preview-thumb {
-            width: 68px;
-            height: 48px;
+            width: 120px;
+            height: 84px;
             object-fit: cover;
-            border-radius: 8px;
+            border-radius: 9px;
             border: 1px solid var(--border);
             display: none;
+            flex-shrink: 0;
+        }
+        #cbCookView {
+            position: relative;
+        }
+        #cbCookView.photo-drag-over::after {
+            content: "📷 Drop image to set recipe photo";
+            position: absolute;
+            inset: 0;
+            background: rgba(9, 9, 11, 0.86);
+            border: 2px dashed var(--accent);
+            border-radius: 12px;
+            color: #fdba74;
+            font-size: 1rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+            pointer-events: none;
         }
         .form-footer {
             display: flex;
@@ -1107,6 +1281,21 @@
                 justify-content: center;
                 font-size: 1.4rem;
             }
+            .nav-left {
+                grid-column: 1 / -1;
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+                width: 100%;
+            }
+            .cat-menu-wrap {
+                width: 100%;
+            }
+            .cat-menu-dropdown {
+                left: auto;
+                right: 0;
+                width: min(320px, calc(100vw - 24px));
+            }
             .nav-actions {
                 grid-column: 1 / -1;
                 display: grid;
@@ -1310,7 +1499,22 @@
 
 <div class="container">
     <div class="nav-bar">
-        <a href="index.html" class="nav-btn">← Dashboard</a>
+        <div class="nav-left">
+            <a href="index.html" class="nav-btn">← Dashboard</a>
+            <div class="cat-menu-wrap" id="catMenuWrap">
+                <button type="button" id="catMenuBtn" class="nav-btn" onclick="toggleCatMenu(event)" aria-expanded="false" aria-haspopup="true">🏷️ Categories <span id="catMenuHiddenBadge" class="cat-menu-badge" style="display:none;"></span>▾</button>
+                <div id="catMenuDropdown" class="cat-menu-dropdown" role="menu">
+                    <div class="cat-menu-head">
+                        <span class="cat-menu-title">Filter Order &amp; Visibility</span>
+                        <button type="button" id="catMenuShowAllBtn" class="text-link-btn" style="display:none;" onclick="showAllCategories()">Show All</button>
+                    </div>
+                    <div id="catMenuList" class="cat-menu-list"></div>
+                    <div class="cat-menu-foot">
+                        <button type="button" class="nav-btn" style="width:100%; justify-content:center; padding:7px 10px; font-size:0.74rem;" onclick="closeCatMenu(); openAddCatModal('');">+ New Category</button>
+                    </div>
+                </div>
+            </div>
+        </div>
         <h1 class="page-title">🍳 Cookbook</h1>
         <div class="nav-actions">
             <button type="button" id="toggleQuickConvBtn" class="nav-btn" onclick="toggleQuickConverter()">⚖️ Quick Converter</button>
@@ -1516,13 +1720,22 @@
                     <textarea id="edNotes" class="field-textarea" rows="2" placeholder="Variations, substitutions, pan size..."></textarea>
                 </label>
 
-                <div class="photo-upload-row">
-                    <label class="nav-btn" style="cursor:pointer;">
-                        📷 Add Photo (Optional)
-                        <input type="file" id="edPhotoInput" accept="image/*" style="display:none;" onchange="handleRecipePhotoUpload(this)">
-                    </label>
+                <div id="edPhotoDropzone" class="photo-dropzone">
                     <img id="edPhotoPreview" class="photo-preview-thumb" alt="Recipe preview">
-                    <button type="button" id="edPhotoClearBtn" class="nav-btn" style="display:none; padding:6px 10px; font-size:0.74rem;" onclick="clearRecipePhoto()">Remove Photo</button>
+                    <div class="photo-drop-meta">
+                        <div class="photo-drop-hint" id="edPhotoDropHint">📷 Drag &amp; drop an image here, paste (<code>Ctrl+V</code>), or choose/take a photo.</div>
+                        <div class="photo-drop-actions">
+                            <label class="nav-btn" style="cursor:pointer; padding:7px 11px; font-size:0.76rem;">
+                                🖼️ Choose Photo
+                                <input type="file" id="edPhotoInput" accept="image/*" style="display:none;" onchange="handleRecipePhotoUpload(this)">
+                            </label>
+                            <label class="nav-btn" style="cursor:pointer; padding:7px 11px; font-size:0.76rem;">
+                                📸 Take Photo
+                                <input type="file" id="edPhotoCameraInput" accept="image/*" capture="environment" style="display:none;" onchange="handleRecipePhotoUpload(this)">
+                            </label>
+                            <button type="button" id="edPhotoClearBtn" class="nav-btn" style="display:none; padding:7px 11px; font-size:0.76rem;" onclick="clearRecipePhoto()">Remove Photo</button>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="form-footer">
@@ -1749,6 +1962,9 @@
     let recipes = [];
     let customCategories = [];
     let removedCategories = [];
+    let categoryOrder = [];
+    let hiddenCategories = [];
+    let draggedCatName = '';
     let pendingDeleteCat = '';
     let activeCategory = 'all';
     let activeRecipeId = null;
@@ -2037,10 +2253,18 @@
             removedCategories = Array.isArray(full.cookbookRemovedCategories)
                 ? full.cookbookRemovedCategories.filter(Boolean)
                 : [];
+            categoryOrder = Array.isArray(full.cookbookCategoryOrder)
+                ? full.cookbookCategoryOrder.filter(Boolean)
+                : [];
+            hiddenCategories = Array.isArray(full.cookbookHiddenCategories)
+                ? full.cookbookHiddenCategories.filter(Boolean)
+                : [];
         } catch (e) {
             recipes = [];
             customCategories = [];
             removedCategories = [];
+            categoryOrder = [];
+            hiddenCategories = [];
         }
     }
 
@@ -2050,6 +2274,8 @@
         full.cookbookRecipes = recipes;
         full.cookbookCategories = customCategories;
         full.cookbookRemovedCategories = removedCategories;
+        full.cookbookCategoryOrder = categoryOrder;
+        full.cookbookHiddenCategories = hiddenCategories;
         full.lastUpdated = Date.now();
         localStorage.setItem(STATE_KEY, JSON.stringify(full));
         if (window.FrogLiveSync && typeof window.FrogLiveSync.syncNow === 'function') {
@@ -2068,6 +2294,17 @@
         removedCategories = removedCategories.filter(x => String(x || '').trim().toLowerCase() !== k);
     }
 
+    function isHiddenCat(name) {
+        const k = String(name || '').trim().toLowerCase();
+        return Boolean(k && hiddenCategories.some(x => String(x || '').trim().toLowerCase() === k));
+    }
+
+    function unhideCat(name) {
+        const k = String(name || '').trim().toLowerCase();
+        if (!k) return;
+        hiddenCategories = hiddenCategories.filter(x => String(x || '').trim().toLowerCase() !== k);
+    }
+
     function getCategories() {
         const seen = new Set();
         const out = [];
@@ -2082,14 +2319,193 @@
         DEFAULT_CATEGORIES.forEach(c => addCat(c, false));
         customCategories.forEach(c => addCat(c, false));
         recipes.forEach(r => addCat(r.category || 'Mains', true));
+        if (categoryOrder.length > 0) {
+            const orderMap = new Map();
+            categoryOrder.forEach((c, idx) => {
+                const k = String(c || '').trim().toLowerCase();
+                if (k && !orderMap.has(k)) orderMap.set(k, idx);
+            });
+            out.sort((a, b) => {
+                const ia = orderMap.has(a.toLowerCase()) ? orderMap.get(a.toLowerCase()) : 99999;
+                const ib = orderMap.has(b.toLowerCase()) ? orderMap.get(b.toLowerCase()) : 99999;
+                if (ia !== ib) return ia - ib;
+                return 0;
+            });
+        }
         return out;
+    }
+
+    function getManagedCategoryList() {
+        const cats = getCategories();
+        return cats.filter(c => {
+            const cnt = recipes.filter(r => String(r.category || 'Mains').toLowerCase() === c.toLowerCase()).length;
+            const isCustom = customCategories.some(x => String(x || '').trim().toLowerCase() === c.toLowerCase());
+            const isDefaultOnly = DEFAULT_CATEGORIES.includes(c) && !isCustom;
+            if (cnt === 0 && recipes.length > 0 && isDefaultOnly && !isHiddenCat(c) && activeCategory !== c) return false;
+            return true;
+        });
+    }
+
+    function reorderCategories(fromCat, toCat) {
+        if (!fromCat || !toCat) return;
+        const fk = String(fromCat).toLowerCase();
+        const tk = String(toCat).toLowerCase();
+        if (fk === tk) return;
+        const ordered = getCategories();
+        const fromIdx = ordered.findIndex(c => c.toLowerCase() === fk);
+        const toIdx = ordered.findIndex(c => c.toLowerCase() === tk);
+        if (fromIdx === -1 || toIdx === -1) return;
+        const [moved] = ordered.splice(fromIdx, 1);
+        ordered.splice(toIdx, 0, moved);
+        categoryOrder = ordered;
+        saveStateToStorage();
+        renderCategoryPills();
+        renderCatMenuList();
+    }
+
+    function moveCategoryByStep(catName, delta) {
+        const visible = getManagedCategoryList();
+        const idx = visible.findIndex(c => c.toLowerCase() === String(catName || '').toLowerCase());
+        const targetIdx = idx + delta;
+        if (idx === -1 || targetIdx < 0 || targetIdx >= visible.length) return;
+        reorderCategories(visible[idx], visible[targetIdx]);
+    }
+
+    function toggleCategoryHidden(catName) {
+        const name = String(catName || '').trim();
+        if (!name) return;
+        if (isHiddenCat(name)) {
+            unhideCat(name);
+            showToast(`Shown "${name}" filter`);
+        } else {
+            hiddenCategories.push(name);
+            if (String(activeCategory || '').toLowerCase() === name.toLowerCase()) {
+                activeCategory = 'all';
+            }
+            showToast(`Hidden "${name}" filter`);
+        }
+        saveStateToStorage();
+        renderCategoryPills();
+        renderRecipeList();
+        renderCatMenuList();
+    }
+
+    function showAllCategories() {
+        hiddenCategories = [];
+        saveStateToStorage();
+        renderCategoryPills();
+        renderRecipeList();
+        renderCatMenuList();
+        showToast('All categories visible');
+    }
+
+    function onCatDragStart(e, catName) {
+        draggedCatName = catName;
+        if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            try { e.dataTransfer.setData('text/plain', catName); } catch (err) {}
+        }
+        e.currentTarget.classList.add('dragging');
+    }
+
+    function onCatDragOver(e) {
+        if (!draggedCatName) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+        e.currentTarget.classList.add('drag-over');
+    }
+
+    function onCatDragLeave(e) {
+        e.currentTarget.classList.remove('drag-over');
+    }
+
+    function onCatDrop(e, targetCat) {
+        if (!draggedCatName) return;
+        e.preventDefault();
+        e.currentTarget.classList.remove('drag-over');
+        const from = draggedCatName;
+        draggedCatName = '';
+        reorderCategories(from, targetCat);
+    }
+
+    function onCatDragEnd(e) {
+        draggedCatName = '';
+        document.querySelectorAll('.cat-pill-group.dragging, .cat-pill-group.drag-over, .cat-menu-row.dragging, .cat-menu-row.drag-over')
+            .forEach(el => el.classList.remove('dragging', 'drag-over'));
+    }
+
+    function toggleCatMenu(e) {
+        if (e) e.stopPropagation();
+        const dd = document.getElementById('catMenuDropdown');
+        const btn = document.getElementById('catMenuBtn');
+        if (!dd || !btn) return;
+        const willOpen = !dd.classList.contains('open');
+        dd.classList.toggle('open', willOpen);
+        btn.classList.toggle('active', willOpen);
+        btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        if (willOpen) renderCatMenuList();
+    }
+
+    function closeCatMenu() {
+        const dd = document.getElementById('catMenuDropdown');
+        const btn = document.getElementById('catMenuBtn');
+        if (dd) dd.classList.remove('open');
+        if (btn) {
+            btn.classList.remove('active');
+            btn.setAttribute('aria-expanded', 'false');
+        }
+    }
+
+    function renderCatMenuList() {
+        const listEl = document.getElementById('catMenuList');
+        const badge = document.getElementById('catMenuHiddenBadge');
+        const showAllBtn = document.getElementById('catMenuShowAllBtn');
+        const cats = getManagedCategoryList();
+        const hiddenCnt = cats.filter(c => isHiddenCat(c)).length;
+
+        if (badge) {
+            if (hiddenCnt > 0) {
+                badge.textContent = `${hiddenCnt} hidden`;
+                badge.style.display = 'inline-block';
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+        if (showAllBtn) {
+            showAllBtn.style.display = hiddenCnt > 0 ? 'inline-block' : 'none';
+        }
+        if (!listEl) return;
+        if (cats.length === 0) {
+            listEl.innerHTML = `<div style="font-size:0.76rem; color:var(--dim); text-align:center; padding:12px 6px;">No categories yet.</div>`;
+            return;
+        }
+        listEl.innerHTML = cats.map((c, idx) => {
+            const cnt = recipes.filter(r => String(r.category || 'Mains').toLowerCase() === c.toLowerCase()).length;
+            const hid = isHiddenCat(c);
+            const safeJs = escapeHtml(c).replace(/'/g, '&#39;');
+            return `
+                <div class="cat-menu-row ${hid ? 'is-hidden' : ''}" draggable="true" data-cat="${escapeHtml(c)}"
+                     ondragstart="onCatDragStart(event, '${safeJs}')"
+                     ondragover="onCatDragOver(event)"
+                     ondragleave="onCatDragLeave(event)"
+                     ondrop="onCatDrop(event, '${safeJs}')"
+                     ondragend="onCatDragEnd(event)">
+                    <span class="cat-drag-handle" title="Drag to reorder">⋮⋮</span>
+                    <span class="cat-menu-name" onclick="if(!isHiddenCat('${safeJs}')){setCategory('${safeJs}'); closeCatMenu();}" title="${escapeHtml(c)}">${escapeHtml(c)}<span class="cat-menu-cnt">(${cnt})</span></span>
+                    <button type="button" class="cat-menu-icon-btn" onclick="event.stopPropagation(); moveCategoryByStep('${safeJs}', -1)" title="Move up" ${idx === 0 ? 'disabled' : ''}>↑</button>
+                    <button type="button" class="cat-menu-icon-btn" onclick="event.stopPropagation(); moveCategoryByStep('${safeJs}', 1)" title="Move down" ${idx === cats.length - 1 ? 'disabled' : ''}>↓</button>
+                    <button type="button" class="cat-menu-icon-btn" onclick="event.stopPropagation(); toggleCategoryHidden('${safeJs}')" title="${hid ? 'Show filter' : 'Hide filter'}">${hid ? '🙈' : '👁️'}</button>
+                    <button type="button" class="cat-menu-icon-btn del" onclick="event.stopPropagation(); closeCatMenu(); requestDeleteCategory('${safeJs}')" title="Delete filter">×</button>
+                </div>
+            `;
+        }).join('');
     }
 
     // --- Rendering: Sidebar ---
     function renderCategoryPills() {
         const wrap = document.getElementById('cbCatPills');
         if (!wrap) return;
-        const cats = getCategories();
+        const cats = getManagedCategoryList();
         const favCount = recipes.filter(r => r.favorite).length;
         const parts = [
             `<button type="button" class="cat-pill ${activeCategory === 'all' ? 'active' : ''}" onclick="setCategory('all')">All (${recipes.length})</button>`
@@ -2098,14 +2514,16 @@
             parts.push(`<button type="button" class="cat-pill ${activeCategory === '__fav__' ? 'active' : ''}" onclick="setCategory('__fav__')">★ Fav (${favCount})</button>`);
         }
         cats.forEach(c => {
+            if (isHiddenCat(c)) return;
             const cnt = recipes.filter(r => String(r.category || 'Mains').toLowerCase() === c.toLowerCase()).length;
-            const isCustom = customCategories.some(x => String(x || '').trim().toLowerCase() === c.toLowerCase());
-            const isDefaultOnly = DEFAULT_CATEGORIES.includes(c) && !isCustom;
-            // Auto-hide empty starter defaults once user has recipes (unless actively selected)
-            if (cnt === 0 && recipes.length > 0 && isDefaultOnly && activeCategory !== c) return;
             const safeJs = escapeHtml(c).replace(/'/g, '&#39;');
             parts.push(
-                `<span class="cat-pill-group ${activeCategory === c ? 'active' : ''}">` +
+                `<span class="cat-pill-group ${activeCategory === c ? 'active' : ''}" draggable="true" data-cat="${escapeHtml(c)}"` +
+                ` ondragstart="onCatDragStart(event, '${safeJs}')"` +
+                ` ondragover="onCatDragOver(event)"` +
+                ` ondragleave="onCatDragLeave(event)"` +
+                ` ondrop="onCatDrop(event, '${safeJs}')"` +
+                ` ondragend="onCatDragEnd(event)">` +
                 `<button type="button" class="cat-pill-main" onclick="setCategory('${safeJs}')">${escapeHtml(c)} <span class="cat-pill-cnt">${cnt}</span></button>` +
                 `<button type="button" class="cat-pill-del" onclick="requestDeleteCategory('${safeJs}')" title="Delete filter" aria-label="Delete ${escapeHtml(c)}">×</button>` +
                 `</span>`
@@ -2113,6 +2531,7 @@
         });
         parts.push(`<button type="button" class="cat-pill add-cat" onclick="openAddCatModal('')">+ Category</button>`);
         wrap.innerHTML = parts.join('');
+        renderCatMenuList();
     }
 
     function requestDeleteCategory(catName) {
@@ -2143,6 +2562,8 @@
     function finalizeDeleteCategory(catName, movedTo) {
         const k = String(catName || '').trim().toLowerCase();
         customCategories = customCategories.filter(c => String(c || '').trim().toLowerCase() !== k);
+        categoryOrder = categoryOrder.filter(c => String(c || '').trim().toLowerCase() !== k);
+        hiddenCategories = hiddenCategories.filter(c => String(c || '').trim().toLowerCase() !== k);
         if (!isRemovedCat(catName)) removedCategories.push(catName);
         if (String(activeCategory || '').toLowerCase() === k) activeCategory = 'all';
         saveStateToStorage();
@@ -2197,6 +2618,7 @@
         const name = String(inp ? inp.value : '').trim();
         if (!name) return;
         unmarkRemovedCat(name);
+        unhideCat(name);
         const exists = getCategories().some(c => c.toLowerCase() === name.toLowerCase());
         if (!exists) {
             customCategories.push(name);
@@ -2695,11 +3117,15 @@
         showToast(`Parsed ${added} ingredient${added === 1 ? '' : 's'}!`);
     }
 
-    function handleRecipePhotoUpload(input) {
-        if (!input.files || !input.files[0]) return;
+    function compressRecipeImageFile(file, onDone) {
+        if (!file || (file.type && !file.type.startsWith('image/'))) {
+            showToast('Please drop or choose an image file');
+            return;
+        }
         const reader = new FileReader();
         reader.onload = (e) => {
             const img = new Image();
+            img.onerror = () => showToast('Could not read that image');
             img.onload = () => {
                 const MAX_DIM = 560;
                 let w = img.width, h = img.height;
@@ -2719,24 +3145,118 @@
                 jctx.fillRect(0, 0, w, h);
                 jctx.drawImage(img, 0, 0, w, h);
                 const jpg = jc.toDataURL('image/jpeg', 0.58);
-                pendingPhotoDataUrl = (webp && webp.startsWith('data:image/webp') && webp.length < jpg.length) ? webp : jpg;
-                const p = document.getElementById('edPhotoPreview');
-                p.src = pendingPhotoDataUrl;
-                p.style.display = 'block';
-                document.getElementById('edPhotoClearBtn').style.display = 'inline-flex';
+                const outUrl = (webp && webp.startsWith('data:image/webp') && webp.length < jpg.length) ? webp : jpg;
+                onDone(outUrl);
             };
             img.src = e.target.result;
         };
-        reader.readAsDataURL(input.files[0]);
+        reader.readAsDataURL(file);
+    }
+
+    function applyEditorPhotoDataUrl(dataUrl) {
+        pendingPhotoDataUrl = dataUrl;
+        const p = document.getElementById('edPhotoPreview');
+        if (p) {
+            p.src = dataUrl;
+            p.style.display = 'block';
+        }
+        const clearBtn = document.getElementById('edPhotoClearBtn');
+        if (clearBtn) clearBtn.style.display = 'inline-flex';
+        const hint = document.getElementById('edPhotoDropHint');
+        if (hint) hint.innerHTML = 'Photo ready! Drag &amp; drop or pick another image to replace it.';
+    }
+
+    function handleRecipePhotoUpload(input) {
+        if (!input.files || !input.files[0]) return;
+        compressRecipeImageFile(input.files[0], applyEditorPhotoDataUrl);
         input.value = '';
     }
 
     function clearRecipePhoto() {
         pendingPhotoDataUrl = '';
         const p = document.getElementById('edPhotoPreview');
-        p.removeAttribute('src');
-        p.style.display = 'none';
-        document.getElementById('edPhotoClearBtn').style.display = 'none';
+        if (p) {
+            p.removeAttribute('src');
+            p.style.display = 'none';
+        }
+        const clearBtn = document.getElementById('edPhotoClearBtn');
+        if (clearBtn) clearBtn.style.display = 'none';
+        const hint = document.getElementById('edPhotoDropHint');
+        if (hint) hint.innerHTML = '📷 Drag &amp; drop an image here, paste (<code>Ctrl+V</code>), or choose/take a photo.';
+    }
+
+    function setupPhotoDropHandlers() {
+        const dz = document.getElementById('edPhotoDropzone');
+        if (dz) {
+            ['dragenter', 'dragover'].forEach(evt => {
+                dz.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dz.classList.add('drag-over');
+                });
+            });
+            ['dragleave', 'drop'].forEach(evt => {
+                dz.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dz.classList.remove('drag-over');
+                });
+            });
+            dz.addEventListener('drop', (e) => {
+                const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+                if (file) compressRecipeImageFile(file, applyEditorPhotoDataUrl);
+            });
+        }
+
+        const cookView = document.getElementById('cbCookView');
+        if (cookView) {
+            let cookDragDepth = 0;
+            cookView.addEventListener('dragenter', (e) => {
+                if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes('Files')) return;
+                e.preventDefault();
+                cookDragDepth += 1;
+                cookView.classList.add('photo-drag-over');
+            });
+            cookView.addEventListener('dragover', (e) => {
+                if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes('Files')) return;
+                e.preventDefault();
+            });
+            cookView.addEventListener('dragleave', () => {
+                cookDragDepth = Math.max(0, cookDragDepth - 1);
+                if (cookDragDepth === 0) cookView.classList.remove('photo-drag-over');
+            });
+            cookView.addEventListener('drop', (e) => {
+                cookDragDepth = 0;
+                cookView.classList.remove('photo-drag-over');
+                const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+                const r = getActiveRecipe();
+                if (!file || !r) return;
+                e.preventDefault();
+                compressRecipeImageFile(file, (dataUrl) => {
+                    r.img = dataUrl;
+                    r.updatedAt = Date.now();
+                    saveStateToStorage();
+                    renderCookView();
+                    showToast('📷 Recipe photo updated!');
+                });
+            });
+        }
+
+        document.addEventListener('paste', (e) => {
+            const editEl = document.getElementById('cbEditView');
+            if (!editEl || editEl.style.display !== 'flex') return;
+            const items = e.clipboardData && e.clipboardData.items ? Array.from(e.clipboardData.items) : [];
+            const imgItem = items.find(it => it.type && it.type.startsWith('image/'));
+            if (!imgItem) return;
+            const file = imgItem.getAsFile();
+            if (file) {
+                e.preventDefault();
+                compressRecipeImageFile(file, (dataUrl) => {
+                    applyEditorPhotoDataUrl(dataUrl);
+                    showToast('📷 Pasted recipe photo!');
+                });
+            }
+        });
     }
 
     function openNewRecipeEditor() {
@@ -2781,11 +3301,7 @@
         document.getElementById('bulkPasteTextarea').value = '';
 
         if (r.img) {
-            pendingPhotoDataUrl = r.img;
-            const p = document.getElementById('edPhotoPreview');
-            p.src = r.img;
-            p.style.display = 'block';
-            document.getElementById('edPhotoClearBtn').style.display = 'inline-flex';
+            applyEditorPhotoDataUrl(r.img);
         } else {
             clearRecipePhoto();
         }
@@ -3392,6 +3908,7 @@
             const r = entry.recipe;
             const cat = String(r.category || 'Mains').trim() || 'Mains';
             unmarkRemovedCat(cat);
+            unhideCat(cat);
             if (!existingCats.has(cat.toLowerCase())) {
                 customCategories.push(cat);
                 existingCats.add(cat.toLowerCase());
@@ -3423,8 +3940,14 @@
         showToast(`🍳 Imported ${chosen.length} recipe${chosen.length === 1 ? '' : 's'}!`);
     }
 
+    document.addEventListener('click', (e) => {
+        const wrap = document.getElementById('catMenuWrap');
+        if (wrap && !wrap.contains(e.target)) closeCatMenu();
+    });
+
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
+            closeCatMenu();
             closeModal('addCatModal');
             closeModal('deleteCatModal');
             closeModal('gramsOverrideModal');
@@ -3441,6 +3964,7 @@
 
     populateIngredientSuggestions();
     updateQuickConverter();
+    setupPhotoDropHandlers();
     loadState();
     renderCategoryPills();
     renderRecipeList();

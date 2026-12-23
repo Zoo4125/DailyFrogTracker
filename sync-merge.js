@@ -1180,6 +1180,30 @@
             merged.cookbookCategories = mergedCbCats;
         }
 
+        const mergeCookbookStringPrefList = (keyName) => {
+            if (!Array.isArray(local[keyName]) && !Array.isArray(inc[keyName])) return;
+            const incNewerPref = (Number(inc.lastUpdated) || 0) > (Number(local.lastUpdated) || 0);
+            let chosen = [];
+            if (Array.isArray(local[keyName]) && Array.isArray(inc[keyName])) {
+                chosen = incNewerPref ? inc[keyName] : local[keyName];
+            } else {
+                chosen = Array.isArray(inc[keyName]) ? inc[keyName] : local[keyName];
+            }
+            const seen = new Set();
+            const out = [];
+            toArray(chosen).forEach(rawCat => {
+                const name = String(rawCat || '').trim();
+                const key = normText(name);
+                if (key && !seen.has(key) && !removedCbSet.has(key)) {
+                    seen.add(key);
+                    out.push(name);
+                }
+            });
+            merged[keyName] = out;
+        };
+        mergeCookbookStringPrefList('cookbookCategoryOrder');
+        mergeCookbookStringPrefList('cookbookHiddenCategories');
+
         // 8. Daily Routine, UI & Any Other Extra Keys
         const lRoutine = toArray(local.dailyRoutine);
         const iRoutine = toArray(inc.dailyRoutine);
