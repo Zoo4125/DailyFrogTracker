@@ -798,7 +798,7 @@
             const ld = local.mileageDefaults || {};
             const id = inc.mileageDefaults || {};
             merged.mileageDefaults = {
-                start: ld.start || id.start || 'Dryden Electric LLC',
+                start: ld.start || id.start || '',
                 dest: ld.dest || id.dest || '',
                 purpose: ld.purpose || id.purpose || ''
             };

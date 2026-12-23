@@ -419,7 +419,7 @@
             <button class="modal-close" onclick="closeDefaultsModal()">✕</button>
             <h3 style="color:var(--text); margin-top:0">⚙️ Set Default Inputs</h3>
             <p style="font-size: 0.8rem; color: #a1a1aa; margin-bottom: 15px;">These values will automatically populate the form every time you log a new trip.</p>
-            <div style="margin-bottom:10px;"><label>Default Start Location</label><input type="text" id="defStart" placeholder="e.g. Dryden Electric LLC"></div>
+            <div style="margin-bottom:10px;"><label>Default Start Location</label><input type="text" id="defStart" placeholder="e.g. Home Office or Shop"></div>
             <div style="margin-bottom:10px;"><label>Default Destination</label><input type="text" id="defDest" placeholder="Leave blank if variable"></div>
             <div style="margin-bottom:10px;"><label>Default Purpose</label><input type="text" id="defPurp" placeholder="Leave blank if variable"></div>
             <button class="btn-blue" onclick="saveDefaults()">Save Defaults</button>
@@ -453,7 +453,7 @@
             if (!Array.isArray(raw.favStarts)) raw.favStarts = [];
             if (!Array.isArray(raw.favDests)) raw.favDests = [];
             if (!Array.isArray(raw.favPurps)) raw.favPurps = [];
-            if (!raw.mileageDefaults) raw.mileageDefaults = { start: 'Dryden Electric LLC', dest: '', purpose: '' };
+            if (!raw.mileageDefaults) raw.mileageDefaults = { start: '', dest: '', purpose: '' };
             if (!raw.lastUpdated) raw.lastUpdated = 0;
             SYNC_META_KEYS.forEach(k => delete raw[k]);
             return raw;
@@ -1217,7 +1217,7 @@
             }).join("\n");
             const a = document.createElement('a');
             a.href = window.URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-            a.download = `Dryden_2026.csv`;
+            a.download = `DailyFrog_Mileage_${new Date().getFullYear()}.csv`;
             a.click();
         }
 
