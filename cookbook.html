@@ -282,6 +282,54 @@
             color: var(--dim);
         }
         .cat-pill.add-cat:hover { color: #fff; border-color: #71717a; }
+        .cat-pill-group {
+            background: #111114;
+            border: 1px solid var(--border);
+            color: var(--muted);
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            transition: 0.14s;
+            max-width: 100%;
+        }
+        .cat-pill-group:hover { border-color: #52525b; color: #fff; }
+        .cat-pill-group.active {
+            background: var(--accent-soft);
+            border-color: var(--accent-border);
+            color: #fdba74;
+        }
+        .cat-pill-main {
+            background: none;
+            border: none;
+            color: inherit;
+            padding: 5px 4px 5px 10px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            min-width: 0;
+        }
+        .cat-pill-cnt {
+            opacity: 0.65;
+            font-weight: 600;
+            font-size: 0.66rem;
+        }
+        .cat-pill-del {
+            background: none;
+            border: none;
+            color: inherit;
+            opacity: 0.45;
+            padding: 4px 8px 4px 2px;
+            font-size: 0.85rem;
+            line-height: 1;
+            cursor: pointer;
+            font-family: inherit;
+            transition: opacity 0.14s, color 0.14s;
+        }
+        .cat-pill-del:hover { opacity: 1; color: #fca5a5; }
         .cb-list {
             display: flex;
             flex-direction: column;
@@ -1177,6 +1225,22 @@
     </div>
 </div>
 
+<!-- Inline Delete Category Modal -->
+<div id="deleteCatModal" class="modal-overlay" onclick="if(event.target===this) closeModal('deleteCatModal')">
+    <div class="modal-box">
+        <h3 class="modal-title">🗑️ Delete Filter</h3>
+        <div id="deleteCatDesc" style="font-size:0.82rem; color:var(--muted); line-height:1.45;"></div>
+        <label class="qc-field">
+            <span class="qc-label">Move recipes to</span>
+            <select id="deleteCatMoveTarget" class="field-select"></select>
+        </label>
+        <div class="modal-actions">
+            <button type="button" class="nav-btn" onclick="closeModal('deleteCatModal')">Cancel</button>
+            <button type="button" class="primary-btn" style="background:var(--danger); border-color:var(--danger); color:#fff;" onclick="confirmDeleteCategory()">Move &amp; Delete</button>
+        </div>
+    </div>
+</div>
+
 <!-- Inline Custom Grams Override Modal -->
 <div id="gramsOverrideModal" class="modal-overlay" onclick="if(event.target===this) closeModal('gramsOverrideModal')">
     <div class="modal-box">
@@ -1512,8 +1576,9 @@
         'fl oz': 1 / 8, floz: 1 / 8,
         ml: 1 / 236.588, milliliter: 1 / 236.588, milliliters: 1 / 236.588,
         l: 1000 / 236.588, liter: 1000 / 236.588, liters: 1000 / 236.588,
-        pt: 2, pint: 2, pints: 2,
-        qt: 4, quart: 4, quarts: 4,
+        pt: 2, pint: 2, pints: 2, pts: 2,
+        qt: 4, quart: 4, quarts: 4, qts: 4,
+        gal: 16, gallon: 16, gallons: 16,
         pinch: 1 / 768,
         stick: 0.5, sticks: 0.5
     };
@@ -1670,8 +1735,9 @@
         mg: 'mg',
         ml: 'ml', 'ml.': 'ml', milliliter: 'ml', milliliters: 'ml',
         l: 'l', 'l.': 'l', liter: 'l', liters: 'l',
-        pt: 'pt', pint: 'pt', pints: 'pt',
-        qt: 'qt', quart: 'qt', quarts: 'qt',
+        pt: 'pt', 'pt.': 'pt', pint: 'pt', pints: 'pt', pts: 'pt',
+        qt: 'qt', 'qt.': 'qt', quart: 'qt', quarts: 'qt', qts: 'qt',
+        gal: 'gal', 'gal.': 'gal', gallon: 'gal', gallons: 'gal',
         stick: 'stick', sticks: 'stick',
         pinch: 'pinch', pinches: 'pinch',
         clove: 'clove', cloves: 'clove',
@@ -1682,6 +1748,8 @@
 
     let recipes = [];
     let customCategories = [];
+    let removedCategories = [];
+    let pendingDeleteCat = '';
     let activeCategory = 'all';
     let activeRecipeId = null;
     let currentServings = 2;
@@ -1966,9 +2034,13 @@
             customCategories = Array.isArray(full.cookbookCategories)
                 ? full.cookbookCategories.filter(Boolean)
                 : [];
+            removedCategories = Array.isArray(full.cookbookRemovedCategories)
+                ? full.cookbookRemovedCategories.filter(Boolean)
+                : [];
         } catch (e) {
             recipes = [];
             customCategories = [];
+            removedCategories = [];
         }
     }
 
@@ -1977,6 +2049,7 @@
         try { full = JSON.parse(localStorage.getItem(STATE_KEY)) || {}; } catch (e) { full = {}; }
         full.cookbookRecipes = recipes;
         full.cookbookCategories = customCategories;
+        full.cookbookRemovedCategories = removedCategories;
         full.lastUpdated = Date.now();
         localStorage.setItem(STATE_KEY, JSON.stringify(full));
         if (window.FrogLiveSync && typeof window.FrogLiveSync.syncNow === 'function') {
@@ -1984,17 +2057,31 @@
         }
     }
 
+    function isRemovedCat(name) {
+        const k = String(name || '').trim().toLowerCase();
+        return Boolean(k && removedCategories.some(x => String(x || '').trim().toLowerCase() === k));
+    }
+
+    function unmarkRemovedCat(name) {
+        const k = String(name || '').trim().toLowerCase();
+        if (!k) return;
+        removedCategories = removedCategories.filter(x => String(x || '').trim().toLowerCase() !== k);
+    }
+
     function getCategories() {
         const seen = new Set();
         const out = [];
-        [...DEFAULT_CATEGORIES, ...customCategories, ...recipes.map(r => r.category)].forEach(c => {
-            const name = String(c || '').trim();
+        const addCat = (raw, allowRemoved) => {
+            const name = String(raw || '').trim();
             const k = name.toLowerCase();
-            if (name && !seen.has(k)) {
-                seen.add(k);
-                out.push(name);
-            }
-        });
+            if (!name || seen.has(k)) return;
+            if (!allowRemoved && isRemovedCat(name)) return;
+            seen.add(k);
+            out.push(name);
+        };
+        DEFAULT_CATEGORIES.forEach(c => addCat(c, false));
+        customCategories.forEach(c => addCat(c, false));
+        recipes.forEach(r => addCat(r.category || 'Mains', true));
         return out;
     }
 
@@ -2012,12 +2099,83 @@
         }
         cats.forEach(c => {
             const cnt = recipes.filter(r => String(r.category || 'Mains').toLowerCase() === c.toLowerCase()).length;
-            if (cnt > 0 || DEFAULT_CATEGORIES.includes(c) || customCategories.includes(c)) {
-                parts.push(`<button type="button" class="cat-pill ${activeCategory === c ? 'active' : ''}" onclick="setCategory('${escapeHtml(c).replace(/'/g, '&#39;')}')">${escapeHtml(c)}</button>`);
-            }
+            const isCustom = customCategories.some(x => String(x || '').trim().toLowerCase() === c.toLowerCase());
+            const isDefaultOnly = DEFAULT_CATEGORIES.includes(c) && !isCustom;
+            // Auto-hide empty starter defaults once user has recipes (unless actively selected)
+            if (cnt === 0 && recipes.length > 0 && isDefaultOnly && activeCategory !== c) return;
+            const safeJs = escapeHtml(c).replace(/'/g, '&#39;');
+            parts.push(
+                `<span class="cat-pill-group ${activeCategory === c ? 'active' : ''}">` +
+                `<button type="button" class="cat-pill-main" onclick="setCategory('${safeJs}')">${escapeHtml(c)} <span class="cat-pill-cnt">${cnt}</span></button>` +
+                `<button type="button" class="cat-pill-del" onclick="requestDeleteCategory('${safeJs}')" title="Delete filter" aria-label="Delete ${escapeHtml(c)}">×</button>` +
+                `</span>`
+            );
         });
         parts.push(`<button type="button" class="cat-pill add-cat" onclick="openAddCatModal('')">+ Category</button>`);
         wrap.innerHTML = parts.join('');
+    }
+
+    function requestDeleteCategory(catName) {
+        const name = String(catName || '').trim();
+        if (!name) return;
+        const cnt = recipes.filter(r => String(r.category || 'Mains').toLowerCase() === name.toLowerCase()).length;
+        if (cnt === 0) {
+            finalizeDeleteCategory(name, null);
+            return;
+        }
+        pendingDeleteCat = name;
+        const desc = document.getElementById('deleteCatDesc');
+        if (desc) {
+            desc.textContent = `Move ${cnt} recipe${cnt === 1 ? '' : 's'} in "${name}" to another category before removing this filter:`;
+        }
+        const others = getCategories().filter(c => c.toLowerCase() !== name.toLowerCase());
+        if (others.length === 0) {
+            others.push(name.toLowerCase() === 'mains' ? 'General' : 'Mains');
+        }
+        const sel = document.getElementById('deleteCatMoveTarget');
+        if (sel) {
+            const preferred = others.find(c => c.toLowerCase() === 'mains') || others[0];
+            sel.innerHTML = others.map(c => `<option value="${escapeHtml(c)}" ${c === preferred ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
+        }
+        openModal('deleteCatModal');
+    }
+
+    function finalizeDeleteCategory(catName, movedTo) {
+        const k = String(catName || '').trim().toLowerCase();
+        customCategories = customCategories.filter(c => String(c || '').trim().toLowerCase() !== k);
+        if (!isRemovedCat(catName)) removedCategories.push(catName);
+        if (String(activeCategory || '').toLowerCase() === k) activeCategory = 'all';
+        saveStateToStorage();
+        renderCategoryPills();
+        renderRecipeList();
+        if (activeRecipeId && getActiveRecipe()) renderCookView();
+        if (!movedTo) showToast(`Deleted filter "${catName}"`);
+    }
+
+    function confirmDeleteCategory() {
+        const name = pendingDeleteCat;
+        pendingDeleteCat = '';
+        if (!name) { closeModal('deleteCatModal'); return; }
+        const sel = document.getElementById('deleteCatMoveTarget');
+        const targetCat = String(sel ? sel.value : 'Mains').trim() || 'Mains';
+        const k = name.toLowerCase();
+        const now = Date.now();
+        let movedCount = 0;
+        recipes.forEach(r => {
+            if (String(r.category || 'Mains').toLowerCase() === k) {
+                r.category = targetCat;
+                r.updatedAt = now;
+                movedCount += 1;
+            }
+        });
+        unmarkRemovedCat(targetCat);
+        if (!DEFAULT_CATEGORIES.some(d => d.toLowerCase() === targetCat.toLowerCase()) &&
+            !customCategories.some(c => String(c || '').trim().toLowerCase() === targetCat.toLowerCase())) {
+            customCategories.push(targetCat);
+        }
+        closeModal('deleteCatModal');
+        finalizeDeleteCategory(name, targetCat);
+        showToast(`Moved ${movedCount} recipe${movedCount === 1 ? '' : 's'} to "${targetCat}" & deleted "${name}"`);
     }
 
     function setCategory(cat) {
@@ -2038,11 +2196,12 @@
         const inp = document.getElementById('newCatNameInput');
         const name = String(inp ? inp.value : '').trim();
         if (!name) return;
+        unmarkRemovedCat(name);
         const exists = getCategories().some(c => c.toLowerCase() === name.toLowerCase());
         if (!exists) {
             customCategories.push(name);
-            saveStateToStorage();
         }
+        saveStateToStorage();
         closeModal('addCatModal');
         renderCategoryPills();
         if (addCatTargetSelectId) {
@@ -3232,6 +3391,7 @@
         chosen.forEach((entry, idx) => {
             const r = entry.recipe;
             const cat = String(r.category || 'Mains').trim() || 'Mains';
+            unmarkRemovedCat(cat);
             if (!existingCats.has(cat.toLowerCase())) {
                 customCategories.push(cat);
                 existingCats.add(cat.toLowerCase());
@@ -3266,6 +3426,7 @@
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             closeModal('addCatModal');
+            closeModal('deleteCatModal');
             closeModal('gramsOverrideModal');
             closeModal('importRecipesModal');
         }

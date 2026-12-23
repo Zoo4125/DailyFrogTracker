@@ -1144,13 +1144,35 @@
             merged.cookbookRecipes = outRecipes;
         }
 
+        if (Array.isArray(local.cookbookRemovedCategories) || Array.isArray(inc.cookbookRemovedCategories)) {
+            const incNewerCb = (Number(inc.lastUpdated) || 0) > (Number(local.lastUpdated) || 0);
+            let chosenRemoved = [];
+            if (Array.isArray(local.cookbookRemovedCategories) && Array.isArray(inc.cookbookRemovedCategories)) {
+                chosenRemoved = incNewerCb ? inc.cookbookRemovedCategories : local.cookbookRemovedCategories;
+            } else {
+                chosenRemoved = Array.isArray(inc.cookbookRemovedCategories) ? inc.cookbookRemovedCategories : local.cookbookRemovedCategories;
+            }
+            const rSeen = new Set();
+            const mergedCbRemoved = [];
+            toArray(chosenRemoved).forEach(rawCat => {
+                const name = String(rawCat || '').trim();
+                const key = normText(name);
+                if (key && !rSeen.has(key)) {
+                    rSeen.add(key);
+                    mergedCbRemoved.push(name);
+                }
+            });
+            merged.cookbookRemovedCategories = mergedCbRemoved;
+        }
+
+        const removedCbSet = new Set((merged.cookbookRemovedCategories || []).map(c => normText(c)));
         if (Array.isArray(local.cookbookCategories) || Array.isArray(inc.cookbookCategories)) {
             const cSeen = new Set();
             const mergedCbCats = [];
             [...toArray(local.cookbookCategories), ...toArray(inc.cookbookCategories)].forEach(rawCat => {
                 const name = String(rawCat || '').trim();
                 const key = normText(name);
-                if (key && !cSeen.has(key)) {
+                if (key && !cSeen.has(key) && !removedCbSet.has(key)) {
                     cSeen.add(key);
                     mergedCbCats.push(name);
                 }
