@@ -378,10 +378,10 @@
 
         .editor-toolbar {
             display: flex;
-            gap: 6px;
+            gap: 4px;
             background: #111114;
             border: 1px solid var(--border);
-            padding: 8px;
+            padding: 7px 8px;
             border-radius: 10px;
             flex-wrap: wrap;
             align-items: center;
@@ -390,19 +390,189 @@
             background: #27272a;
             border: 1px solid transparent;
             color: #e4e4e7;
-            padding: 6px 10px;
+            padding: 5px 7px;
             border-radius: 6px;
             cursor: pointer;
-            font-size: 0.78rem;
+            font-size: 0.74rem;
             font-weight: 700;
-            min-width: 32px;
+            min-width: 28px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             transition: 0.15s;
+            white-space: nowrap;
         }
         .fmt-btn:hover { background: var(--primary); color: #fff; }
+        .fmt-btn.active {
+            background: rgba(59, 130, 246, 0.24);
+            border-color: var(--primary);
+            color: #93c5fd;
+        }
         .toolbar-sep { width: 1px; height: 20px; background: #3f3f46; margin: 0 2px; }
+
+        /* Calculator Keys & Math Symbols Bar */
+        .calc-insert-bar {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            background: #111114;
+            border: 1px solid #2e2e36;
+            border-radius: 10px;
+            padding: 8px 10px;
+        }
+        .calc-bar-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .calc-head-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .calc-mode-switch {
+            display: inline-flex;
+            background: #09090b;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 2px;
+            gap: 2px;
+        }
+        .calc-mode-btn {
+            background: transparent;
+            border: none;
+            color: var(--muted);
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: 0.14s;
+            white-space: nowrap;
+        }
+        .calc-mode-btn:hover { color: #fff; }
+        .calc-mode-btn.active {
+            background: var(--primary);
+            color: #fff;
+        }
+        .calc-cat-label {
+            font-size: 0.7rem;
+            color: var(--dim);
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .calc-custom-wrap {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .calc-custom-input {
+            background: #09090b;
+            border: 1px solid #3f3f46;
+            color: var(--text);
+            border-radius: 7px;
+            padding: 4px 8px;
+            font-size: 0.72rem;
+            width: 140px;
+            max-width: 100%;
+            outline: none;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+        .calc-custom-input:focus { border-color: var(--primary); }
+        .calc-custom-add {
+            background: #27272a;
+            border: 1px solid #3f3f46;
+            color: #e4e4e7;
+            border-radius: 7px;
+            padding: 4px 9px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            white-space: nowrap;
+        }
+        .calc-custom-add:hover { background: var(--primary); border-color: var(--primary); color: #fff; }
+        .calc-keys-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            align-items: center;
+        }
+        .calc-key-btn {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.73rem;
+            font-weight: 800;
+            color: #f4f4f5;
+            background: linear-gradient(180deg, #2b2b31 0%, #1c1c21 100%);
+            border: 1px solid #52525b;
+            border-bottom-width: 2.5px;
+            border-radius: 6px;
+            padding: 4px 8px;
+            cursor: pointer;
+            line-height: 1.15;
+            transition: transform 0.08s, border-color 0.14s, background 0.14s;
+        }
+        .calc-key-btn:hover { border-color: var(--primary); color: #fff; background: linear-gradient(180deg, #32323c 0%, #1e293b 100%); }
+        .calc-key-btn:active { transform: translateY(1px); border-bottom-width: 1px; }
+        .calc-key-btn.is-mod {
+            color: #fde68a;
+            border-color: #78716c;
+        }
+        .calc-key-btn.is-sym {
+            background: #18181b;
+            border-bottom-width: 1px;
+            font-size: 0.86rem;
+            min-width: 32px;
+            text-align: center;
+        }
+        .calc-custom-pill {
+            display: inline-flex;
+            align-items: center;
+            background: linear-gradient(180deg, #1e3a5f 0%, #172554 100%);
+            border: 1px solid #3b82f6;
+            border-bottom-width: 2.5px;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        .calc-custom-pill .calc-key-btn {
+            background: transparent;
+            border: none;
+            border-radius: 0;
+            padding: 4px 6px 4px 8px;
+            color: #bfdbfe;
+        }
+        .calc-custom-del {
+            background: transparent;
+            border: none;
+            color: #93c5fd;
+            cursor: pointer;
+            font-size: 0.72rem;
+            padding: 3px 6px 3px 2px;
+            opacity: 0.7;
+            line-height: 1;
+        }
+        .calc-custom-del:hover { opacity: 1; color: #fca5a5; }
+        .note-calc-key {
+            display: inline-block;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.78em;
+            font-weight: 800;
+            line-height: 1.2;
+            color: #f4f4f5;
+            background: linear-gradient(180deg, #2b2b31 0%, #1c1c21 100%);
+            border: 1px solid #52525b;
+            border-bottom-width: 2.5px;
+            border-radius: 5px;
+            padding: 1px 6px;
+            margin: 0 2px;
+            vertical-align: baseline;
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+            user-select: all;
+        }
 
         .editor-body {
             flex: 1;
@@ -757,6 +927,25 @@
                     <div class="toolbar-sep"></div>
                     <button type="button" class="fmt-btn" onmousedown="event.preventDefault()" onclick="insertTimestamp()" title="Insert Timestamp">⏱️ Time</button>
                     <button type="button" class="fmt-btn" onmousedown="event.preventDefault()" onclick="execFmt('removeFormat')" title="Clear Formatting">Tx</button>
+                    <div class="toolbar-sep"></div>
+                    <button type="button" id="calcBarToggleBtn" class="fmt-btn" onmousedown="event.preventDefault()" onclick="toggleCalcBarForActiveCategory()" title="Toggle Calculator Keys Bar for this category">🧮 Calc</button>
+                </div>
+
+                <div id="calcInsertBar" class="calc-insert-bar" style="display:none;" aria-label="Calculator keys and math symbols">
+                    <div class="calc-bar-head">
+                        <div class="calc-head-left">
+                            <div class="calc-mode-switch" role="group" aria-label="Calculator insert mode">
+                                <button type="button" class="calc-mode-btn active" data-calc-mode="keys" onmousedown="event.preventDefault()" onclick="setCalcBarMode('keys')">[Key] Keycaps</button>
+                                <button type="button" class="calc-mode-btn" data-calc-mode="symbols" onmousedown="event.preventDefault()" onclick="setCalcBarMode('symbols')">÷ Text Symbols</button>
+                            </div>
+                            <span id="calcBarCatLabel" class="calc-cat-label">On for General</span>
+                        </div>
+                        <div id="calcCustomWrap" class="calc-custom-wrap">
+                            <input type="text" id="calcCustomKeyInput" class="calc-custom-input" maxlength="14" placeholder="Custom key (e.g. CONV)" onkeydown="if(event.key==='Enter'){event.preventDefault(); addCustomCalcKey();}">
+                            <button type="button" class="calc-custom-add" onmousedown="event.preventDefault()" onclick="addCustomCalcKey()">+ Key</button>
+                        </div>
+                    </div>
+                    <div id="calcKeysGrid" class="calc-keys-grid"></div>
                 </div>
 
                 <div id="checklistBar" class="checklist-bar" style="display:none;">
@@ -785,9 +974,28 @@
 <script>
     const STATE_KEY = 'discipline_v12';
     const ACTIVE_NOTE_KEY = 'frog_active_note_id';
+    const CALC_MODE_KEY = 'frog_notes_calc_mode';
     const PRESET_CATEGORIES = ['General', 'Personal', 'Ideas', 'Work', 'Journal', 'Lists'];
+    const CALC_MOD_KEYS = new Set(['2nd', 'SHIFT', 'ALPHA', 'MODE']);
+    const CALC_KEYCAPS = [
+        '2nd', 'SHIFT', 'ALPHA', 'MODE', 'CLEAR', 'DEL', 'ENTER', '=',
+        '+', '−', '×', '÷', '(', ')', '(-)', '.', '→',
+        'x²', '√', 'xʸ', 'x⁻¹', 'π', '%', 'EE', 'STO', 'RCL', 'ANS',
+        'sin', 'cos', 'tan', 'log', 'ln'
+    ];
+    const CALC_PLAIN_SYMBOLS = [
+        '÷', '×', '±', '−', '≈', '≠', '≤', '≥', '√', '²', '³', 'π', '°', '%', '→',
+        'Ω', 'μ', 'Φ', '∠', '°F', '°C', '′', '″', '½', '¼', '¾', '⅛', '⅜', '⅝', '⅞'
+    ];
 
     let notes = [];
+    let calcEnabledCategories = [];
+    let calcCustomKeys = [];
+    let calcBarMode = (function () {
+        try {
+            return localStorage.getItem(CALC_MODE_KEY) === 'symbols' ? 'symbols' : 'keys';
+        } catch (e) { return 'keys'; }
+    })();
     let activeNoteId = null;
     let searchQuery = '';
     let activeFilter = 'all'; // 'all' | 'pinned' | 'cat:<name>'
@@ -868,6 +1076,9 @@
                         node.setAttribute('contenteditable', 'false');
                     } else if (node.classList && node.classList.contains('note-check-text')) {
                         node.setAttribute('contenteditable', 'true');
+                    } else if (node.tagName === 'KBD' || (node.classList && node.classList.contains('note-calc-key'))) {
+                        node.classList.add('note-calc-key');
+                        node.setAttribute('contenteditable', 'false');
                     }
                     cleanNode(node);
                 }
@@ -994,8 +1205,16 @@
                     createdAt: Number(n.createdAt) || Date.now(),
                     updatedAt: Number(n.updatedAt) || Number(n.createdAt) || Date.now()
                 }));
+            calcEnabledCategories = Array.isArray(full.notesCalcCategories)
+                ? full.notesCalcCategories.map(c => String(c || '').trim()).filter(Boolean)
+                : [];
+            calcCustomKeys = Array.isArray(full.notesCalcCustomKeys)
+                ? full.notesCalcCustomKeys.map(k => String(k || '').trim()).filter(Boolean)
+                : [];
         } catch (e) {
             notes = [];
+            calcEnabledCategories = [];
+            calcCustomKeys = [];
         }
         sortNotes();
     }
@@ -1018,6 +1237,8 @@
         }
         if (!full || typeof full !== 'object') full = {};
         full.personalNotes = notes;
+        full.notesCalcCategories = calcEnabledCategories;
+        full.notesCalcCustomKeys = calcCustomKeys;
         full.lastUpdated = Date.now();
         localStorage.setItem(STATE_KEY, JSON.stringify(full));
         isDirty = false;
@@ -1328,8 +1549,188 @@
 
         editor.innerHTML = sanitizeNoteHtml(note.content || '');
         upgradeChecklistRows(editor);
+        renderCalcBar();
         updateSaveBadge(false);
         updateEditorFooterStats();
+    }
+
+    // --- Calculator Keys & Math Symbols Bar (per-category toggle) ---
+    function getActiveNoteCategory() {
+        const note = getActiveNote();
+        return String((note && note.category) || 'General').trim() || 'General';
+    }
+
+    function isCalcEnabledForCategory(cat) {
+        const k = String(cat || '').trim().toLowerCase();
+        return Boolean(k && calcEnabledCategories.some(c => String(c || '').trim().toLowerCase() === k));
+    }
+
+    function toggleCalcBarForActiveCategory() {
+        const cat = getActiveNoteCategory();
+        const k = cat.toLowerCase();
+        if (isCalcEnabledForCategory(cat)) {
+            calcEnabledCategories = calcEnabledCategories.filter(c => String(c || '').trim().toLowerCase() !== k);
+            showToast(`Calculator bar OFF for "${cat}"`);
+        } else {
+            calcEnabledCategories.push(cat);
+            showToast(`Calculator bar ON for "${cat}"`);
+        }
+        persistNotes();
+        renderCalcBar();
+    }
+
+    function setCalcBarMode(mode) {
+        calcBarMode = mode === 'symbols' ? 'symbols' : 'keys';
+        try { localStorage.setItem(CALC_MODE_KEY, calcBarMode); } catch (e) {}
+        renderCalcBar();
+    }
+
+    function addCustomCalcKey() {
+        const inp = document.getElementById('calcCustomKeyInput');
+        if (!inp) return;
+        const label = String(inp.value || '').trim().slice(0, 14);
+        if (!label) return;
+        const exists = calcCustomKeys.some(k => k.toLowerCase() === label.toLowerCase());
+        if (!exists) {
+            calcCustomKeys.push(label);
+            persistNotes();
+        }
+        inp.value = '';
+        renderCalcBar();
+        insertCalcToken(label, true);
+        showToast(`Pinned key [${label}]`);
+    }
+
+    function removeCustomCalcKey(label) {
+        const k = String(label || '').trim().toLowerCase();
+        calcCustomKeys = calcCustomKeys.filter(x => x.toLowerCase() !== k);
+        persistNotes();
+        renderCalcBar();
+    }
+
+    function insertCalcToken(label, asKeycap) {
+        const editor = document.getElementById('noteEditor');
+        if (!editor) return;
+        let sel = window.getSelection();
+        let range = null;
+        if (sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode)) {
+            range = sel.getRangeAt(0);
+        } else {
+            editor.focus();
+            sel = window.getSelection();
+            range = document.createRange();
+            if (lastFocusedCheckRow && editor.contains(lastFocusedCheckRow)) {
+                const txtBox = lastFocusedCheckRow.querySelector('.note-check-text');
+                if (txtBox) {
+                    range.selectNodeContents(txtBox);
+                    range.collapse(false);
+                } else {
+                    range.selectNodeContents(editor);
+                    range.collapse(false);
+                }
+            } else {
+                range.selectNodeContents(editor);
+                range.collapse(false);
+            }
+        }
+        try { range.deleteContents(); } catch (e) {}
+        if (asKeycap) {
+            const kbd = document.createElement('kbd');
+            kbd.className = 'note-calc-key';
+            kbd.setAttribute('contenteditable', 'false');
+            kbd.textContent = String(label);
+            const sp = document.createTextNode(' ');
+            range.insertNode(sp);
+            range.insertNode(kbd);
+            range.setStartAfter(sp);
+            range.collapse(true);
+        } else {
+            const tn = document.createTextNode(String(label));
+            range.insertNode(tn);
+            range.setStartAfter(tn);
+            range.collapse(true);
+        }
+        if (sel) {
+            sel.removeAllRanges();
+            sel.addRange(range);
+        }
+        scheduleAutosave();
+        updateEditorFooterStats();
+    }
+
+    function renderCalcBar() {
+        const bar = document.getElementById('calcInsertBar');
+        const toggleBtn = document.getElementById('calcBarToggleBtn');
+        const catLabel = document.getElementById('calcBarCatLabel');
+        const customWrap = document.getElementById('calcCustomWrap');
+        const grid = document.getElementById('calcKeysGrid');
+        const note = getActiveNote();
+        if (!bar || !toggleBtn || !grid) return;
+        if (!note) {
+            bar.style.display = 'none';
+            toggleBtn.classList.remove('active');
+            return;
+        }
+        const cat = getActiveNoteCategory();
+        const enabled = isCalcEnabledForCategory(cat);
+        toggleBtn.classList.toggle('active', enabled);
+        bar.style.display = enabled ? 'flex' : 'none';
+        if (!enabled) return;
+
+        if (catLabel) catLabel.textContent = `On for ${cat}`;
+        if (customWrap) customWrap.style.display = calcBarMode === 'keys' ? 'flex' : 'none';
+        document.querySelectorAll('#calcInsertBar .calc-mode-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.calcMode === calcBarMode);
+        });
+
+        grid.textContent = '';
+        if (calcBarMode === 'symbols') {
+            CALC_PLAIN_SYMBOLS.forEach(sym => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'calc-key-btn is-sym';
+                btn.textContent = sym;
+                btn.title = `Insert "${sym}"`;
+                btn.addEventListener('mousedown', (e) => e.preventDefault());
+                btn.addEventListener('click', () => insertCalcToken(sym, false));
+                grid.appendChild(btn);
+            });
+        } else {
+            CALC_KEYCAPS.forEach(key => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'calc-key-btn' + (CALC_MOD_KEYS.has(key) ? ' is-mod' : '');
+                btn.textContent = key;
+                btn.title = `Insert [${key}] button`;
+                btn.addEventListener('mousedown', (e) => e.preventDefault());
+                btn.addEventListener('click', () => insertCalcToken(key, true));
+                grid.appendChild(btn);
+            });
+            calcCustomKeys.forEach(key => {
+                const pill = document.createElement('span');
+                pill.className = 'calc-custom-pill';
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'calc-key-btn';
+                btn.textContent = key;
+                btn.title = `Insert [${key}] custom button`;
+                btn.addEventListener('mousedown', (e) => e.preventDefault());
+                btn.addEventListener('click', () => insertCalcToken(key, true));
+                const del = document.createElement('button');
+                del.type = 'button';
+                del.className = 'calc-custom-del';
+                del.textContent = '×';
+                del.title = `Remove [${key}]`;
+                del.addEventListener('mousedown', (e) => e.preventDefault());
+                del.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    removeCustomCalcKey(key);
+                });
+                pill.appendChild(btn);
+                pill.appendChild(del);
+                grid.appendChild(pill);
+            });
+        }
     }
 
     function syncActiveNoteFromDom() {
@@ -1415,6 +1816,7 @@
         note.category = nextCat;
         note.updatedAt = Date.now();
         populateCategoryDropdown(nextCat);
+        renderCalcBar();
         persistNotes();
         renderSidebar();
     }
@@ -2069,6 +2471,8 @@
         renderSidebar();
         if (!isTyping) {
             renderEditor();
+        } else {
+            renderCalcBar();
         }
     });
 

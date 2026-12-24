@@ -637,11 +637,63 @@
                 toggle: (channel) => { try { window.parent.postMessage({ type: 'frog-chill-cmd', cmd: 'toggle', channel: channel || '' }, window.location.origin); } catch (e) {} },
                 close: () => { try { window.parent.postMessage({ type: 'frog-chill-cmd', cmd: 'close' }, window.location.origin); } catch (e) {} }
             };
+
+            // Cross-page Pomodoro API (delegates pill & alarm rendering to parent shell)
+            const POMO_KEY = 'frog_pomo_state_v1';
+            const readChildPomo = () => {
+                let raw = null;
+                try { raw = JSON.parse(localStorage.getItem(POMO_KEY)); } catch (e) { raw = null; }
+                if (!raw || typeof raw !== 'object' || !raw.status || raw.status === 'idle') {
+                    return { id: null, label: '', durationSec: 0, status: 'idle', endAt: 0, remainingSec: 0, updatedAt: 0 };
+                }
+                let rem = Number(raw.remainingSec) || 0;
+                if (raw.status === 'running') {
+                    rem = Math.max(0, Math.ceil(((Number(raw.endAt) || 0) - Date.now()) / 1000));
+                }
+                return {
+                    id: raw.id || null,
+                    label: String(raw.label || ''),
+                    durationSec: Number(raw.durationSec) || 0,
+                    status: raw.status,
+                    endAt: Number(raw.endAt) || 0,
+                    remainingSec: rem,
+                    updatedAt: Number(raw.updatedAt) || 0
+                };
+            };
+            const writeChildPomo = (next, playStart) => {
+                try { localStorage.setItem(POMO_KEY, JSON.stringify(next)); } catch (e) {}
+                try { window.dispatchEvent(new CustomEvent('frog-pomo-changed', { detail: next })); } catch (e) {}
+                try { window.parent.postMessage({ type: 'frog-pomo-changed', playStart: Boolean(playStart) }, window.location.origin); } catch (e) {}
+            };
+            window.FrogPomodoro = {
+                getState: readChildPomo,
+                start: (minutes, id, label) => {
+                    const sec = Math.max(1, Math.round((Number(minutes) || 25) * 60));
+                    writeChildPomo({ id: id || 'timer25', label: label || `${minutes}:00`, durationSec: sec, status: 'running', endAt: Date.now() + sec * 1000, remainingSec: sec, updatedAt: Date.now() }, true);
+                },
+                togglePause: () => {
+                    const cur = readChildPomo();
+                    if (cur.status === 'running') {
+                        writeChildPomo({ ...cur, status: 'paused', endAt: 0, remainingSec: cur.remainingSec, updatedAt: Date.now() }, false);
+                    } else if (cur.status === 'paused') {
+                        const rem = Math.max(1, cur.remainingSec);
+                        writeChildPomo({ ...cur, status: 'running', endAt: Date.now() + rem * 1000, remainingSec: rem, updatedAt: Date.now() }, false);
+                    }
+                },
+                reset: () => {
+                    writeChildPomo({ id: null, label: '', durationSec: 0, status: 'idle', endAt: 0, remainingSec: 0, updatedAt: Date.now() }, false);
+                },
+                dismissAlarm: () => {
+                    writeChildPomo({ id: null, label: '', durationSec: 0, status: 'idle', endAt: 0, remainingSec: 0, updatedAt: Date.now() }, false);
+                }
+            };
             window.addEventListener('message', (e) => {
                 if (e.origin !== window.location.origin || !e.data || typeof e.data !== 'object') return;
                 if (e.data.type === 'frog-player-config-changed') {
                     syncPlayerConfigFromMaster();
                     try { window.dispatchEvent(new CustomEvent('frog-player-config-changed', { detail: e.data.detail || {} })); } catch (err) {}
+                } else if (e.data.type === 'frog-pomo-changed') {
+                    try { window.dispatchEvent(new CustomEvent('frog-pomo-changed')); } catch (err) {}
                 }
             });
             return;
@@ -1187,6 +1239,68 @@
                 #frogChillPlayer { bottom: 12px; right: 12px; left: 12px; width: auto; max-width: none; max-height: calc(100vh - 24px); }
                 #frogChillPlayer.is-mini { left: auto; right: 12px; width: auto; max-width: calc(100vw - 24px); }
             }
+
+            /* Global Cross-Page Pomodoro Floating Pill & Alarm */
+            #frogPomoPill {
+                position: fixed; bottom: 16px; left: 16px; z-index: 3560;
+                display: none; align-items: center; gap: 8px;
+                background: rgba(24, 24, 27, 0.96);
+                backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+                border: 1px solid #22c55e; border-radius: 999px;
+                padding: 6px 10px 6px 11px;
+                box-shadow: 0 10px 28px rgba(0, 0, 0, 0.68);
+                color: #fafafa;
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            }
+            #frogPomoPill.is-visible { display: inline-flex; }
+            #frogPomoPill.is-paused { border-color: #facc15; }
+            .fpomo-dot {
+                width: 8px; height: 8px; border-radius: 50%; background: #22c55e;
+                box-shadow: 0 0 8px rgba(34, 197, 94, 0.7); flex-shrink: 0;
+                animation: frogSyncPulse 1.4s ease-in-out infinite;
+            }
+            #frogPomoPill.is-paused .fpomo-dot {
+                background: #facc15; box-shadow: none; animation: none;
+            }
+            .fpomo-jump {
+                background: none; border: none; color: #fafafa; cursor: pointer;
+                display: inline-flex; align-items: center; gap: 6px; padding: 2px 2px;
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 0.84rem; font-weight: 800; font-variant-numeric: tabular-nums;
+            }
+            .fpomo-jump:hover { color: #86efac; }
+            .fpomo-btn {
+                width: 26px; height: 26px; border-radius: 50%;
+                border: 1px solid #3f3f46; background: #111114; color: #e4e4e7;
+                cursor: pointer; font-size: 0.7rem; font-weight: 800; line-height: 1;
+                display: inline-flex; align-items: center; justify-content: center;
+                padding: 0; transition: 0.14s;
+            }
+            .fpomo-btn:hover { background: #27272a; color: #fff; border-color: #71717a; }
+            .fpomo-btn.stop:hover { border-color: #ef4444; color: #fca5a5; }
+            #frogPomoAlarmModal {
+                position: fixed; inset: 0; z-index: 6500;
+                display: none; align-items: center; justify-content: center;
+                background: rgba(0, 0, 0, 0.84); padding: 18px;
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            }
+            #frogPomoAlarmModal.open { display: flex; }
+            .fpomo-alarm-box {
+                background: #18181b; border: 1px solid #22c55e; border-radius: 16px;
+                padding: 24px 28px; text-align: center; max-width: 340px; width: 100%;
+                box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+                display: flex; flex-direction: column; gap: 12px; align-items: center;
+            }
+            .fpomo-alarm-title { font-size: 1.3rem; font-weight: 900; color: #fff; margin: 0; }
+            .fpomo-alarm-sub { font-size: 0.86rem; color: #a1a1aa; margin: 0; }
+            .fpomo-alarm-btn {
+                background: #22c55e; color: #052e16; border: none; border-radius: 10px;
+                padding: 10px 24px; font-size: 0.9rem; font-weight: 900; cursor: pointer;
+            }
+            .fpomo-alarm-btn:hover { opacity: 0.92; }
+            @media (max-width: 768px) {
+                #frogPomoPill { bottom: 12px; left: 12px; }
+            }
         `;
         document.head.appendChild(style);
 
@@ -1373,6 +1487,30 @@
             </div>
         `;
 
+        const pomoPill = document.createElement('div');
+        pomoPill.id = 'frogPomoPill';
+        pomoPill.setAttribute('aria-label', 'Active Pomodoro Timer');
+        pomoPill.innerHTML = `
+            <span class="fpomo-dot" aria-hidden="true"></span>
+            <button type="button" id="frogPomoJumpBtn" class="fpomo-jump" title="Open Daily page"><span id="frogPomoTime">25:00</span></button>
+            <button type="button" id="frogPomoToggleBtn" class="fpomo-btn" title="Pause / Resume" aria-label="Pause or resume Pomodoro">⏸</button>
+            <button type="button" id="frogPomoStopBtn" class="fpomo-btn stop" title="Stop Timer" aria-label="Stop Pomodoro">✕</button>
+        `;
+
+        const pomoAlarmModal = document.createElement('div');
+        pomoAlarmModal.id = 'frogPomoAlarmModal';
+        pomoAlarmModal.setAttribute('role', 'alertdialog');
+        pomoAlarmModal.setAttribute('aria-modal', 'true');
+        pomoAlarmModal.innerHTML = `
+            <div class="fpomo-alarm-box">
+                <h3 class="fpomo-alarm-title">Pomodoro Complete!</h3>
+                <p class="fpomo-alarm-sub">Frog time is over. Take a breath.</p>
+                <button type="button" id="frogPomoAlarmDismissBtn" class="fpomo-alarm-btn">Stop Alarm</button>
+            </div>
+        `;
+
+        document.body.prepend(pomoAlarmModal);
+        document.body.prepend(pomoPill);
         document.body.prepend(chillPlayerEl);
         document.body.prepend(mobPanel);
         document.body.prepend(mobBackdrop);
@@ -2886,7 +3024,9 @@
                     'frogMobileMenuBtn',
                     'frogMobileMenuBackdrop',
                     'frogMobileMenuPanel',
-                    'frogChillPlayer'
+                    'frogChillPlayer',
+                    'frogPomoPill',
+                    'frogPomoAlarmModal'
                 ]);
                 Array.from(document.body.children).forEach(el => {
                     if (!keepIds.has(el.id)) el.style.display = 'none';
@@ -2964,6 +3104,9 @@
             } else if (e.data.type === 'frog-nav-visibility') {
                 renderDesktopLinks();
                 renderMobileLinks();
+            } else if (e.data.type === 'frog-pomo-changed') {
+                if (e.data.playStart) playPomoChime();
+                syncPomoUI();
             } else if (e.data.type === 'frog-player-config-changed') {
                 syncPlayerConfigFromMaster();
                 syncChillUI(false);
@@ -3225,6 +3368,189 @@
                 syncChillUI(false);
             }
         });
+
+        // --- Cross-Page Persistent Pomodoro Timer ---
+        const POMO_KEY = 'frog_pomo_state_v1';
+        let pomoAudioCtx = null;
+        let pomoTickInterval = null;
+        let pomoAlarmLoop = null;
+
+        function playPomoChime() {
+            try {
+                if (!pomoAudioCtx) pomoAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (pomoAudioCtx.state === 'suspended') pomoAudioCtx.resume();
+                const now = pomoAudioCtx.currentTime;
+                [174, 348, 522].forEach((freq) => {
+                    const osc = pomoAudioCtx.createOscillator();
+                    const gain = pomoAudioCtx.createGain();
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(0, now);
+                    gain.gain.linearRampToValueAtTime(0.1, now + 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 3);
+                    osc.connect(gain);
+                    gain.connect(pomoAudioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 3.1);
+                });
+            } catch (e) {}
+        }
+
+        function formatPomoClock(sec) {
+            const s = Math.max(0, Math.floor(Number(sec) || 0));
+            const h = Math.floor(s / 3600);
+            const m = Math.floor((s % 3600) / 60);
+            const r = s % 60;
+            if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+            return `${m}:${r < 10 ? '0' : ''}${r}`;
+        }
+
+        function readPomoState() {
+            let raw = null;
+            try { raw = JSON.parse(localStorage.getItem(POMO_KEY)); } catch (e) { raw = null; }
+            if (!raw || typeof raw !== 'object' || !raw.status || raw.status === 'idle') {
+                return { id: null, label: '', durationSec: 0, status: 'idle', endAt: 0, remainingSec: 0, updatedAt: 0 };
+            }
+            let rem = Number(raw.remainingSec) || 0;
+            if (raw.status === 'running') {
+                rem = Math.max(0, Math.ceil(((Number(raw.endAt) || 0) - Date.now()) / 1000));
+            }
+            return {
+                id: raw.id || null,
+                label: String(raw.label || ''),
+                durationSec: Number(raw.durationSec) || 0,
+                status: raw.status,
+                endAt: Number(raw.endAt) || 0,
+                remainingSec: rem,
+                updatedAt: Number(raw.updatedAt) || 0
+            };
+        }
+
+        function broadcastPomoState(next) {
+            try { localStorage.setItem(POMO_KEY, JSON.stringify(next)); } catch (e) {}
+            try { window.dispatchEvent(new CustomEvent('frog-pomo-changed', { detail: next })); } catch (e) {}
+            if (shellActive && shellFrame && shellFrame.contentWindow) {
+                try { shellFrame.contentWindow.postMessage({ type: 'frog-pomo-changed' }, window.location.origin); } catch (e) {}
+            }
+        }
+
+        function startPomoAlarm() {
+            const modal = document.getElementById('frogPomoAlarmModal');
+            if (modal) modal.classList.add('open');
+            if (!pomoAlarmLoop) {
+                playPomoChime();
+                pomoAlarmLoop = setInterval(playPomoChime, 2000);
+            }
+        }
+
+        function stopPomoAlarm() {
+            if (pomoAlarmLoop) {
+                clearInterval(pomoAlarmLoop);
+                pomoAlarmLoop = null;
+            }
+            const modal = document.getElementById('frogPomoAlarmModal');
+            if (modal) modal.classList.remove('open');
+        }
+
+        function syncPomoUI() {
+            const st = readPomoState();
+            const pill = document.getElementById('frogPomoPill');
+            const timeEl = document.getElementById('frogPomoTime');
+            const toggleBtn = document.getElementById('frogPomoToggleBtn');
+
+            if (st.status === 'running' && st.remainingSec <= 0) {
+                const ringing = { ...st, status: 'ringing', endAt: 0, remainingSec: 0, updatedAt: Date.now() };
+                broadcastPomoState(ringing);
+                if (pill) pill.classList.remove('is-visible', 'is-paused');
+                if (pomoTickInterval) { clearInterval(pomoTickInterval); pomoTickInterval = null; }
+                startPomoAlarm();
+                return;
+            }
+
+            if (st.status === 'ringing') {
+                if (pill) pill.classList.remove('is-visible', 'is-paused');
+                if (pomoTickInterval) { clearInterval(pomoTickInterval); pomoTickInterval = null; }
+                startPomoAlarm();
+                return;
+            }
+
+            stopPomoAlarm();
+
+            if (st.status === 'running' || st.status === 'paused') {
+                if (pill) {
+                    pill.classList.add('is-visible');
+                    pill.classList.toggle('is-paused', st.status === 'paused');
+                }
+                if (timeEl) timeEl.textContent = formatPomoClock(st.remainingSec);
+                if (toggleBtn) {
+                    toggleBtn.textContent = st.status === 'paused' ? '▶' : '⏸';
+                    toggleBtn.title = st.status === 'paused' ? 'Resume Timer' : 'Pause Timer';
+                }
+                if (st.status === 'running' && !pomoTickInterval) {
+                    pomoTickInterval = setInterval(syncPomoUI, 500);
+                } else if (st.status === 'paused' && pomoTickInterval) {
+                    clearInterval(pomoTickInterval);
+                    pomoTickInterval = null;
+                }
+            } else {
+                if (pill) pill.classList.remove('is-visible', 'is-paused');
+                if (pomoTickInterval) { clearInterval(pomoTickInterval); pomoTickInterval = null; }
+            }
+        }
+
+        const FrogPomodoroApi = {
+            getState: readPomoState,
+            start: (minutes, id, label) => {
+                const sec = Math.max(1, Math.round((Number(minutes) || 25) * 60));
+                stopPomoAlarm();
+                const next = { id: id || 'timer25', label: label || `${minutes}:00`, durationSec: sec, status: 'running', endAt: Date.now() + sec * 1000, remainingSec: sec, updatedAt: Date.now() };
+                broadcastPomoState(next);
+                playPomoChime();
+                syncPomoUI();
+            },
+            togglePause: () => {
+                const cur = readPomoState();
+                if (cur.status === 'running') {
+                    broadcastPomoState({ ...cur, status: 'paused', endAt: 0, remainingSec: cur.remainingSec, updatedAt: Date.now() });
+                } else if (cur.status === 'paused') {
+                    const rem = Math.max(1, cur.remainingSec);
+                    broadcastPomoState({ ...cur, status: 'running', endAt: Date.now() + rem * 1000, remainingSec: rem, updatedAt: Date.now() });
+                }
+                syncPomoUI();
+            },
+            reset: () => {
+                stopPomoAlarm();
+                broadcastPomoState({ id: null, label: '', durationSec: 0, status: 'idle', endAt: 0, remainingSec: 0, updatedAt: Date.now() });
+                syncPomoUI();
+            },
+            dismissAlarm: () => {
+                stopPomoAlarm();
+                broadcastPomoState({ id: null, label: '', durationSec: 0, status: 'idle', endAt: 0, remainingSec: 0, updatedAt: Date.now() });
+                syncPomoUI();
+            }
+        };
+        window.FrogPomodoro = FrogPomodoroApi;
+
+        const pomoJumpBtn = document.getElementById('frogPomoJumpBtn');
+        if (pomoJumpBtn) {
+            pomoJumpBtn.addEventListener('click', () => {
+                if (activeFile !== 'index.html') {
+                    if (shellActive || chillOpen) navigateInShell('index.html', '', true);
+                    else window.location.href = 'index.html';
+                }
+            });
+        }
+        const pomoToggleBtn = document.getElementById('frogPomoToggleBtn');
+        if (pomoToggleBtn) pomoToggleBtn.addEventListener('click', () => FrogPomodoroApi.togglePause());
+        const pomoStopBtn = document.getElementById('frogPomoStopBtn');
+        if (pomoStopBtn) pomoStopBtn.addEventListener('click', () => FrogPomodoroApi.reset());
+        const pomoAlarmDismissBtn = document.getElementById('frogPomoAlarmDismissBtn');
+        if (pomoAlarmDismissBtn) pomoAlarmDismissBtn.addEventListener('click', () => FrogPomodoroApi.dismissAlarm());
+
+        window.addEventListener('storage', (e) => {
+            if (e.key === POMO_KEY) syncPomoUI();
+        });
+        window.addEventListener('frog-pomo-changed', syncPomoUI);
+        syncPomoUI();
 
         syncChillUI(true);
         window.FrogChillPlayer = {

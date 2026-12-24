@@ -1069,6 +1069,30 @@
             merged.personalNotes = outNotes;
         }
 
+        const mergeNotesStringPrefList = (keyName) => {
+            if (!Array.isArray(local[keyName]) && !Array.isArray(inc[keyName])) return;
+            const incNewerPref = (Number(inc.lastUpdated) || 0) > (Number(local.lastUpdated) || 0);
+            let chosen = [];
+            if (Array.isArray(local[keyName]) && Array.isArray(inc[keyName])) {
+                chosen = incNewerPref ? inc[keyName] : local[keyName];
+            } else {
+                chosen = Array.isArray(inc[keyName]) ? inc[keyName] : local[keyName];
+            }
+            const seen = new Set();
+            const out = [];
+            toArray(chosen).forEach(rawItem => {
+                const val = String(rawItem || '').trim();
+                const key = normText(val);
+                if (key && !seen.has(key)) {
+                    seen.add(key);
+                    out.push(val);
+                }
+            });
+            merged[keyName] = out;
+        };
+        mergeNotesStringPrefList('notesCalcCategories');
+        mergeNotesStringPrefList('notesCalcCustomKeys');
+
         // 7c. Cookbook Recipes & Categories (cookbookRecipes, cookbookCategories)
         const lRecipes = toArray(local.cookbookRecipes).filter(r => r && typeof r === 'object').map(deepClone);
         const iRecipes = toArray(inc.cookbookRecipes).filter(r => r && typeof r === 'object').map(deepClone);

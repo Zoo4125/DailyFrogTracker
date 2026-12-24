@@ -638,7 +638,7 @@
         .ms-del { position: absolute; top: 50%; right: 5px; transform: translateY(-50%); color: var(--primary); cursor: pointer; font-size: 0.8rem; font-weight: bold; opacity: 0; transition: 0.2s; z-index: 6; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; }
         .milestone-box:hover .ms-del { opacity: 1; } .ms-del:hover { transform: translateY(-50%) scale(1.2); } .ms-del.confirm { color: var(--success); }
 
-        .footer-tools { margin-top: auto; padding: 40px 0 24px 0; display: flex; flex-direction: column; align-items: center; gap: 20px; width: 100%; position: relative; z-index: 2001; }
+        .footer-tools { margin-top: auto; padding: 40px 0 24px 0; display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; position: relative; z-index: 2001; }
         .timer-row { display: flex; gap: 15px; align-items: center; }
         .timer-btn { font-family: monospace; font-size: 1.2rem; color: var(--success); font-weight: bold; cursor: pointer; padding: 10px 20px; background: rgba(34, 197, 94, 0.05); border: 1px solid rgba(34, 197, 94, 0.2); border-radius: 12px; user-select: none; transition: 0.3s; min-width: 80px; text-align: center; }
         .timer-btn:hover { background: rgba(34, 197, 94, 0.1); transform: translateY(-2px); }
@@ -655,24 +655,71 @@
         .footer-nav-grid {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 12px;
+            gap: 10px;
             width: 100%;
-            max-width: 500px;
-            margin-top: 10px;
+            max-width: 412px;
+            margin-top: 0;
         }
         .footer-nav-grid .tool-btn {
             width: 100%;
-            min-height: 44px;
-            padding: 12px 10px;
+            min-height: 40px;
+            padding: 10px 8px;
+            font-size: 0.66rem;
+            letter-spacing: 1.5px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             text-align: center;
             white-space: nowrap;
         }
+        .footer-action-row {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 8px;
+            width: 100%;
+            max-width: 500px;
+        }
+        .footer-action-row .tool-btn {
+            width: 100%;
+            min-height: 40px;
+            padding: 10px 6px;
+            border-color: var(--primary);
+            color: var(--primary);
+            font-size: 0.64rem;
+            letter-spacing: 1.2px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            white-space: nowrap;
+        }
+        .footer-action-row .tool-btn:hover {
+            background: #fff;
+            color: #000;
+            border-color: #fff;
+            transform: translateY(-2px);
+        }
+        .footer-action-row .tool-btn.active-dayoff {
+            background: rgba(59, 130, 246, 0.24);
+            border-color: #60a5fa;
+            color: #fff;
+            box-shadow: 0 0 14px rgba(59, 130, 246, 0.45);
+        }
         @media (max-width: 480px) {
             .footer-nav-grid { gap: 8px; }
             .footer-nav-grid .tool-btn { font-size: 0.64rem; letter-spacing: 1px; padding: 12px 6px; }
+            .footer-action-row {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 8px;
+            }
+            .footer-action-row .tool-btn {
+                flex: 0 1 calc(33.333% - 6px);
+                font-size: 0.62rem;
+                letter-spacing: 0.9px;
+                padding: 10px 6px;
+            }
         }
         .tool-btn { text-decoration: none; color: #a1a1aa; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; padding: 12px 24px; border: 1px solid #27272a; border-radius: 30px; transition: 0.3s; font-weight: bold; background: none; cursor: pointer; }
         .tool-btn:hover { background: #fff; color: #000; border-color: #fff; transform: translateY(-2px); }
@@ -921,13 +968,6 @@
     <div id="morningRolloverBanner" class="rollover-banner"></div>
     <div class="input-group"><input type="text" id="frogInput" placeholder="Set today's BIG FROG (one per day)..." enterkeyhint="done"><input type="text" id="habitInput" placeholder="Add another task..." enterkeyhint="done"></div>
     <div class="board"><div class="column" id="col-0" data-col="0"></div><div class="column" id="col-1" data-col="1"></div><div class="column" id="col-2" data-col="2"></div></div>
-    <div class="trophy-section">
-        <div class="dashboard-icon icon-trophy" onclick="openGoalModal()" title="Goals">🏆</div>
-        <div class="dashboard-icon icon-broom" onclick="openSweepModal()" title="Sweep Menu">🧹</div>
-        <div class="dashboard-icon icon-backlog" onclick="openBacklogModal()" title="Backlog">📥</div>
-        <div class="dashboard-icon icon-routine" onclick="openDailyRoutineModal()" title="Recurring Baseline Tasks">🔁</div>
-        <div class="dashboard-icon icon-dayoff" id="btnDayOffToggle" onclick="toggleDayOff()" title="Take Day Off">💤</div>
-    </div>
     
     <div class="footer-tools">
         <div class="timer-row"><div class="timer-btn" id="timer25" onclick="handleTimerClick(25, 'timer25')" ondblclick="resetTimer('timer25', 25)">25:00</div><div class="timer-btn" id="timerCustom" onclick="openCustomTimerModal()" ondblclick="resetTimer('timerCustom', 'Custom')">Custom</div><div class="timer-btn" id="timer5" onclick="handleTimerClick(5, 'timer5')" ondblclick="resetTimer('timer5', 5)">05:00</div></div>
@@ -935,6 +975,13 @@
             <button id="btnChannelStretch" onclick="playMediaChannel('stretch')" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Stretch</button>
             <button id="btnChannelMeditate" onclick="playMediaChannel('meditate')" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Meditate</button>
             <button id="btnChannelChill" onclick="playMediaChannel('chill')" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Chill</button>
+        </div>
+        <div class="footer-action-row">
+            <button type="button" class="tool-btn" onclick="openGoalModal()" title="Goals">Goals</button>
+            <button type="button" class="tool-btn" onclick="openSweepModal()" title="Sweep Menu">Sweep</button>
+            <button type="button" class="tool-btn" onclick="openBacklogModal()" title="Backlog">Backlog</button>
+            <button type="button" class="tool-btn" onclick="openDailyRoutineModal()" title="Recurring Baseline Tasks">Routine</button>
+            <button type="button" class="tool-btn" id="btnDayOffToggle" onclick="toggleDayOff()" title="Take Day Off">Day Off</button>
         </div>
         <div style="display:flex; flex-direction:column; align-items:center; gap: 4px; margin-top: 5px;"><div id="frogCounter">0 Frogs Eaten</div><div id="fcCounter">0 Days Studied</div></div>
     </div>
@@ -2696,21 +2743,96 @@
     function playChillVibe() { playMediaChannel('chill'); }
     function playChime() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); const now = audioCtx.currentTime; [174, 348, 522].forEach((freq) => { const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain(); osc.frequency.setValueAtTime(freq, now); gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(0.1, now + 0.05); gain.gain.exponentialRampToValueAtTime(0.001, now + 3); osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 3.1); }); }
 
-    function handleTimerClick(minutes, btnId) { if (activeTimer.id !== btnId) { startTimer(minutes, btnId); } else { togglePause(); } }
-    function startTimer(minutes, btnId) { stopTimerEngine(); activeTimer.id = btnId; activeTimer.totalSeconds = minutes * 60; activeTimer.isPaused = false; const btn = document.getElementById(btnId); if(btn) btn.classList.add('active'); playChime(); enableFocusMode(); updateTimerDisplay(); activeTimer.interval = setInterval(tick, 1000); }
+    function syncDailyTimerButtons() {
+        const pomo = window.FrogPomodoro;
+        if (!pomo || typeof pomo.getState !== 'function') return;
+        const st = pomo.getState();
+        const defaults = { timer25: '25:00', timerCustom: 'Custom', timer5: '05:00' };
+        ['timer25', 'timerCustom', 'timer5'].forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.remove('active', 'paused');
+            if ((st.status === 'running' || st.status === 'paused') && st.id === id) {
+                el.classList.add('active');
+                if (st.status === 'paused') el.classList.add('paused');
+                const m = Math.floor(st.remainingSec / 60);
+                const s = st.remainingSec % 60;
+                el.innerText = `${m}:${s < 10 ? '0' : ''}${s}`;
+            } else {
+                el.innerText = defaults[id];
+            }
+        });
+        activeTimer.id = (st.status === 'running' || st.status === 'paused') ? st.id : null;
+        activeTimer.totalSeconds = st.remainingSec || 0;
+        activeTimer.isPaused = st.status === 'paused';
+        if (st.status === 'running') enableFocusMode();
+        else disableFocusMode();
+        if (st.status === 'running') {
+            if (!activeTimer.interval) activeTimer.interval = setInterval(syncDailyTimerButtons, 500);
+        } else if (activeTimer.interval) {
+            clearInterval(activeTimer.interval);
+            activeTimer.interval = null;
+        }
+    }
+
+    function handleTimerClick(minutes, btnId) {
+        const pomo = window.FrogPomodoro;
+        if (pomo && typeof pomo.getState === 'function') {
+            const st = pomo.getState();
+            if ((st.status === 'running' || st.status === 'paused') && st.id === btnId) {
+                pomo.togglePause();
+            } else {
+                pomo.start(minutes, btnId, btnId === 'timer5' ? '05:00' : (btnId === 'timer25' ? '25:00' : `${minutes}:00`));
+            }
+            syncDailyTimerButtons();
+            return;
+        }
+        if (activeTimer.id !== btnId) { startTimer(minutes, btnId); } else { togglePause(); }
+    }
+    function startTimer(minutes, btnId) {
+        if (window.FrogPomodoro) {
+            window.FrogPomodoro.start(minutes, btnId, `${minutes}:00`);
+            syncDailyTimerButtons();
+            return;
+        }
+        stopTimerEngine(); activeTimer.id = btnId; activeTimer.totalSeconds = minutes * 60; activeTimer.isPaused = false; const btn = document.getElementById(btnId); if(btn) btn.classList.add('active'); playChime(); enableFocusMode(); updateTimerDisplay(); activeTimer.interval = setInterval(tick, 1000);
+    }
     function tick() { if(!activeTimer.isPaused) { activeTimer.totalSeconds--; updateTimerDisplay(); if (activeTimer.totalSeconds <= 0) timerComplete(); } }
-    function togglePause() { if (!activeTimer.id) return; const btn = document.getElementById(activeTimer.id); if(activeTimer.isPaused) { activeTimer.isPaused = false; if(btn) btn.classList.remove('paused'); enableFocusMode(); } else { activeTimer.isPaused = true; if(btn) btn.classList.add('paused'); disableFocusMode(); } }
+    function togglePause() {
+        if (window.FrogPomodoro) { window.FrogPomodoro.togglePause(); syncDailyTimerButtons(); return; }
+        if (!activeTimer.id) return; const btn = document.getElementById(activeTimer.id); if(activeTimer.isPaused) { activeTimer.isPaused = false; if(btn) btn.classList.remove('paused'); enableFocusMode(); } else { activeTimer.isPaused = true; if(btn) btn.classList.add('paused'); disableFocusMode(); }
+    }
     function timerComplete() { stopTimerEngine(); resetTimerUI(null); disableFocusMode(); startAlarmLoop(); }
     function startAlarmLoop() { document.getElementById('alarmModal').style.display = 'flex'; playChime(); alarmLoopInterval = setInterval(playChime, 2000); }
-    function stopAlarmLoop() { clearInterval(alarmLoopInterval); alarmLoopInterval = null; document.getElementById('alarmModal').style.display = 'none'; }
-    function resetTimer(btnId, defaultVal) { if(activeTimer.id === btnId) { stopTimerEngine(); resetTimerUI(defaultVal); disableFocusMode(); } }
+    function stopAlarmLoop() {
+        clearInterval(alarmLoopInterval); alarmLoopInterval = null; document.getElementById('alarmModal').style.display = 'none';
+        if (window.FrogPomodoro) window.FrogPomodoro.dismissAlarm();
+    }
+    function resetTimer(btnId, defaultVal) {
+        if (window.FrogPomodoro) {
+            const st = window.FrogPomodoro.getState();
+            if (st.id === btnId) { window.FrogPomodoro.reset(); syncDailyTimerButtons(); }
+            return;
+        }
+        if(activeTimer.id === btnId) { stopTimerEngine(); resetTimerUI(defaultVal); disableFocusMode(); }
+    }
     function stopTimerEngine() { if(activeTimer.interval) clearInterval(activeTimer.interval); activeTimer.interval = null; activeTimer.isPaused = false; }
     function resetTimerUI(val) { ['timer25', 'timerCustom', 'timer5'].forEach(id => { const el = document.getElementById(id); el.classList.remove('active', 'paused'); if(val && id === activeTimer.id) { el.innerText = (typeof val === 'number') ? (val < 10 ? '0'+val+':00' : val+':00') : val; } else if (id === 'timer25') { el.innerText = "25:00"; } else if (id === 'timer5') { el.innerText = "05:00"; } else if (id === 'timerCustom') { el.innerText = "Custom"; } }); activeTimer.id = null; }
     function updateTimerDisplay() { if(!activeTimer.id) return; const btn = document.getElementById(activeTimer.id); const m = Math.floor(activeTimer.totalSeconds / 60); const s = activeTimer.totalSeconds % 60; btn.innerText = `${m}:${s < 10 ? '0' : ''}${s}`; }
     function enableFocusMode() { document.body.classList.add('focus-mode'); } function disableFocusMode() { document.body.classList.remove('focus-mode'); }
-    function openCustomTimerModal() { if(activeTimer.id === 'timerCustom') { togglePause(); return; } document.getElementById('customTimerModal').style.display = 'flex'; document.getElementById('customTimerInput').focus(); }
+    function openCustomTimerModal() {
+        const curId = window.FrogPomodoro ? window.FrogPomodoro.getState().id : activeTimer.id;
+        const curStatus = window.FrogPomodoro ? window.FrogPomodoro.getState().status : (activeTimer.id ? 'running' : 'idle');
+        if (curId === 'timerCustom' && (curStatus === 'running' || curStatus === 'paused')) { togglePause(); return; }
+        document.getElementById('customTimerModal').style.display = 'flex';
+        document.getElementById('customTimerInput').focus();
+    }
     function closeCustomTimerModal() { document.getElementById('customTimerModal').style.display = 'none'; document.getElementById('customTimerInput').value = ''; }
     function confirmCustomTimer() { const input = document.getElementById('customTimerInput'); const mins = parseInt(input.value); if (mins && mins > 0) { const btn = document.getElementById('timerCustom'); btn.innerText = mins + ":00"; startTimer(mins, 'timerCustom'); closeCustomTimerModal(); } }
+    window.addEventListener('frog-pomo-changed', syncDailyTimerButtons);
+    window.addEventListener('storage', (e) => { if (e.key === 'frog_pomo_state_v1') syncDailyTimerButtons(); });
+    window.addEventListener('DOMContentLoaded', () => setTimeout(syncDailyTimerButtons, 0));
+    if (document.readyState !== 'loading') setTimeout(syncDailyTimerButtons, 0);
 
     function addHabit() { const input = document.getElementById('habitInput'); if (!input.value.trim()) return; const key = getTodayKey(viewingDate); if (!state.dailyData[key]) state.dailyData[key] = { habits: [], percent: 0 }; state.dailyData[key].habits.push({ id: Date.now(), text: input.value, done: false, col: 1, isFrog: false }); input.value = ''; saveAndRender(); input.blur(); }
     function addFrog() { const input = document.getElementById('frogInput'); if (!input.value.trim()) return; const key = getTodayKey(viewingDate); if (!state.dailyData[key]) state.dailyData[key] = { habits: [], percent: 0 }; state.dailyData[key].habits.unshift({ id: Date.now(), text: input.value, done: false, col: 1, isFrog: true }); input.value = ''; saveAndRender(); input.blur(); }
