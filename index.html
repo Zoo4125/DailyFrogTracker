@@ -638,7 +638,64 @@
         .ms-del { position: absolute; top: 50%; right: 5px; transform: translateY(-50%); color: var(--primary); cursor: pointer; font-size: 0.8rem; font-weight: bold; opacity: 0; transition: 0.2s; z-index: 6; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; }
         .milestone-box:hover .ms-del { opacity: 1; } .ms-del:hover { transform: translateY(-50%) scale(1.2); } .ms-del.confirm { color: var(--success); }
 
-        .footer-tools { margin-top: auto; padding: 40px 0 24px 0; display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; position: relative; z-index: 2001; }
+        .task-utility-strip {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 4px 10px;
+            width: 100%;
+            max-width: 560px;
+            margin: 16px auto 0 auto;
+        }
+        .task-util-btn {
+            background: none;
+            border: none;
+            color: #71717a;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            padding: 5px 8px;
+            border-radius: 7px;
+            cursor: pointer;
+            transition: 0.16s;
+            white-space: nowrap;
+            font-family: inherit;
+        }
+        .task-util-btn:hover {
+            color: #fafafa;
+            background: rgba(255, 255, 255, 0.06);
+        }
+        .task-util-btn.active-dayoff {
+            color: #93c5fd;
+            background: rgba(59, 130, 246, 0.18);
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.35);
+        }
+        .task-util-sep {
+            color: #3f3f46;
+            font-size: 0.68rem;
+            user-select: none;
+        }
+
+        .footer-tools { margin-top: auto; padding: 28px 0 24px 0; display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; position: relative; z-index: 2001; }
+        .focus-console-card {
+            background: #111114;
+            border: 1px solid #27272a;
+            border-radius: 16px;
+            padding: 16px 18px;
+            width: 100%;
+            max-width: 430px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+        }
+        .focus-console-divider {
+            width: 100%;
+            height: 1px;
+            background: #222228;
+        }
         .timer-row { display: flex; gap: 15px; align-items: center; }
         .timer-btn { font-family: monospace; font-size: 1.2rem; color: var(--success); font-weight: bold; cursor: pointer; padding: 10px 20px; background: rgba(34, 197, 94, 0.05); border: 1px solid rgba(34, 197, 94, 0.2); border-radius: 12px; user-select: none; transition: 0.3s; min-width: 80px; text-align: center; }
         .timer-btn:hover { background: rgba(34, 197, 94, 0.1); transform: translateY(-2px); }
@@ -655,71 +712,41 @@
         .footer-nav-grid {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 10px;
+            gap: 8px;
             width: 100%;
-            max-width: 412px;
+            max-width: 100%;
             margin-top: 0;
         }
         .footer-nav-grid .tool-btn {
             width: 100%;
-            min-height: 40px;
-            padding: 10px 8px;
-            font-size: 0.66rem;
-            letter-spacing: 1.5px;
+            min-height: 38px;
+            padding: 9px 6px;
+            border-radius: 10px;
+            background: #18181b;
+            border: 1px solid #27272a;
+            color: #d4d4d8;
+            font-size: 0.68rem;
+            letter-spacing: 1.1px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             text-align: center;
             white-space: nowrap;
         }
-        .footer-action-row {
-            display: grid;
-            grid-template-columns: repeat(5, minmax(0, 1fr));
-            gap: 8px;
-            width: 100%;
-            max-width: 500px;
-        }
-        .footer-action-row .tool-btn {
-            width: 100%;
-            min-height: 40px;
-            padding: 10px 6px;
+        .footer-nav-grid .tool-btn:hover {
             border-color: var(--primary);
-            color: var(--primary);
-            font-size: 0.64rem;
-            letter-spacing: 1.2px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            white-space: nowrap;
-        }
-        .footer-action-row .tool-btn:hover {
-            background: #fff;
-            color: #000;
-            border-color: #fff;
-            transform: translateY(-2px);
-        }
-        .footer-action-row .tool-btn.active-dayoff {
-            background: rgba(59, 130, 246, 0.24);
-            border-color: #60a5fa;
-            color: #fff;
-            box-shadow: 0 0 14px rgba(59, 130, 246, 0.45);
+            color: #93c5fd;
+            background: rgba(59, 130, 246, 0.12);
+            transform: translateY(-1px);
         }
         @media (max-width: 480px) {
-            .footer-nav-grid { gap: 8px; }
-            .footer-nav-grid .tool-btn { font-size: 0.64rem; letter-spacing: 1px; padding: 12px 6px; }
-            .footer-action-row {
-                display: flex;
-                flex-wrap: wrap;
-                justify-content: center;
-                gap: 8px;
-            }
-            .footer-action-row .tool-btn {
-                flex: 0 1 calc(33.333% - 6px);
-                font-size: 0.62rem;
-                letter-spacing: 0.9px;
-                padding: 10px 6px;
-            }
+            .task-utility-strip { gap: 4px 8px; }
+            .task-util-btn { font-size: 0.64rem; letter-spacing: 1px; padding: 5px 6px; }
+            .focus-console-card { padding: 14px 12px; gap: 12px; }
+            .timer-row { gap: 10px; }
+            .timer-btn { font-size: 1.05rem; padding: 9px 14px; min-width: 72px; }
+            .footer-nav-grid { gap: 6px; }
+            .footer-nav-grid .tool-btn { font-size: 0.62rem; letter-spacing: 0.8px; padding: 9px 4px; }
         }
         .tool-btn { text-decoration: none; color: #a1a1aa; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; padding: 12px 24px; border: 1px solid #27272a; border-radius: 30px; transition: 0.3s; font-weight: bold; background: none; cursor: pointer; }
         .tool-btn:hover { background: #fff; color: #000; border-color: #fff; transform: translateY(-2px); }
@@ -968,20 +995,27 @@
     <div id="morningRolloverBanner" class="rollover-banner"></div>
     <div class="input-group"><input type="text" id="frogInput" placeholder="Set today's BIG FROG (one per day)..." enterkeyhint="done"><input type="text" id="habitInput" placeholder="Add another task..." enterkeyhint="done"></div>
     <div class="board"><div class="column" id="col-0" data-col="0"></div><div class="column" id="col-1" data-col="1"></div><div class="column" id="col-2" data-col="2"></div></div>
+    <div class="task-utility-strip" aria-label="Task tools">
+        <button type="button" class="task-util-btn" onclick="openGoalModal()" title="Goals">Goals</button>
+        <span class="task-util-sep" aria-hidden="true">·</span>
+        <button type="button" class="task-util-btn" onclick="openSweepModal()" title="Sweep Menu">Sweep</button>
+        <span class="task-util-sep" aria-hidden="true">·</span>
+        <button type="button" class="task-util-btn" onclick="openBacklogModal()" title="Backlog">Backlog</button>
+        <span class="task-util-sep" aria-hidden="true">·</span>
+        <button type="button" class="task-util-btn" onclick="openDailyRoutineModal()" title="Recurring Baseline Tasks">Routine</button>
+        <span class="task-util-sep" aria-hidden="true">·</span>
+        <button type="button" class="task-util-btn" id="btnDayOffToggle" onclick="toggleDayOff()" title="Take Day Off">Day Off</button>
+    </div>
     
     <div class="footer-tools">
-        <div class="timer-row"><div class="timer-btn" id="timer25" onclick="handleTimerClick(25, 'timer25')" ondblclick="resetTimer('timer25', 25)">25:00</div><div class="timer-btn" id="timerCustom" onclick="openCustomTimerModal()" ondblclick="resetTimer('timerCustom', 'Custom')">Custom</div><div class="timer-btn" id="timer5" onclick="handleTimerClick(5, 'timer5')" ondblclick="resetTimer('timer5', 5)">05:00</div></div>
-        <div class="footer-nav-grid">
-            <button id="btnChannelStretch" onclick="playMediaChannel('stretch')" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Stretch</button>
-            <button id="btnChannelMeditate" onclick="playMediaChannel('meditate')" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Meditate</button>
-            <button id="btnChannelChill" onclick="playMediaChannel('chill')" class="tool-btn" style="border-color: var(--primary); color: var(--primary);">Chill</button>
-        </div>
-        <div class="footer-action-row">
-            <button type="button" class="tool-btn" onclick="openGoalModal()" title="Goals">Goals</button>
-            <button type="button" class="tool-btn" onclick="openSweepModal()" title="Sweep Menu">Sweep</button>
-            <button type="button" class="tool-btn" onclick="openBacklogModal()" title="Backlog">Backlog</button>
-            <button type="button" class="tool-btn" onclick="openDailyRoutineModal()" title="Recurring Baseline Tasks">Routine</button>
-            <button type="button" class="tool-btn" id="btnDayOffToggle" onclick="toggleDayOff()" title="Take Day Off">Day Off</button>
+        <div class="focus-console-card" aria-label="Focus Console">
+            <div class="timer-row"><div class="timer-btn" id="timer25" onclick="handleTimerClick(25, 'timer25')" ondblclick="resetTimer('timer25', 25)">25:00</div><div class="timer-btn" id="timerCustom" onclick="openCustomTimerModal()" ondblclick="resetTimer('timerCustom', 'Custom')">Custom</div><div class="timer-btn" id="timer5" onclick="handleTimerClick(5, 'timer5')" ondblclick="resetTimer('timer5', 5)">05:00</div></div>
+            <div class="focus-console-divider"></div>
+            <div class="footer-nav-grid">
+                <button id="btnChannelStretch" onclick="playMediaChannel('stretch')" class="tool-btn">Stretch</button>
+                <button id="btnChannelMeditate" onclick="playMediaChannel('meditate')" class="tool-btn">Meditate</button>
+                <button id="btnChannelChill" onclick="playMediaChannel('chill')" class="tool-btn">Chill</button>
+            </div>
         </div>
         <div style="display:flex; flex-direction:column; align-items:center; gap: 4px; margin-top: 5px;"><div id="frogCounter">0 Frogs Eaten</div><div id="fcCounter">0 Days Studied</div></div>
     </div>

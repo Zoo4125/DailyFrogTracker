@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dailyfrog-offline-v20261224a';
+const CACHE_NAME = 'dailyfrog-offline-v20261224b';
 const APP_SHELL = [
     './',
     './index.html',
