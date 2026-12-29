@@ -601,13 +601,50 @@
             pointer-events: none;
         }
         .editor-body h3 { margin: 8px 0 6px 0; color: #fff; font-size: 1.15rem; }
-        .editor-body ul, .editor-body ol { padding-left: 22px; margin: 6px 0; }
+        .editor-body ul { padding-left: 22px; margin: 6px 0; }
+        .editor-body ul ul { padding-left: 22px; margin: 2px 0; }
+        .editor-body ol {
+            counter-reset: ol-num;
+            list-style: none;
+            padding-left: 0;
+            margin: 6px 0;
+        }
+        .editor-body ol ol {
+            padding-left: 24px;
+            margin: 3px 0 2px 0;
+        }
+        .editor-body ol > li {
+            counter-increment: ol-num;
+            position: relative;
+            padding-left: 30px;
+            margin: 2px 0;
+        }
+        .editor-body ol > li::before {
+            content: counter(ol-num) ".";
+            position: absolute;
+            left: 0;
+            color: #a1a1aa;
+            font-variant-numeric: tabular-nums;
+            font-weight: 700;
+            user-select: none;
+        }
+        .editor-body ol ol > li { padding-left: 42px; }
+        .editor-body ol ol > li::before { content: counters(ol-num, "."); }
+        .editor-body ol ol ol > li { padding-left: 54px; }
+        .editor-body ol ol ol ol > li { padding-left: 66px; }
         .editor-body sup {
             font-size: 0.72em;
             line-height: 0;
             vertical-align: super;
             position: relative;
             top: -0.08em;
+        }
+        .editor-body sub {
+            font-size: 0.72em;
+            line-height: 0;
+            vertical-align: sub;
+            position: relative;
+            bottom: -0.12em;
         }
 
         .note-check-item {
@@ -933,10 +970,10 @@
                     <button type="button" class="fmt-btn" onmousedown="event.preventDefault()" onclick="execFmt('justifyRight')" title="Align Right" aria-label="Align Right"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="1" y1="3" x2="13" y2="3"/><line x1="5" y1="7" x2="13" y2="7"/><line x1="3" y1="11" x2="13" y2="11"/></svg></button>
                     <div class="toolbar-sep"></div>
                     <button type="button" class="fmt-btn" onmousedown="event.preventDefault()" onclick="execFmt('insertUnorderedList')" title="Bullet List">• List</button>
-                    <button type="button" class="fmt-btn" onmousedown="event.preventDefault()" onclick="execFmt('insertOrderedList')" title="Numbered List">1. List</button>
+                    <button type="button" class="fmt-btn" onmousedown="event.preventDefault()" onclick="execFmt('insertOrderedList')" title="Numbered List (Tab / ⇥ for 2.1, 2.2 sub-items)">1. List</button>
                     <button type="button" class="fmt-btn" onmousedown="event.preventDefault()" onclick="insertChecklistItem()" title="Toggle or Insert Checklist Item">☑ Check</button>
-                    <button type="button" id="clOutdentBtn" class="fmt-btn" onmousedown="event.preventDefault()" onclick="adjustActiveChecklistIndent(-1)" title="Outdent checklist sub-row (Shift+Tab)" aria-label="Outdent checklist sub-row">⇤</button>
-                    <button type="button" id="clIndentBtn" class="fmt-btn" onmousedown="event.preventDefault()" onclick="adjustActiveChecklistIndent(1)" title="Indent checklist sub-row (Tab)" aria-label="Indent checklist sub-row">⇥</button>
+                    <button type="button" id="clOutdentBtn" class="fmt-btn" onmousedown="event.preventDefault()" onclick="adjustActiveIndent(-1)" title="Outdent list or checklist item (Shift+Tab)" aria-label="Outdent list or checklist item">⇤</button>
+                    <button type="button" id="clIndentBtn" class="fmt-btn" onmousedown="event.preventDefault()" onclick="adjustActiveIndent(1)" title="Indent list or checklist item (Tab)" aria-label="Indent list or checklist item">⇥</button>
                     <div class="toolbar-sep"></div>
                     <button type="button" class="fmt-btn" onmousedown="event.preventDefault()" onclick="insertTimestamp()" title="Insert Timestamp">⏱️ Time</button>
                     <button type="button" class="fmt-btn" onmousedown="event.preventDefault()" onclick="execFmt('removeFormat')" title="Clear Formatting">Tx</button>
@@ -1562,6 +1599,7 @@
         }
 
         editor.innerHTML = sanitizeNoteHtml(note.content || '');
+        normalizeNestedLists(editor);
         upgradeChecklistRows(editor);
         renderCalcBar();
         updateSaveBadge(false);
@@ -1743,14 +1781,18 @@
         return null;
     }
 
-    function getClosestSup(editor, node) {
+    function getClosestScript(editor, node, tagName = null) {
         if (!editor || !node) return null;
         let cur = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
         while (cur && cur !== editor) {
-            if (cur.tagName === 'SUP') return cur;
+            if (tagName ? cur.tagName === tagName : (cur.tagName === 'SUP' || cur.tagName === 'SUB')) return cur;
             cur = cur.parentElement;
         }
         return null;
+    }
+
+    function getClosestSup(editor, node) {
+        return getClosestScript(editor, node, 'SUP');
     }
 
     function isCaretAtEndOf(el, range) {
@@ -1765,32 +1807,44 @@
         }
     }
 
-    function syncCalcSupButtonState() {
-        const btn = document.getElementById('calcSupToggleBtn');
+    function syncCalcScriptButtonStates() {
+        const supBtn = document.getElementById('calcSupToggleBtn');
+        const subBtn = document.getElementById('calcSubToggleBtn');
         const editor = document.getElementById('noteEditor');
-        if (!btn || !editor) return;
+        if ((!supBtn && !subBtn) || !editor) return;
         const sel = window.getSelection();
-        let active = false;
+        let supActive = false;
+        let subActive = false;
         if (sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode)) {
-            let cmdState = false;
-            try { cmdState = document.queryCommandState('superscript'); } catch (e) {}
-            active = Boolean(getClosestSup(editor, sel.anchorNode)) || cmdState;
+            let supCmd = false;
+            let subCmd = false;
+            try { supCmd = document.queryCommandState('superscript'); } catch (e) {}
+            try { subCmd = document.queryCommandState('subscript'); } catch (e) {}
+            supActive = Boolean(getClosestScript(editor, sel.anchorNode, 'SUP')) || supCmd;
+            subActive = Boolean(getClosestScript(editor, sel.anchorNode, 'SUB')) || subCmd;
         }
-        btn.classList.toggle('active', active);
+        if (supBtn) supBtn.classList.toggle('active', supActive);
+        if (subBtn) subBtn.classList.toggle('active', subActive);
     }
 
-    function exitSuperscript(insertTrailingSpace) {
+    function syncCalcSupButtonState() {
+        syncCalcScriptButtonStates();
+    }
+
+    function exitScriptTag(tagName, insertTrailingSpace) {
         const editor = document.getElementById('noteEditor');
         if (!editor) return;
         const sel = window.getSelection();
         if (!sel || !sel.rangeCount || !editor.contains(sel.anchorNode)) return;
-        const supEl = getClosestSup(editor, sel.anchorNode);
-        if (supEl && supEl.parentNode) {
-            const parent = supEl.parentNode;
+        const targetTag = tagName === 'SUB' ? 'SUB' : 'SUP';
+        const cmd = targetTag === 'SUB' ? 'subscript' : 'superscript';
+        const scriptEl = getClosestScript(editor, sel.anchorNode, targetTag);
+        if (scriptEl && scriptEl.parentNode) {
+            const parent = scriptEl.parentNode;
             const range = document.createRange();
-            if ((supEl.textContent || '').length === 0 && supEl.children.length === 0) {
-                const idx = Array.prototype.indexOf.call(parent.childNodes, supEl);
-                supEl.remove();
+            if ((scriptEl.textContent || '').length === 0 && scriptEl.children.length === 0) {
+                const idx = Array.prototype.indexOf.call(parent.childNodes, scriptEl);
+                scriptEl.remove();
                 if (insertTrailingSpace) {
                     const tn = document.createTextNode(' ');
                     if (idx < parent.childNodes.length) parent.insertBefore(tn, parent.childNodes[idx]);
@@ -1802,38 +1856,45 @@
                 range.collapse(true);
             } else if (insertTrailingSpace) {
                 const tn = document.createTextNode(' ');
-                if (supEl.nextSibling) parent.insertBefore(tn, supEl.nextSibling);
+                if (scriptEl.nextSibling) parent.insertBefore(tn, scriptEl.nextSibling);
                 else parent.appendChild(tn);
                 range.setStart(tn, 1);
                 range.collapse(true);
-            } else if (supEl.nextSibling && supEl.nextSibling.nodeType === Node.TEXT_NODE) {
-                range.setStart(supEl.nextSibling, 0);
+            } else if (scriptEl.nextSibling && scriptEl.nextSibling.nodeType === Node.TEXT_NODE) {
+                range.setStart(scriptEl.nextSibling, 0);
                 range.collapse(true);
             } else {
-                const idx = Array.prototype.indexOf.call(parent.childNodes, supEl);
+                const idx = Array.prototype.indexOf.call(parent.childNodes, scriptEl);
                 range.setStart(parent, idx + 1);
                 range.collapse(true);
             }
             sel.removeAllRanges();
             sel.addRange(range);
             try {
-                if (document.queryCommandState('superscript')) {
-                    document.execCommand('superscript', false, null);
+                if (document.queryCommandState(cmd)) {
+                    document.execCommand(cmd, false, null);
                 }
             } catch (e) {}
         } else {
             try {
-                if (document.queryCommandState('superscript')) {
-                    document.execCommand('superscript', false, null);
+                if (document.queryCommandState(cmd)) {
+                    document.execCommand(cmd, false, null);
                 }
             } catch (e) {}
         }
-        syncCalcSupButtonState();
+        syncCalcScriptButtonStates();
     }
 
-    function toggleCalcSuperscript() {
+    function exitSuperscript(insertTrailingSpace) {
+        exitScriptTag('SUP', insertTrailingSpace);
+    }
+
+    function toggleCalcScript(kind) {
         const editor = document.getElementById('noteEditor');
         if (!editor) return;
+        const tag = kind === 'sub' ? 'SUB' : 'SUP';
+        const otherTag = kind === 'sub' ? 'SUP' : 'SUB';
+        const cmd = kind === 'sub' ? 'subscript' : 'superscript';
         clearSelectedCalcKey();
         let sel = window.getSelection();
         if (!sel || !sel.rangeCount || !editor.contains(sel.anchorNode)) {
@@ -1854,18 +1915,30 @@
         }
         const activeRange = sel && sel.rangeCount ? sel.getRangeAt(0) : null;
         if (activeRange && activeRange.collapsed) {
-            const supEl = getClosestSup(editor, sel.anchorNode);
-            if (supEl && isCaretAtEndOf(supEl, activeRange)) {
-                exitSuperscript(false);
+            const sameEl = getClosestScript(editor, sel.anchorNode, tag);
+            if (sameEl && isCaretAtEndOf(sameEl, activeRange)) {
+                exitScriptTag(tag, false);
                 scheduleAutosave();
                 updateEditorFooterStats();
                 return;
             }
+            const otherEl = getClosestScript(editor, sel.anchorNode, otherTag);
+            if (otherEl && isCaretAtEndOf(otherEl, activeRange)) {
+                exitScriptTag(otherTag, false);
+            }
         }
-        document.execCommand('superscript', false, null);
-        syncCalcSupButtonState();
+        document.execCommand(cmd, false, null);
+        syncCalcScriptButtonStates();
         scheduleAutosave();
         updateEditorFooterStats();
+    }
+
+    function toggleCalcSuperscript() {
+        toggleCalcScript('sup');
+    }
+
+    function toggleCalcSubscript() {
+        toggleCalcScript('sub');
     }
 
     function addCustomCalcKey() {
@@ -1926,12 +1999,13 @@
         }
         try { range.deleteContents(); } catch (e) {}
         if (asKeycap) {
-            if (getClosestSup(editor, range.startContainer)) {
+            const activeScript = getClosestScript(editor, range.startContainer);
+            if (activeScript) {
                 if (sel) {
                     sel.removeAllRanges();
                     sel.addRange(range);
                 }
-                exitSuperscript(false);
+                exitScriptTag(activeScript.tagName, false);
                 sel = window.getSelection();
                 if (sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode)) {
                     range = sel.getRangeAt(0);
@@ -1997,6 +2071,19 @@
         supBtn.addEventListener('click', () => toggleCalcSuperscript());
         symbolsGrid.appendChild(supBtn);
 
+        const subBtn = document.createElement('button');
+        subBtn.type = 'button';
+        subBtn.id = 'calcSubToggleBtn';
+        subBtn.className = 'calc-key-btn is-sym is-sup-toggle';
+        subBtn.appendChild(document.createTextNode('x'));
+        const subLabel = document.createElement('sub');
+        subLabel.textContent = 'n';
+        subBtn.appendChild(subLabel);
+        subBtn.title = 'Subscript — click to type any bottom-right value like R₁, R₂ (Space or → exits), or select text to lower';
+        subBtn.addEventListener('mousedown', (e) => e.preventDefault());
+        subBtn.addEventListener('click', () => toggleCalcSubscript());
+        symbolsGrid.appendChild(subBtn);
+
         CALC_PLAIN_SYMBOLS.forEach(sym => {
             const btn = document.createElement('button');
             btn.type = 'button';
@@ -2053,6 +2140,7 @@
         const editor = document.getElementById('noteEditor');
         if (titleInput) note.title = titleInput.value;
         if (editor) {
+            normalizeNestedLists(editor);
             syncChecklistDomAttributes(editor);
             note.content = sanitizeNoteHtml(editor.innerHTML);
         }
@@ -2274,6 +2362,129 @@
         if (!row) return;
         const clamped = Math.max(0, Math.min(3, nextIndent));
         row.setAttribute('data-indent', String(clamped));
+    }
+
+    function normalizeNestedLists(root) {
+        if (!root || !root.querySelectorAll) return false;
+        let changed = false;
+        const bad = Array.from(root.querySelectorAll('ol > ol, ul > ul'));
+        bad.forEach(nested => {
+            const prev = nested.previousElementSibling;
+            if (prev && prev.tagName === 'LI') {
+                prev.appendChild(nested);
+                changed = true;
+            }
+        });
+        return changed;
+    }
+
+    function getListItemDirectText(li) {
+        if (!li) return '';
+        let out = '';
+        li.childNodes.forEach(node => {
+            if (node.nodeType === Node.ELEMENT_NODE && (node.tagName === 'OL' || node.tagName === 'UL')) return;
+            out += (node.textContent || '');
+        });
+        return out.replace(/[\u200B\u00A0]/g, ' ').trim();
+    }
+
+    function saveSelectionSnapshot() {
+        const sel = window.getSelection();
+        if (!sel || !sel.rangeCount) return null;
+        const r = sel.getRangeAt(0);
+        return {
+            startContainer: r.startContainer,
+            startOffset: r.startOffset,
+            endContainer: r.endContainer,
+            endOffset: r.endOffset
+        };
+    }
+
+    function restoreSelectionSnapshot(snap) {
+        if (!snap) return;
+        try {
+            const sel = window.getSelection();
+            if (!sel) return;
+            const r = document.createRange();
+            r.setStart(snap.startContainer, snap.startOffset);
+            r.setEnd(snap.endContainer, snap.endOffset);
+            sel.removeAllRanges();
+            sel.addRange(r);
+        } catch (e) {}
+    }
+
+    function indentListItem(li) {
+        const editor = document.getElementById('noteEditor');
+        if (!editor || !li || !editor.contains(li)) return false;
+        const parentList = li.parentElement;
+        if (!parentList || (parentList.tagName !== 'OL' && parentList.tagName !== 'UL')) return false;
+        const prevLi = li.previousElementSibling;
+        if (!prevLi || prevLi.tagName !== 'LI') return false;
+
+        const snap = saveSelectionSnapshot();
+        let childList = Array.from(prevLi.children).reverse().find(el => el.tagName === parentList.tagName);
+        if (!childList) {
+            childList = document.createElement(parentList.tagName);
+            prevLi.appendChild(childList);
+        }
+        childList.appendChild(li);
+        restoreSelectionSnapshot(snap);
+        scheduleAutosave();
+        updateEditorFooterStats();
+        return true;
+    }
+
+    function outdentListItem(li) {
+        const editor = document.getElementById('noteEditor');
+        if (!editor || !li || !editor.contains(li)) return false;
+        const curList = li.parentElement;
+        if (!curList || (curList.tagName !== 'OL' && curList.tagName !== 'UL')) return false;
+        const parentLi = curList.parentElement;
+        const parentList = parentLi ? parentLi.parentElement : null;
+        if (!parentLi || parentLi.tagName !== 'LI' || !parentList || (parentList.tagName !== 'OL' && parentList.tagName !== 'UL') || !editor.contains(parentList)) {
+            return false;
+        }
+
+        const snap = saveSelectionSnapshot();
+        const followingLis = [];
+        let cursor = li.nextElementSibling;
+        while (cursor) {
+            if (cursor.tagName === 'LI') followingLis.push(cursor);
+            cursor = cursor.nextElementSibling;
+        }
+        if (followingLis.length > 0) {
+            let ownSubList = Array.from(li.children).reverse().find(el => el.tagName === curList.tagName);
+            if (!ownSubList) {
+                ownSubList = document.createElement(curList.tagName);
+                li.appendChild(ownSubList);
+            }
+            followingLis.forEach(item => ownSubList.appendChild(item));
+        }
+
+        parentList.insertBefore(li, parentLi.nextSibling);
+        if (curList.children.length === 0) curList.remove();
+        restoreSelectionSnapshot(snap);
+        scheduleAutosave();
+        updateEditorFooterStats();
+        return true;
+    }
+
+    function adjustActiveIndent(delta) {
+        const editor = document.getElementById('noteEditor');
+        if (!editor) return;
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode)) {
+            const anchorEl = sel.anchorNode.nodeType === Node.TEXT_NODE ? sel.anchorNode.parentElement : sel.anchorNode;
+            if (anchorEl && !anchorEl.closest('.note-check-item')) {
+                const li = anchorEl.closest('li');
+                if (li && editor.contains(li)) {
+                    if (delta > 0) indentListItem(li);
+                    else outdentListItem(li);
+                    return;
+                }
+            }
+        }
+        adjustActiveChecklistIndent(delta);
     }
 
     function adjustActiveChecklistIndent(delta) {
@@ -2524,6 +2735,10 @@
         let touchCheckRow = null;
 
         editor.addEventListener('input', () => {
+            if (editor.querySelector('ol > ol, ul > ul')) {
+                const snap = saveSelectionSnapshot();
+                if (normalizeNestedLists(editor)) restoreSelectionSnapshot(snap);
+            }
             tryConvertMarkdownChecklist(editor);
             scheduleAutosave();
         });
@@ -2718,24 +2933,46 @@
             }
 
             if (sel.getRangeAt(0).collapsed && (e.key === ' ' || e.key === 'ArrowRight')) {
-                const supEl = getClosestSup(editor, sel.anchorNode);
-                if (supEl && isCaretAtEndOf(supEl, sel.getRangeAt(0))) {
+                const scriptEl = getClosestScript(editor, sel.anchorNode);
+                if (scriptEl && isCaretAtEndOf(scriptEl, sel.getRangeAt(0))) {
                     if (e.key === ' ') {
                         e.preventDefault();
-                        exitSuperscript(true);
+                        exitScriptTag(scriptEl.tagName, true);
                         scheduleAutosave();
                         updateEditorFooterStats();
                         return;
                     }
                     if (e.key === 'ArrowRight') {
                         e.preventDefault();
-                        exitSuperscript(false);
+                        exitScriptTag(scriptEl.tagName, false);
                         return;
                     }
                 }
             }
 
             const el = sel.anchorNode.nodeType === Node.TEXT_NODE ? sel.anchorNode.parentElement : sel.anchorNode;
+            const activeLi = (el && el.closest && !el.closest('.note-check-item')) ? el.closest('li') : null;
+            if (activeLi && editor.contains(activeLi)) {
+                const listParent = activeLi.parentElement;
+                const isNestedLi = Boolean(listParent && listParent.parentElement && listParent.parentElement.tagName === 'LI');
+                if (e.key === 'Tab') {
+                    e.preventDefault();
+                    if (e.shiftKey) outdentListItem(activeLi);
+                    else indentListItem(activeLi);
+                    return;
+                }
+                if (e.key === 'Enter' && !e.shiftKey && isNestedLi && getListItemDirectText(activeLi) === '') {
+                    e.preventDefault();
+                    outdentListItem(activeLi);
+                    return;
+                }
+                if (e.key === 'Backspace' && sel.getRangeAt(0).collapsed && isNestedLi && isCaretAtStartOf(activeLi, sel.getRangeAt(0))) {
+                    e.preventDefault();
+                    outdentListItem(activeLi);
+                    return;
+                }
+            }
+
             const row = el && el.closest ? el.closest('.note-check-item') : null;
             if (!row) return;
             const textEl = row.querySelector('.note-check-text');
